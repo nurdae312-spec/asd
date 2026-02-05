@@ -1,0 +1,3000 @@
+// .SILENT directive, and all commands will be echoed to the console
+// during the make.  This is useful for debugging only. With Visual
+// Studio IDE projects all commands are done without /nologo.
+CMAKE_VERBOSE_MAKEFILE:BOOL=FALSE
+
+//List of package generators
+CPACK_GENERATOR:STRING=DEB;TGZ;
+
+//Enable to build RPM source packages
+CPACK_SOURCE_RPM:BOOL=OFF
+
+//Enable to build TBZ2 source packages
+CPACK_SOURCE_TBZ2:BOOL=ON
+
+//Enable to build TGZ source packages
+CPACK_SOURCE_TGZ:BOOL=ON
+
+//Enable to build TXZ source packages
+CPACK_SOURCE_TXZ:BOOL=ON
+
+//Enable to build TZ source packages
+CPACK_SOURCE_TZ:BOOL=ON
+
+//Enable to build ZIP source packages
+CPACK_SOURCE_ZIP:BOOL=OFF
+
+//Value Computed by CMake
+CycloneDDS_BINARY_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/cyclonedds/build
+
+//Value Computed by CMake
+CycloneDDS_IS_TOP_LEVEL:STATIC=ON
+
+//Value Computed by CMake
+CycloneDDS_SOURCE_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/cyclonedds
+
+//Enable coverage build.
+ENABLE_COVERAGE:BOOL=OFF
+
+//Enable Deadline Missed QoS support
+ENABLE_DEADLINE_MISSED:BOOL=ON
+
+//Enable ipv6 support
+ENABLE_IPV6:BOOL=ON
+
+//Enable Lifespan QoS support
+ENABLE_LIFESPAN:BOOL=ON
+
+//Enable link time optimization.
+ENABLE_LTO:BOOL=ON
+
+//Enable network partition support
+ENABLE_NETWORK_PARTITIONS:BOOL=ON
+
+//Enable OMG DDS Security support
+ENABLE_SECURITY:BOOL=ON
+
+ENABLE_SHM:STRING=0
+
+//Enable support for source-specific multicast
+ENABLE_SOURCE_SPECIFIC_MULTICAST:BOOL=ON
+
+//Enable OpenSSL support
+ENABLE_SSL:STRING=AUTO
+
+//Enable Topic Discovery support
+ENABLE_TOPIC_DISCOVERY:BOOL=ON
+
+//Enable Type Discovery support
+ENABLE_TYPE_DISCOVERY:BOOL=ON
+
+//Path to a library.
+OPENSSL_CRYPTO_LIBRARY:FILEPATH=OPENSSL_CRYPTO_LIBRARY-NOTFOUND
+
+//Path to a file.
+OPENSSL_INCLUDE_DIR:PATH=OPENSSL_INCLUDE_DIR-NOTFOUND
+
+//Path to a library.
+OPENSSL_SSL_LIBRARY:FILEPATH=OPENSSL_SSL_LIBRARY-NOTFOUND
+
+//Arguments to supply to pkg-config
+PKG_CONFIG_ARGN:STRING=
+
+//pkg-config executable
+PKG_CONFIG_EXECUTABLE:FILEPATH=/usr/bin/pkg-config
+
+//Sanitizers to enable on the build.
+SANITIZER:STRING=
+
+//Treat compiler warnings as errors
+WERROR:BOOL=OFF
+
+//Build for FreeRTOS
+WITH_FREERTOS:BOOL=OFF
+
+//Use lightweight IP stack
+WITH_LWIP:BOOL=OFF
+
+//The directory containing a CMake configuration file for iceoryx_binding_c.
+iceoryx_binding_c_DIR:PATH=iceoryx_binding_c_DIR-NOTFOUND
+
+
+########################
+# INTERNAL cache entries
+########################
+
+//ADVANCED property for variable: CMAKE_ADDR2LINE
+CMAKE_ADDR2LINE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_AR
+CMAKE_AR-ADVANCED:INTERNAL=1
+//STRINGS property for variable: CMAKE_BUILD_TYPE
+CMAKE_BUILD_TYPE-STRINGS:INTERNAL=Debug;Release;MinSizeRel;RelWithDebInfo
+//This is the directory where this CMakeCache.txt was created
+CMAKE_CACHEFILE_DIR:INTERNAL=/home/akylbek/Документы/unitree_alashed/cyclonedds/build
+//Major version of cmake used to create the current loaded cache
+CMAKE_CACHE_MAJOR_VERSION:INTERNAL=3
+//Minor version of cmake used to create the current loaded cache
+CMAKE_CACHE_MINOR_VERSION:INTERNAL=22
+//Patch version of cmake used to create the current loaded cache
+CMAKE_CACHE_PATCH_VERSION:INTERNAL=1
+//ADVANCED property for variable: CMAKE_COLOR_MAKEFILE
+CMAKE_COLOR_MAKEFILE-ADVANCED:INTERNAL=1
+//Path to CMake executable.
+CMAKE_COMMAND:INTERNAL=/usr/bin/cmake
+//Path to cpack program executable.
+CMAKE_CPACK_COMMAND:INTERNAL=/usr/bin/cpack
+//Path to ctest program executable.
+CMAKE_CTEST_COMMAND:INTERNAL=/usr/bin/ctest
+//ADVANCED property for variable: CMAKE_C_COMPILER
+CMAKE_C_COMPILER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER_AR
+CMAKE_C_COMPILER_AR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER_RANLIB
+CMAKE_C_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS
+CMAKE_C_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_DEBUG
+CMAKE_C_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_MINSIZEREL
+CMAKE_C_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELEASE
+CMAKE_C_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELWITHDEBINFO
+CMAKE_C_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_DLLTOOL
+CMAKE_DLLTOOL-ADVANCED:INTERNAL=1
+//Executable file format
+CMAKE_EXECUTABLE_FORMAT:INTERNAL=ELF
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS
+CMAKE_EXE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_DEBUG
+CMAKE_EXE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_MINSIZEREL
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELEASE
+CMAKE_EXE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXPORT_COMPILE_COMMANDS
+CMAKE_EXPORT_COMPILE_COMMANDS-ADVANCED:INTERNAL=1
+//Name of external makefile project generator.
+CMAKE_EXTRA_GENERATOR:INTERNAL=
+//Name of generator.
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+//Generator instance identifier.
+CMAKE_GENERATOR_INSTANCE:INTERNAL=
+//Name of generator platform.
+CMAKE_GENERATOR_PLATFORM:INTERNAL=
+//Name of generator toolset.
+CMAKE_GENERATOR_TOOLSET:INTERNAL=
+//Test CMAKE_HAVE_LIBC_PTHREAD
+CMAKE_HAVE_LIBC_PTHREAD:INTERNAL=1
+//Have include pthread.h
+CMAKE_HAVE_PTHREAD_H:INTERNAL=1
+//Source directory with the top level CMakeLists.txt file for this
+// project
+CMAKE_HOME_DIRECTORY:INTERNAL=/home/akylbek/Документы/unitree_alashed/cyclonedds
+//ADVANCED property for variable: CMAKE_INSTALL_BINDIR
+CMAKE_INSTALL_BINDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_DATADIR
+CMAKE_INSTALL_DATADIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_DATAROOTDIR
+CMAKE_INSTALL_DATAROOTDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_DOCDIR
+CMAKE_INSTALL_DOCDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_INCLUDEDIR
+CMAKE_INSTALL_INCLUDEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_INFODIR
+CMAKE_INSTALL_INFODIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LIBDIR
+CMAKE_INSTALL_LIBDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LIBEXECDIR
+CMAKE_INSTALL_LIBEXECDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LOCALEDIR
+CMAKE_INSTALL_LOCALEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LOCALSTATEDIR
+CMAKE_INSTALL_LOCALSTATEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_MANDIR
+CMAKE_INSTALL_MANDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_OLDINCLUDEDIR
+CMAKE_INSTALL_OLDINCLUDEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_RUNSTATEDIR
+CMAKE_INSTALL_RUNSTATEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_SBINDIR
+CMAKE_INSTALL_SBINDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_SHAREDSTATEDIR
+CMAKE_INSTALL_SHAREDSTATEDIR-ADVANCED:INTERNAL=1
+//Install .so files without execute permission.
+CMAKE_INSTALL_SO_NO_EXE:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_SYSCONFDIR
+CMAKE_INSTALL_SYSCONFDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_LINKER
+CMAKE_LINKER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MAKE_PROGRAM
+CMAKE_MAKE_PROGRAM-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS
+CMAKE_MODULE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_DEBUG
+CMAKE_MODULE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELEASE
+CMAKE_MODULE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_NM
+CMAKE_NM-ADVANCED:INTERNAL=1
+//number of local generators
+CMAKE_NUMBER_OF_MAKEFILES:INTERNAL=15
+//ADVANCED property for variable: CMAKE_OBJCOPY
+CMAKE_OBJCOPY-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_OBJDUMP
+CMAKE_OBJDUMP-ADVANCED:INTERNAL=1
+//Platform information initialized
+CMAKE_PLATFORM_INFO_INITIALIZED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_RANLIB
+CMAKE_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_READELF
+CMAKE_READELF-ADVANCED:INTERNAL=1
+//Path to CMake installation.
+CMAKE_ROOT:INTERNAL=/usr/share/cmake-3.22
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS
+CMAKE_SHARED_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_DEBUG
+CMAKE_SHARED_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELEASE
+CMAKE_SHARED_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_INSTALL_RPATH
+CMAKE_SKIP_INSTALL_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_RPATH
+CMAKE_SKIP_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS
+CMAKE_STATIC_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_DEBUG
+CMAKE_STATIC_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELEASE
+CMAKE_STATIC_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STRIP
+CMAKE_STRIP-ADVANCED:INTERNAL=1
+//uname command
+CMAKE_UNAME:INTERNAL=/usr/bin/uname
+//ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
+CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
+//Compiler support for a deprecated attribute
+COMPILER_HAS_DEPRECATED:INTERNAL=1
+//Test COMPILER_HAS_DEPRECATED_ATTR
+COMPILER_HAS_DEPRECATED_ATTR:INTERNAL=1
+//Test COMPILER_HAS_HIDDEN_INLINE_VISIBILITY
+COMPILER_HAS_HIDDEN_INLINE_VISIBILITY:INTERNAL=
+//Test COMPILER_HAS_HIDDEN_VISIBILITY
+COMPILER_HAS_HIDDEN_VISIBILITY:INTERNAL=1
+//ADVANCED property for variable: CPACK_SOURCE_RPM
+CPACK_SOURCE_RPM-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CPACK_SOURCE_TBZ2
+CPACK_SOURCE_TBZ2-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CPACK_SOURCE_TGZ
+CPACK_SOURCE_TGZ-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CPACK_SOURCE_TXZ
+CPACK_SOURCE_TXZ-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CPACK_SOURCE_TZ
+CPACK_SOURCE_TZ-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CPACK_SOURCE_ZIP
+CPACK_SOURCE_ZIP-ADVANCED:INTERNAL=1
+//Have symbol getaddrinfo
+DDSRT_HAVE_GETADDRINFO:INTERNAL=1
+//Have symbol gethostbyname_r
+DDSRT_HAVE_GETHOSTBYNAME_R:INTERNAL=1
+//Have symbol gethostname
+DDSRT_HAVE_GETHOSTNAME:INTERNAL=1
+//Have symbol inet_ntop
+DDSRT_HAVE_INET_NTOP:INTERNAL=1
+//Have symbol inet_pton
+DDSRT_HAVE_INET_PTON:INTERNAL=1
+//STRINGS property for variable: ENABLE_SHM
+ENABLE_SHM-STRINGS:INTERNAL=ON;OFF;AUTO
+//STRINGS property for variable: ENABLE_SSL
+ENABLE_SSL-STRINGS:INTERNAL=ON;OFF;AUTO
+//Details about finding Threads
+FIND_PACKAGE_MESSAGE_DETAILS_Threads:INTERNAL=[TRUE][v()]
+//Have library c
+HAVE_CLOCK_GETTIME:INTERNAL=1
+//Have include getopt.h
+HAVE_GETOPT_H:INTERNAL=1
+//Result of TRY_COMPILE
+HAVE_SIZEOF_SOCKADDR_IN6:INTERNAL=TRUE
+//Have include stddef.h
+HAVE_STDDEF_H:INTERNAL=1
+//Have include stdint.h
+HAVE_STDINT_H:INTERNAL=1
+//Have include sys/types.h
+HAVE_SYS_TYPES_H:INTERNAL=1
+//Result of TRY_COMPILE
+HAVE__size:INTERNAL=TRUE
+//ADVANCED property for variable: OPENSSL_CRYPTO_LIBRARY
+OPENSSL_CRYPTO_LIBRARY-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: OPENSSL_INCLUDE_DIR
+OPENSSL_INCLUDE_DIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: OPENSSL_SSL_LIBRARY
+OPENSSL_SSL_LIBRARY-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: PKG_CONFIG_ARGN
+PKG_CONFIG_ARGN-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: PKG_CONFIG_EXECUTABLE
+PKG_CONFIG_EXECUTABLE-ADVANCED:INTERNAL=1
+//CHECK_TYPE_SIZE: sizeof(struct sockaddr_in6)
+SIZEOF_SOCKADDR_IN6:INTERNAL=28
+//CMAKE_INSTALL_PREFIX during last run
+_GNUInstallDirs_LAST_CMAKE_INSTALL_PREFIX:INTERNAL=/home/akylbek/Документы/unitree_alashed/cyclonedds/install
+_OPENSSL_CFLAGS:INTERNAL=
+_OPENSSL_CFLAGS_I:INTERNAL=
+_OPENSSL_CFLAGS_OTHER:INTERNAL=
+_OPENSSL_FOUND:INTERNAL=
+_OPENSSL_INCLUDEDIR:INTERNAL=
+_OPENSSL_LIBDIR:INTERNAL=
+_OPENSSL_LIBS:INTERNAL=
+_OPENSSL_LIBS_L:INTERNAL=
+_OPENSSL_LIBS_OTHER:INTERNAL=
+_OPENSSL_LIBS_PATHS:INTERNAL=
+_OPENSSL_MODULE_NAME:INTERNAL=
+_OPENSSL_PREFIX:INTERNAL=
+_OPENSSL_STATIC_CFLAGS:INTERNAL=
+_OPENSSL_STATIC_CFLAGS_I:INTERNAL=
+_OPENSSL_STATIC_CFLAGS_OTHER:INTERNAL=
+_OPENSSL_STATIC_LIBDIR:INTERNAL=
+_OPENSSL_STATIC_LIBS:INTERNAL=
+_OPENSSL_STATIC_LIBS_L:INTERNAL=
+_OPENSSL_STATIC_LIBS_OTHER:INTERNAL=
+_OPENSSL_STATIC_LIBS_PATHS:INTERNAL=
+_OPENSSL_VERSION:INTERNAL=
+_OPENSSL_openssl_INCLUDEDIR:INTERNAL=
+_OPENSSL_openssl_LIBDIR:INTERNAL=
+_OPENSSL_openssl_PREFIX:INTERNAL=
+_OPENSSL_openssl_VERSION:INTERNAL=
+__pkg_config_checked__OPENSSL:INTERNAL=1
+//CHECK_TYPE_SIZE: sizeof(intmax_t)
+_size:INTERNAL=8
+//Have include inttypes.h
+idlpp_have_inttypes_h:INTERNAL=1
+//Have include stdint.h
+idlpp_have_stdint_h:INTERNAL=1
+//Have symbol stpcpy
+idlpp_have_stpcpy:INTERNAL=1
+//Have symbol strlcat
+idlpp_have_strlcat:INTERNAL=
+//Have symbol strlcpy
+idlpp_have_strlcpy:INTERNAL=
+
+
+
+===== FILE: ./cyclonedds/build/CMakeFiles/CMakeRuleHashes.txt =====
+# Hashes of file build rules.
+6206d8e741732d6776adef4a6707ae56 src/idl/include/idl/attributes.h
+e1b84431346976ebaab921799b4b2d9c src/idl/include/idl/endian.h
+b85bfbc60937b78f29f47336de6e1310 src/idl/include/idl/md5.h
+88fe865c761e2d85de3db15c05191543 src/idl/include/idl/misc.h
+ca2fd4cd10be5d15bc879bf034b79c80 src/idl/src/md5.c
+0d17708e2714f5ea758051e2560dd37f src/tools/ddsperf/CMakeFiles/ddsperf_types_generate
+8ab55da616bae85783f2fe5df12e2820 src/tools/ddsperf/ddsperf_types.c
+
+
+===== FILE: ./cyclonedds/build/CMakeFiles/TargetDirectories.txt =====
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/compat/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/_confgen.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/_confgen/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/idlpp.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlpp/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/idlc.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/idlc/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/ddsperf_types_generate.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/ddsperf.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/tools/ddsperf/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/ddsrt-internal.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/ddsrt/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/idl.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/idl/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/api/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/security/core/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/ddsc.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/package.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/package_source.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/docs/CMakeFiles/install/strip.dir
+
+
+===== FILE: ./cyclonedds/build/install_manifest.txt =====
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/cmake/CycloneDDS/CycloneDDSConfig.cmake
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/cmake/CycloneDDS/CycloneDDSConfigVersion.cmake
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/cmake/CycloneDDS/CycloneDDSTargets.cmake
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/cmake/CycloneDDS/CycloneDDSTargets-relwithdebinfo.cmake
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/pkgconfig/CycloneDDS.pc
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idlc/options.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idlc/generator.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/bin/idlc
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/cmake/CycloneDDS/idlc/Generate.cmake
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/bin/ddsperf
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/static_assert.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/random.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/filesystem/posix.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/filesystem/windows.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sched.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/netstat.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/time/freertos.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/environ.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/retcode.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sockets.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/fibheap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/types/posix.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/types/windows.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/types/vxworks.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sockets/posix.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sockets/windows.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/strtol.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/ifaddrs.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/string.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/arch.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/expand_vars.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/xmlparser.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/time.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/align.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/atomics.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/misc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/filesystem.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/circlist.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/dynlib.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/iovec.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/threads/freertos.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/threads/posix.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/threads/windows.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sync/freertos.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sync/posix.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sync/windows.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/strtod.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/avl.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/countargs.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/endian.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/threads.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/io.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/hopscotch.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/atomics/gcc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/atomics/sun.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/atomics/msvc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/atomics/arm.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/md5.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/bswap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/types.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/heap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/rusage.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/mh3.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/sync.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/attributes.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/log.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/process.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsrt/cdtors.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/config.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/features.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/version.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/symbol.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/retcode.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/string.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/scope.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/tree.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/visit.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/stream.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/print.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/file.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/expression.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/processor.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/misc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/endian.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/md5.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/attributes.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/version.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/idl/export.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/libcycloneddsidl.so.0.10.5
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/libcycloneddsidl.so.0
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/libcycloneddsidl.so
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api_types.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api_defs.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api_err.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api_authentication.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api_cryptography.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/dds_security_api_access_control.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//dds_security_fsm.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//dds_security_plugins.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//dds_security_timed_cb.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//shared_secret.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//dds_security_types.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//dds_security_serialize.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/security/core//dds_security_utils.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_ownip.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_security_omg.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_log.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_pcap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_security_msg.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_qosmatch.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_shm_transport.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_statistics.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_config.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_gc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_list_tmpl.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_guid.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_lifespan.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_xmsg.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_udp.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_participant.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_proxy_endpoint.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_inverse_uint32_set.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_deliver_locally.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_builtin_topic_if.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_security_util.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_freelist.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_list_genptr.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_misc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_bswap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_thread.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_typeinfo.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_domaingv.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_xevent.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_radmin.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_rtps.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_serdata_plist.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_raweth.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_ipaddr.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_sertopic.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_impl.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_serdata_default.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_transmit.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_config_impl.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_typemap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_lease.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_entity_match.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_entity_index.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_topic.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_iid.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_wraddrset.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_feature_check.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xqos.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_typelookup.idl
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_hbcontrol.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_ddsi_discovery.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_threadmon.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_typebuilder.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_typelib.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_lat_estim.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_cdrstream.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_rhc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_proxy_participant.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_pmd.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_plist_generic.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_sertype.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_cfgunits.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_bitset.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_receive.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_time.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_typelookup.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_keyhash.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_vnet.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_mcgroup.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_typeinfo.idl
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_unused.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_whc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_serdata_pserop.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_xt_typemap.idl
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_vendor.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_ssl.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_tran.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_cfgelems.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_addrset.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_plist.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_serdata.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_tkmap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_portmapping.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_sockwaitset.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_locator.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_handshake.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/sysdeps.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_deadline.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_protocol.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_security_exchange.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_typewrap.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_entity.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_tcp.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_acknack.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_init.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/q_debmon.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_typelookup.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsi/ddsi_endpoint.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/dds.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_alloc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_listener.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_impl.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_status.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_qosdefs.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_rhc.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_statistics.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_basic_types.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_error.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_opcodes.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_internal_api.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_data_allocator.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_public_qos.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/ddsc/dds_loan_api.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/ddsc/dds.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/include/dds/export.h
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/libddsc.so.0.10.5
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/libddsc.so.0
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/lib/libddsc.so
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/share/doc/CycloneDDS/CONTRIBUTING.md
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/share/doc/CycloneDDS/CYCLONEDDS_QUALITY_DECLARATION.md
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/share/doc/CycloneDDS/LICENSE
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/share/doc/CycloneDDS/NOTICE.md
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/share/doc/CycloneDDS/README.md
+/home/akylbek/Документы/unitree_alashed/cyclonedds/install/share/doc/CycloneDDS/CHANGELOG.rst
+
+===== FILE: ./cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeCache.txt =====
+# This is the CMakeCache file.
+# For build in directory: /home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin
+# It was generated by CMake: /usr/bin/cmake
+# You can edit this file to change values found and used by cmake.
+# If you do not want to change any of the values, simply exit the editor.
+# If you do want to change a value, simply edit, save, and exit the editor.
+# The syntax for the file is as follows:
+# KEY:TYPE=VALUE
+# KEY is the name of a variable in the cache.
+# TYPE is a hint to GUIs for the type of VALUE, DO NOT EDIT TYPE!.
+# VALUE is the current value for the KEY.
+
+########################
+# EXTERNAL cache entries
+########################
+
+//Choose the type of build, options are: None Debug Release RelWithDebInfo
+// MinSizeRel ...
+CMAKE_BUILD_TYPE:STRING=
+
+//Enable/Disable color output during build.
+CMAKE_COLOR_MAKEFILE:BOOL=ON
+
+//Flags used by the C compiler during all build types.
+CMAKE_C_FLAGS:STRING=
+
+//Flags used by the C compiler during DEBUG builds.
+CMAKE_C_FLAGS_DEBUG:STRING=-g
+
+//Flags used by the C compiler during MINSIZEREL builds.
+CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+
+//Flags used by the C compiler during RELEASE builds.
+CMAKE_C_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+
+//Flags used by the C compiler during RELWITHDEBINFO builds.
+CMAKE_C_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+
+//Flags used by the linker during all build types.
+CMAKE_EXE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during DEBUG builds.
+CMAKE_EXE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during MINSIZEREL builds.
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during RELEASE builds.
+CMAKE_EXE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during RELWITHDEBINFO builds.
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Enable/Disable output of compile commands during generation.
+CMAKE_EXPORT_COMPILE_COMMANDS:BOOL=
+
+//Install path prefix, prepended onto install directories.
+CMAKE_INSTALL_PREFIX:PATH=/usr/local
+
+//No help, variable specified on the command line.
+CMAKE_INTERPROCEDURAL_OPTIMIZATION:UNINITIALIZED=ON
+
+//make program
+CMAKE_MAKE_PROGRAM:FILEPATH=/usr/bin/gmake
+
+//Flags used by the linker during the creation of modules during
+// all build types.
+CMAKE_MODULE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of modules during
+// DEBUG builds.
+CMAKE_MODULE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of modules during
+// MINSIZEREL builds.
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELEASE builds.
+CMAKE_MODULE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELWITHDEBINFO builds.
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Value Computed by CMake
+CMAKE_PROJECT_DESCRIPTION:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_HOMEPAGE_URL:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_NAME:STATIC=lto-test
+
+//Flags used by the linker during the creation of shared libraries
+// during all build types.
+CMAKE_SHARED_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during DEBUG builds.
+CMAKE_SHARED_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during MINSIZEREL builds.
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELEASE builds.
+CMAKE_SHARED_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELWITHDEBINFO builds.
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//If set, runtime paths are not added when installing shared libraries,
+// but are added when building.
+CMAKE_SKIP_INSTALL_RPATH:BOOL=NO
+
+//If set, runtime paths are not added when using shared libraries.
+CMAKE_SKIP_RPATH:BOOL=NO
+
+//Flags used by the linker during the creation of static libraries
+// during all build types.
+CMAKE_STATIC_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during DEBUG builds.
+CMAKE_STATIC_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during MINSIZEREL builds.
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELEASE builds.
+CMAKE_STATIC_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELWITHDEBINFO builds.
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//If this value is on, makefiles will be generated without the
+// .SILENT directive, and all commands will be echoed to the console
+// during the make.  This is useful for debugging only. With Visual
+// Studio IDE projects all commands are done without /nologo.
+CMAKE_VERBOSE_MAKEFILE:BOOL=ON
+
+//Value Computed by CMake
+lto-test_BINARY_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin
+
+//Value Computed by CMake
+lto-test_IS_TOP_LEVEL:STATIC=ON
+
+//Value Computed by CMake
+lto-test_SOURCE_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/src
+
+
+########################
+# INTERNAL cache entries
+########################
+
+//This is the directory where this CMakeCache.txt was created
+CMAKE_CACHEFILE_DIR:INTERNAL=/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin
+//Major version of cmake used to create the current loaded cache
+CMAKE_CACHE_MAJOR_VERSION:INTERNAL=3
+//Minor version of cmake used to create the current loaded cache
+CMAKE_CACHE_MINOR_VERSION:INTERNAL=22
+//Patch version of cmake used to create the current loaded cache
+CMAKE_CACHE_PATCH_VERSION:INTERNAL=1
+//ADVANCED property for variable: CMAKE_COLOR_MAKEFILE
+CMAKE_COLOR_MAKEFILE-ADVANCED:INTERNAL=1
+//Path to CMake executable.
+CMAKE_COMMAND:INTERNAL=/usr/bin/cmake
+//Path to cpack program executable.
+CMAKE_CPACK_COMMAND:INTERNAL=/usr/bin/cpack
+//Path to ctest program executable.
+CMAKE_CTEST_COMMAND:INTERNAL=/usr/bin/ctest
+//ADVANCED property for variable: CMAKE_C_FLAGS
+CMAKE_C_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_DEBUG
+CMAKE_C_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_MINSIZEREL
+CMAKE_C_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELEASE
+CMAKE_C_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELWITHDEBINFO
+CMAKE_C_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS
+CMAKE_EXE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_DEBUG
+CMAKE_EXE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_MINSIZEREL
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELEASE
+CMAKE_EXE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXPORT_COMPILE_COMMANDS
+CMAKE_EXPORT_COMPILE_COMMANDS-ADVANCED:INTERNAL=1
+//Name of external makefile project generator.
+CMAKE_EXTRA_GENERATOR:INTERNAL=
+//Name of generator.
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+//Generator instance identifier.
+CMAKE_GENERATOR_INSTANCE:INTERNAL=
+//Name of generator platform.
+CMAKE_GENERATOR_PLATFORM:INTERNAL=
+//Name of generator toolset.
+CMAKE_GENERATOR_TOOLSET:INTERNAL=
+//Source directory with the top level CMakeLists.txt file for this
+// project
+CMAKE_HOME_DIRECTORY:INTERNAL=/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/src
+//Install .so files without execute permission.
+CMAKE_INSTALL_SO_NO_EXE:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS
+CMAKE_MODULE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_DEBUG
+CMAKE_MODULE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELEASE
+CMAKE_MODULE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//number of local generators
+CMAKE_NUMBER_OF_MAKEFILES:INTERNAL=1
+//Path to CMake installation.
+CMAKE_ROOT:INTERNAL=/usr/share/cmake-3.22
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS
+CMAKE_SHARED_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_DEBUG
+CMAKE_SHARED_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELEASE
+CMAKE_SHARED_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_INSTALL_RPATH
+CMAKE_SKIP_INSTALL_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_RPATH
+CMAKE_SKIP_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS
+CMAKE_STATIC_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_DEBUG
+CMAKE_STATIC_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELEASE
+CMAKE_STATIC_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+CMAKE_SUPPRESS_DEVELOPER_WARNINGS:INTERNAL=FALSE
+//ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
+CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
+
+
+
+===== FILE: ./cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/boo.dir/link.txt =====
+/usr/bin/cc -flto -fno-fat-lto-objects CMakeFiles/boo.dir/main.c.o -o boo  libfoo.a 
+
+
+===== FILE: ./cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/foo.dir/link.txt =====
+"/usr/bin/gcc-ar-11" cr libfoo.a CMakeFiles/foo.dir/foo.c.o
+"/usr/bin/gcc-ranlib-11" libfoo.a
+
+
+===== FILE: ./cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/TargetDirectories.txt =====
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/foo.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/boo.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/bin/CMakeFiles/rebuild_cache.dir
+
+
+===== FILE: ./cyclonedds/build/src/core/CMakeFiles/_CMakeLTOTest-C/src/CMakeLists.txt =====
+cmake_minimum_required(VERSION "3.22.1")
+project("lto-test" LANGUAGES C)
+
+cmake_policy(SET CMP0069 NEW)
+
+add_library(foo foo.c)
+add_executable(boo main.c)
+target_link_libraries(boo PUBLIC foo)
+
+
+===== FILE: ./cyclonedds/build/src/core/CMakeFiles/ddsc.dir/link.txt =====
+/usr/bin/cc -fPIC -O2 -g -DNDEBUG -shared -Wl,-soname,libddsc.so.0 -o ../../lib/libddsc.so.0.10.5 CMakeFiles/ddsc.dir/ddsi/src/ddsi_eth.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_ssl.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_tcp.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_tran.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_udp.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_raweth.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_vnet.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_ipaddr.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_mcgroup.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_security_util.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_security_omg.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_portmapping.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_handshake.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_serdata.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_serdata_default.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_serdata_pserop.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_serdata_plist.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_sertype.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_sertype_default.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_sertype_pserop.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_sertype_plist.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_sertopic.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_statistics.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_iid.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_tkmap.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_vendor.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_threadmon.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_rhc.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_pmd.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_entity_index.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_deadline.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_deliver_locally.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_plist.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_cdrstream.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_config.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_time.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_ownip.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_acknack.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_list_genptr.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_wraddrset.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_typelib.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_entity.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_entity_match.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_participant.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_proxy_participant.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_topic.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_endpoint.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_proxy_endpoint.c.o CMakeFiles/ddsc.dir/ddsi/src/q_addrset.c.o CMakeFiles/ddsc.dir/ddsi/src/q_bitset_inlines.c.o CMakeFiles/ddsc.dir/ddsi/src/q_bswap.c.o CMakeFiles/ddsc.dir/ddsi/src/q_ddsi_discovery.c.o CMakeFiles/ddsc.dir/ddsi/src/q_debmon.c.o CMakeFiles/ddsc.dir/ddsi/src/q_gc.c.o CMakeFiles/ddsc.dir/ddsi/src/q_init.c.o CMakeFiles/ddsc.dir/ddsi/src/q_lat_estim.c.o CMakeFiles/ddsc.dir/ddsi/src/q_lease.c.o CMakeFiles/ddsc.dir/ddsi/src/q_misc.c.o CMakeFiles/ddsc.dir/ddsi/src/q_pcap.c.o CMakeFiles/ddsc.dir/ddsi/src/q_qosmatch.c.o CMakeFiles/ddsc.dir/ddsi/src/q_radmin.c.o CMakeFiles/ddsc.dir/ddsi/src/q_receive.c.o CMakeFiles/ddsc.dir/ddsi/src/q_sockwaitset.c.o CMakeFiles/ddsc.dir/ddsi/src/q_thread.c.o CMakeFiles/ddsc.dir/ddsi/src/q_transmit.c.o CMakeFiles/ddsc.dir/ddsi/src/q_inverse_uint32_set.c.o CMakeFiles/ddsc.dir/ddsi/src/q_whc.c.o CMakeFiles/ddsc.dir/ddsi/src/q_xevent.c.o CMakeFiles/ddsc.dir/ddsi/src/q_xmsg.c.o CMakeFiles/ddsc.dir/ddsi/src/q_freelist.c.o CMakeFiles/ddsc.dir/ddsi/src/sysdeps.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_lifespan.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_xt_typeinfo.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_xt_typelookup.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_xt_typemap.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_typelookup.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_typewrap.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_typebuilder.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_security_msg.c.o CMakeFiles/ddsc.dir/ddsi/src/ddsi_security_exchange.c.o CMakeFiles/ddsc.dir/ddsi/defconfig.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_alloc.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_builtin.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_coherent.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_participant.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_reader.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_writer.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_init.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_publisher.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_rhc.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_rhc_default.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_domain.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_instance.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_qos.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_handles.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_entity.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_matched.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_querycond.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_topic.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_listener.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_read.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_waitset.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_readcond.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_guardcond.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_statistics.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_subscriber.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_write.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_whc.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_whc_builtintopic.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_serdata_builtintopic.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_sertype_builtintopic.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_data_allocator.c.o CMakeFiles/ddsc.dir/ddsc/src/dds_loan.c.o CMakeFiles/ddsc.dir/__/security/core/src/dds_security_serialize.c.o CMakeFiles/ddsc.dir/__/security/core/src/dds_security_utils.c.o CMakeFiles/ddsc.dir/__/security/core/src/dds_security_plugins.c.o CMakeFiles/ddsc.dir/__/security/core/src/shared_secret.c.o CMakeFiles/ddsc.dir/__/security/core/src/dds_security_fsm.c.o CMakeFiles/ddsc.dir/__/security/core/src/dds_security_timed_cb.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/atomics.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/avl.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/bswap.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/io.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/log.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/retcode.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/strtod.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/strtol.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/mh3.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/environ.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/expand_vars.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/fibheap.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/hopscotch.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/circlist.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/threads.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/string.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/sockets.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/md5.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/xmlparser.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/ifaddrs.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/cdtors.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/random.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/time.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/ifaddrs/posix/ifaddrs.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/sockets/posix/socket.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/sockets/posix/gethostname.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/heap/posix/heap.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/dynlib/posix/dynlib.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/environ/posix/environ.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/filesystem/posix/filesystem.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/process/posix/process.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/random/posix/random.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/sync/posix/sync.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/threads/posix/threads.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/netstat/linux/netstat.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/time/posix/time.c.o CMakeFiles/ddsc.dir/__/ddsrt/src/rusage/posix/rusage.c.o  -Wl,-rpath,:::::::::::::: -ldl 
+
+
+===== FILE: ./cyclonedds/build/src/ddsrt/CMakeFiles/ddsrt-internal.dir/link.txt =====
+/usr/bin/ar qc ../../lib/libddsrt-internal.a CMakeFiles/ddsrt-internal.dir/src/atomics.c.o CMakeFiles/ddsrt-internal.dir/src/avl.c.o CMakeFiles/ddsrt-internal.dir/src/bswap.c.o CMakeFiles/ddsrt-internal.dir/src/io.c.o CMakeFiles/ddsrt-internal.dir/src/log.c.o CMakeFiles/ddsrt-internal.dir/src/retcode.c.o CMakeFiles/ddsrt-internal.dir/src/strtod.c.o CMakeFiles/ddsrt-internal.dir/src/strtol.c.o CMakeFiles/ddsrt-internal.dir/src/mh3.c.o CMakeFiles/ddsrt-internal.dir/src/environ.c.o CMakeFiles/ddsrt-internal.dir/src/expand_vars.c.o CMakeFiles/ddsrt-internal.dir/src/fibheap.c.o CMakeFiles/ddsrt-internal.dir/src/hopscotch.c.o CMakeFiles/ddsrt-internal.dir/src/circlist.c.o CMakeFiles/ddsrt-internal.dir/src/threads.c.o CMakeFiles/ddsrt-internal.dir/src/string.c.o CMakeFiles/ddsrt-internal.dir/src/sockets.c.o CMakeFiles/ddsrt-internal.dir/src/md5.c.o CMakeFiles/ddsrt-internal.dir/src/xmlparser.c.o CMakeFiles/ddsrt-internal.dir/src/ifaddrs.c.o CMakeFiles/ddsrt-internal.dir/src/cdtors.c.o CMakeFiles/ddsrt-internal.dir/src/random.c.o CMakeFiles/ddsrt-internal.dir/src/time.c.o CMakeFiles/ddsrt-internal.dir/src/ifaddrs/posix/ifaddrs.c.o CMakeFiles/ddsrt-internal.dir/src/sockets/posix/socket.c.o CMakeFiles/ddsrt-internal.dir/src/sockets/posix/gethostname.c.o CMakeFiles/ddsrt-internal.dir/src/heap/posix/heap.c.o CMakeFiles/ddsrt-internal.dir/src/dynlib/posix/dynlib.c.o CMakeFiles/ddsrt-internal.dir/src/environ/posix/environ.c.o CMakeFiles/ddsrt-internal.dir/src/filesystem/posix/filesystem.c.o CMakeFiles/ddsrt-internal.dir/src/process/posix/process.c.o CMakeFiles/ddsrt-internal.dir/src/random/posix/random.c.o CMakeFiles/ddsrt-internal.dir/src/sync/posix/sync.c.o CMakeFiles/ddsrt-internal.dir/src/threads/posix/threads.c.o CMakeFiles/ddsrt-internal.dir/src/netstat/linux/netstat.c.o CMakeFiles/ddsrt-internal.dir/src/time/posix/time.c.o CMakeFiles/ddsrt-internal.dir/src/rusage/posix/rusage.c.o
+/usr/bin/ranlib ../../lib/libddsrt-internal.a
+
+
+===== FILE: ./cyclonedds/build/src/idl/CMakeFiles/idl.dir/link.txt =====
+/usr/bin/cc -fPIC -O2 -g -DNDEBUG -shared -Wl,-soname,libcycloneddsidl.so.0 -o ../../lib/libcycloneddsidl.so.0.10.5 CMakeFiles/idl.dir/src/symbol.c.o CMakeFiles/idl.dir/src/directive.c.o CMakeFiles/idl.dir/src/expression.c.o CMakeFiles/idl.dir/src/file.c.o CMakeFiles/idl.dir/src/processor.c.o CMakeFiles/idl.dir/src/scanner.c.o CMakeFiles/idl.dir/src/string.c.o CMakeFiles/idl.dir/src/annotation.c.o CMakeFiles/idl.dir/src/scope.c.o CMakeFiles/idl.dir/src/tree.c.o CMakeFiles/idl.dir/src/visit.c.o CMakeFiles/idl.dir/src/print.c.o CMakeFiles/idl.dir/src/keylist.c.o CMakeFiles/idl.dir/src/hashid.c.o CMakeFiles/idl.dir/src/parser.c.o CMakeFiles/idl.dir/src/md5.c.o  -Wl,-rpath,:::::::::::::: 
+
+
+===== FILE: ./cyclonedds/build/src/tools/ddsperf/CMakeFiles/ddsperf.dir/link.txt =====
+/usr/bin/cc -O2 -g -DNDEBUG CMakeFiles/ddsperf.dir/ddsperf.c.o CMakeFiles/ddsperf.dir/cputime.c.o CMakeFiles/ddsperf.dir/netload.c.o CMakeFiles/ddsperf.dir/async_listener.c.o CMakeFiles/ddsperf.dir/ddsperf_types.c.o -o ../../../bin/ddsperf  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/cyclonedds/build/lib: ../../../lib/libddsc.so.0.10.5 
+
+
+===== FILE: ./cyclonedds/build/src/tools/idlc/CMakeFiles/idlc.dir/link.txt =====
+/usr/bin/cc -O2 -g -DNDEBUG CMakeFiles/idlc.dir/src/idlc.c.o CMakeFiles/idlc.dir/src/plugin.c.o CMakeFiles/idlc.dir/src/options.c.o CMakeFiles/idlc.dir/src/generator.c.o CMakeFiles/idlc.dir/src/descriptor.c.o CMakeFiles/idlc.dir/src/types.c.o CMakeFiles/idlc.dir/src/descriptor_type_meta.c.o -o ../../../bin/idlc  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/cyclonedds/build/lib: ../../../lib/libcycloneddsidl.so.0.10.5 ../../../lib/libidlpp.a ../../../lib/libddsc.so.0.10.5 -ldl 
+
+
+===== FILE: ./cyclonedds/build/src/tools/idlpp/CMakeFiles/idlpp.dir/link.txt =====
+/usr/bin/ar qc ../../../lib/libidlpp.a CMakeFiles/idlpp.dir/src/directive.c.o CMakeFiles/idlpp.dir/src/eval.c.o CMakeFiles/idlpp.dir/src/expand.c.o CMakeFiles/idlpp.dir/src/main.c.o CMakeFiles/idlpp.dir/src/mbchar.c.o CMakeFiles/idlpp.dir/src/support.c.o CMakeFiles/idlpp.dir/src/system.c.o
+/usr/bin/ranlib ../../../lib/libidlpp.a
+
+
+===== FILE: ./cyclonedds/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+cmake_minimum_required(VERSION 3.16)
+project(CycloneDDS VERSION 0.10.5 LANGUAGES C)
+
+# Set a default build type if none was specified
+set(default_build_type "RelWithDebInfo")
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  message(STATUS "Setting build type to '${default_build_type}' as none was specified.")
+  set(CMAKE_BUILD_TYPE "${default_build_type}" CACHE
+      STRING "Choose the type of build." FORCE)
+  # Set the possible values of build type for cmake-gui
+  set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+    "Debug" "Release" "MinSizeRel" "RelWithDebInfo")
+endif()
+
+if(CMAKE_CROSSCOMPILING)
+  set(not_crosscompiling OFF)
+else()
+  set(not_crosscompiling ON)
+endif()
+
+# By default don't treat warnings as errors, else anyone building it with a different compiler that
+# just happens to generate a warning, as well as anyone adding or modifying something and making a
+# small mistake would run into errors.  CI builds can be configured differently.
+option(WERROR "Treat compiler warnings as errors" OFF)
+
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/Modules")
+
+option(BUILD_IDLC "Build IDL preprocessor" ${not_crosscompiling})
+option(BUILD_DDSPERF "Build ddsperf tool" ${not_crosscompiling})
+
+set(CMAKE_C_STANDARD 99)
+if(CMAKE_SYSTEM_NAME STREQUAL "VxWorks")
+  add_definitions(-std=c99)
+endif()
+
+if(${CMAKE_C_COMPILER_ID} STREQUAL "SunPro")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -m64 -xc99 -D__restrict=restrict -D__deprecated__=")
+  set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -m64")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -m64")
+  set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -m64")
+endif()
+
+# Homebrew
+if(APPLE)
+  # Hint Homebrew prefixes to find_* commands. Use of CMAKE_PREFIX_PATH is
+  # required because full signature mode for find_package implies Config mode.
+  find_program(brew NAMES brew)
+  if (brew)
+    foreach(formula bison)
+      execute_process(
+        COMMAND ${brew} --prefix ${formula}
+        OUTPUT_VARIABLE prefix
+        ERROR_QUIET)
+      string(STRIP "${prefix}" prefix)
+      if(EXISTS "${prefix}")
+        # Append to ensure user specified paths come first.
+        set(CMAKE_PREFIX_PATH "${CMAKE_PREFIX_PATH};${prefix}")
+      endif()
+    endforeach()
+  endif()
+endif()
+
+# Set reasonably strict warning options for clang, gcc, msvc
+# Enable coloured ouput if Ninja is used for building
+if("${CMAKE_C_COMPILER_ID}" STREQUAL "Clang" OR
+   "${CMAKE_C_COMPILER_ID}" STREQUAL "AppleClang")
+  #message(STATUS clang)
+  set(wflags "-Wall"
+             "-Wextra"
+             "-Wconversion"
+             "-Wunused"
+             "-Wmissing-prototypes"
+             "-Winfinite-recursion"
+             "-Wassign-enum"
+             "-Wcomma"
+             "-Wmissing-prototypes"
+             "-Wdocumentation"
+             "-Wstrict-prototypes"
+             "-Wconditional-uninitialized"
+             "-Wshadow")
+  add_compile_options(${wflags})
+  if(${WERROR})
+    add_compile_options(-Werror)
+  endif()
+  if("${CMAKE_GENERATOR}" STREQUAL "Ninja")
+    add_compile_options(-Xclang -fcolor-diagnostics)
+  endif()
+elseif("${CMAKE_C_COMPILER_ID}" STREQUAL "GNU")
+  #message(STATUS gcc)
+  add_compile_options(-Wall -Wextra -Wconversion -Wmissing-prototypes)
+  if(${WERROR})
+    add_compile_options(-Werror)
+  endif()
+  if("${CMAKE_GENERATOR}" STREQUAL "Ninja")
+    add_compile_options(-fdiagnostics-color=always)
+  endif()
+elseif("${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
+  #message(STATUS msvc)
+  add_compile_options(/W3)
+  if(${WERROR})
+    add_compile_options(/WX)
+  endif()
+endif()
+
+# I don't know how to enable warnings properly so that they are enabled in Xcode projects as well
+if(${CMAKE_GENERATOR} STREQUAL "Xcode")
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_EMPTY_BODY YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_SHADOW YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_BOOL_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_CONSTANT_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_ENUM_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_FLOAT_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_INT_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_NON_LITERAL_NULL_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_IMPLICIT_SIGN_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_INFINITE_RECURSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_INITIALIZER_NOT_FULLY_BRACKETED YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_ABOUT_RETURN_TYPE YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_MISSING_PARENTHESES YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_ABOUT_MISSING_FIELD_INITIALIZERS YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_ABOUT_MISSING_NEWLINE YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_ASSIGN_ENUM YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_SEMICOLON_BEFORE_METHOD_BODY YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_SIGN_COMPARE YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_STRICT_PROTOTYPES YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_COMMA YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_SUSPICIOUS_IMPLICIT_CONVERSION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_UNINITIALIZED_AUTOS YES_AGGRESSIVE)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_UNUSED_FUNCTION YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_UNUSED_LABEL YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_UNUSED_PARAMETER YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_UNUSED_VALUE YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_UNUSED_VARIABLE YES)
+  set (CMAKE_XCODE_ATTRIBUTE_CLANG_WARN_DOCUMENTATION_COMMENTS YES)
+  set (CMAKE_XCODE_ATTRIBUTE_GCC_WARN_ABOUT_MISSING_PROTOTYPES YES)
+endif()
+
+# Make it easy to enable MSVC, Clang's/gcc's analyzers
+set(ANALYZER "" CACHE STRING "Analyzer to enable on the build.")
+if(ANALYZER)
+  # GCC and Visual Studio offer builtin analyzers. Clang supports static
+  # analysis through separate tools, e.g. Clang-Tidy, which can be used in
+  # conjunction with other compilers too. Specifying -DANALYZER=on enables
+  # the builtin analyzer for the compiler, enabling clang-tidy in case of
+  # Clang. Specifying -DANALYZER=clang-tidy always enables clang-tidy.
+  string(REPLACE " " "" ANALYZER "${ANALYZER}")
+  string(TOLOWER "${ANALYZER}" ANALYZER)
+  if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND ANALYZER STREQUAL "on")
+    set(ANALYZER "clang-tidy")
+  endif()
+
+  if(ANALYZER STREQUAL "clang-tidy")
+    # Clang-Tidy is an extensible tool that offers more than static analysis.
+    # https://clang.llvm.org/extra/clang-tidy/checks/list.html
+    message(STATUS "Enabling analyzer: clang-tidy")
+    set(CMAKE_C_CLANG_TIDY "clang-tidy;-checks=-*,clang-analyzer-*,-clang-analyzer-security.insecureAPI.strcpy")
+    if(WERROR)
+      set(CMAKE_C_CLANG_TIDY "${CMAKE_C_CLANG_TIDY};--warnings-as-errors=*")
+    endif()
+  elseif(ANALYZER STREQUAL "on")
+    if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+      if(CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "10")
+        message(STATUS "Enabling analyzer: GCC")
+        # -Wanalyzer-malloc-leak generates lots of false positives
+        add_compile_options(-fanalyzer -Wno-analyzer-malloc-leak)
+      endif()
+    endif()
+  endif()
+endif()
+set(SANITIZER "" CACHE STRING "Sanitizers to enable on the build.")
+if(SANITIZER)
+  string(REGEX REPLACE " " "" SANITIZER "${SANITIZER}")
+  string(REGEX REPLACE "[,;]+" ";" SANITIZER "${SANITIZER}")
+  foreach(san ${SANITIZER})
+    if(san STREQUAL "address")
+      add_compile_options("-fno-omit-frame-pointer")
+      add_link_options("-fno-omit-frame-pointer")
+    endif()
+    if(san AND NOT san STREQUAL "none")
+      message(STATUS "Enabling sanitizer: ${san}")
+      add_compile_options("-fsanitize=${san}")
+      add_link_options("-fsanitize=${san}")
+    endif()
+  endforeach()
+endif()
+
+find_package(codecov)
+set(MEMORYCHECK_COMMAND_OPTIONS "--track-origins=yes --leak-check=full --trace-children=yes --child-silent-after-fork=yes --xml=yes --xml-file=TestResultValgrind_%p.xml --tool=memcheck --show-reachable=yes --leak-resolution=high")
+
+# Tests (integrated with CTest) are not built by default: not only are they not useful to
+# most people, building the test suite also forces exporting way more symbols from the
+# library so we can actually build the tests.
+option(BUILD_TESTING "Build the testing tree." OFF)
+
+# Include the tests for idlc. These tests use the idl compiler (C back-end) to
+# compile an idl file at (test) runtime, and use the C compiler to build a test
+# application for the generated types, that is executed to do the actual testing.
+option(BUILD_IDLC_TESTING "Build the idl compiler tests" OFF)
+
+# Disable building examples by default because it is not strictly required.
+option(BUILD_EXAMPLES "Build examples." OFF)
+
+option(BUILD_DOCS "Build documentation." OFF)
+
+option(ENABLE_LTO "Enable link time optimization." ON)
+
+if(MSVC)
+  option(INSTALL_PDB "Install PDB files next to DLLs." ${BUILD_SHARED_LIBS})
+endif()
+
+# Build all executables and libraries into the top-level /bin and /lib folders.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+
+include(CMakePackageConfigHelpers)
+include(GNUInstallDirs)
+include(CTest)
+
+option(APPEND_PROJECT_NAME_TO_INCLUDEDIR
+  "When ON headers are installed to a folder ending with an extra ${PROJECT_NAME}. \
+  This avoids include directory search order issues when overriding this package
+  from a merged catkin, ament, or colcon workspace." OFF)
+
+if(APPEND_PROJECT_NAME_TO_INCLUDEDIR)
+  set(CMAKE_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}")
+endif()
+
+if(APPLE)
+  set(CMAKE_INSTALL_RPATH "@loader_path/../${CMAKE_INSTALL_LIBDIR}")
+else()
+  set(CMAKE_INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+endif()
+
+if(MINGW)
+  # Require at least Windows 7
+  add_definitions(-D_WIN32_WINNT=_WIN32_WINNT_WIN7)
+  add_definitions(-DNTDDI_VERSION=NTDDI_WIN7)
+  add_definitions(-D__USE_MINGW_ANSI_STDIO=1) # prefer C99 conformance
+  # Do not prefix libraries with "lib"
+  set(CMAKE_SHARED_LIBRARY_PREFIX "")
+  set(CMAKE_STATIC_LIBRARY_PREFIX "")
+endif()
+
+set(CMAKE_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}")
+
+# Generate <Package>Config.cmake
+configure_package_config_file(
+  "PackageConfig.cmake.in"
+  "${PROJECT_NAME}Config.cmake"
+  INSTALL_DESTINATION "${CMAKE_INSTALL_CMAKEDIR}")
+
+# Generate <Package>Version.cmake
+write_basic_package_version_file(
+  "${PROJECT_NAME}ConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion)
+
+install(
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+  DESTINATION "${CMAKE_INSTALL_CMAKEDIR}"
+  COMPONENT dev)
+
+# Generate <Package>Targets.cmake
+install(
+  EXPORT ${PROJECT_NAME}
+  FILE "${PROJECT_NAME}Targets.cmake"
+  NAMESPACE "${PROJECT_NAME}::"
+  DESTINATION "${CMAKE_INSTALL_CMAKEDIR}"
+  COMPONENT dev)
+
+# Generate Pkg-Config file
+configure_file(
+  "PkgConfig.pc.in"
+  "${PROJECT_NAME}.pc"
+  @ONLY
+)
+install(
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
+  COMPONENT dev
+)
+
+# Generated file paths
+# although the following files are generated, they are checked into source
+# control for convenience, but the user must copy them manually
+set(generated_cyclonedds_rnc "${CMAKE_CURRENT_SOURCE_DIR}/etc/cyclonedds.rnc")
+set(generated_cyclonedds_xsd "${CMAKE_CURRENT_SOURCE_DIR}/etc/cyclonedds.xsd")
+set(generated_options_md     "${CMAKE_CURRENT_SOURCE_DIR}/docs/manual/options.md")
+set(generated_defconfig_src  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/ddsi/defconfig.c")
+
+add_subdirectory(compat)
+add_subdirectory(src)
+if(BUILD_EXAMPLES)
+  add_subdirectory(examples)
+endif()
+
+add_subdirectory(docs)
+
+if(DEFINED ENV{LIB_FUZZING_ENGINE})
+  add_subdirectory(fuzz)
+endif()
+
+include(CMakeCPack.cmake)
+
+
+===== FILE: ./cyclonedds/.codecov.yml =====
+ignore:
+  - src/core/ddsc/tests/*.c
+  - src/core/ddsi/tests/*.c
+  - src/security/core/tests/*.c
+  - src/security/core/tests/**/*.c
+  - src/security/builtin_plugins/tests/*.c
+  - src/security/builtin_plugins/tests/**/*.c
+  - src/ddsrt/tests/*.c
+
+
+===== FILE: ./cyclonedds/compat/CMakeLists.txt =====
+include(CheckIncludeFile)
+
+check_include_file(getopt.h HAVE_GETOPT_H)
+if(WIN32 OR NOT HAVE_GETOPT_H)
+  add_library(compat OBJECT)
+  target_include_directories(compat INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_sources(compat PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/getopt.c")
+else()
+  add_library(compat INTERFACE)
+endif()
+
+
+===== FILE: ./cyclonedds/CONTRIBUTING.md =====
+# Contributing to Eclipse Cyclone DDS
+
+Thanks for your interest in this project.
+
+## Project description
+
+Eclipse Cyclone DDS is an implementation of the OMG Data Distribution Service
+(DDS) specification (see http://www.omg.org/spec/DDS/ ) and the related
+specifications for interoperability (see http://www.omg.org/spec/DDSI-RTPS/ )
+
+* https://projects.eclipse.org/projects/iot.cyclonedds
+
+## Developer resources
+
+Information regarding source code management, builds, coding standards, and
+more.
+
+* https://projects.eclipse.org/projects/iot.cyclonedds/developer
+
+The project maintains the following source code repositories
+
+* https://github.com/eclipse/cyclonedds
+
+## Eclipse Contributor Agreement
+
+Before your contribution can be accepted by the project team contributors must
+electronically sign the Eclipse Contributor Agreement (ECA).
+
+* http://www.eclipse.org/legal/ECA.php
+
+Commits that are provided by non-committers must have a Signed-off-by field in
+the footer indicating that the author is aware of the terms by which the
+contribution has been provided to the project. The non-committer must
+additionally have an Eclipse Foundation account and must have a signed Eclipse
+Contributor Agreement (ECA) on file.
+
+For more information, please see the Eclipse Committer Handbook:
+https://www.eclipse.org/projects/handbook/#resources-commit
+
+## Contact
+
+Contact the project developers via the project's "dev" list.
+
+* https://accounts.eclipse.org/mailing-list/cyclonedds-dev
+
+
+===== FILE: ./cyclonedds/CYCLONEDDS_QUALITY_DECLARATION.md =====
+This document is a declaration of software quality for the [Eclipse Cyclone DDS](https://github.com/eclipse-cyclonedds/cyclonedds) (hereafter simply "Cyclone DDS") project, based on the guidelines in [REP-2004](https://www.ros.org/reps/rep-2004.html). This quality declaration is therefore specific to use in [ROS 2](https://docs.ros.org/en/rolling/)-based systems.
+
+# Cyclone DDS Quality Declaration
+
+Cyclone DDS meets all the requirements of **Quality Level 2** category.
+The requirements for the various quality level categories are defined by [REP-2004](https://www.ros.org/reps/rep-2004.html).
+The rationale, notes and caveats for this claim are provided by the remainder of this document.
+
+## Version Policy [1]
+
+### Version Scheme [1.i]
+
+Cyclone DDS version numbers are organised as MAJOR.MINOR.PATCH where all three components are non-negative decimal numbers.
+Version number policy follows the following rules:
+
+* MAJOR version is incremented when an incompatible API change is made;
+* MINOR version when functionality is added in a backwards compatible manner. MINOR is source compatible, the project strives to also maintain binary compatibility;
+* PATCH version when backwards compatible bug fixes are made. PATCH is binary compatible.
+
+On incrementing a number, all numbers to the right of it are reset to 0.
+
+Major version 0 is considered stable.
+
+Additional labels for pre-release and build metadata are available as extensions to the MAJOR.MINOR.PATCH format and start at the first character following the PATCH that is not a decimal digit.
+
+See also the [Releases section](https://www.eclipse.org/projects/handbook/#release) of the Eclipse project handbook which discusses _Major_, _Minor_, and _Service_ release criteria (where _Service_ corresponds to PATCH in the above description.
+
+### Version Stability [1.ii]
+
+Cyclone DDS is at a stable version.
+The current version is the highest versioned Git tag that consists of three decimal numbers separated by periods.
+For each minor release, there exists a releases/MAJOR.MINOR.x branch that is used for PATCH releases.
+
+The change history can be found in the [CHANGELOG](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/CHANGELOG.rst).
+
+### Public API Declaration [1.iii]
+
+Symbols starting with `dds_` or `DDS_` and that are accessible after including only the top-level `dds.h` file, unless explicitly stated otherwise in a documentation comment, constitute the Public API.
+
+Definitions available in installed include files that are outside this definitions are either internal or part of an Evolving API that is expected to eventually become part of the Public API. Internal definitions are deliberately included in the install: the project chooses not to artifically limit users of Cyclone DDS to the Public or Evolving APIs.
+
+In the source repository, these header files reside with the modules that make up Cyclone DDS.
+
+### API Stability Policy [1.iv]
+
+For the Public API:
+* Cyclone DDS provides Public API stability for PATCH and MINOR releases.
+* Cyclone DDS strives to provide Public API stability for MAJOR releases.
+* Cyclone DDS does not guarantee Public API stability for MAJOR releases.
+
+For the Evolving API:
+* Cyclone DDS provides Evolving API stability for PATCH releases.
+* Cyclone DDS strives to provide Evolving API stability for MINOR releases.
+* Cyclone DDS does not guarantee Evolving API stability for MINOR and MAJOR releases.
+
+The RMW interface is what ROS 2 deals with, and for a variety of reasons it may be decided to rely on unstable interfaces (or even implementation details), to better support ROS 2's design decisions that do not fit so well with DDS.
+Given ROS 2's importance to Cyclone DDS the Public API is expected to eventually cover all of ROS 2's needs, but without a defined time-line for that to happen.
+
+The Cyclone DDS projects takes these uses into account, but it may at times even require source changes to the RMW layer.
+As the Cyclone DDS project is actively involved in maintaining the RMW layer, such cases are handled by scheduling updates and performing additional compatibility checks against the ROS 2 test suite to ensure they do not cause any disruption to ROS 2.
+
+Those changes are all hidden in the interface between the RMW layer and Cyclone DDS itself and are of no concern to ROS 2 applications.
+It just means that, in the general case, one should always use a matched pair of `rmw_cyclonedds_cpp` and `cyclonedds`.
+
+### ABI Stability Policy [1.v]
+
+Cyclone DDS provides ABI stability for PATCH releases and strives to provide ABI stability for MINOR releases, for both Public and Evolving APIs.
+Cyclone DDS does not guarantee ABI stability for MINOR or MAJOR releases.
+
+### ABI and ABI Stability Within a Released ROS Distribution [1.vi]
+
+ROS 2 users do not interact directly with Cyclone DDS and the mapping of the RMW interface to the Cyclone DDS APIs provided by the `rmw_cyclonedds` package hides any API or ABI changes from ROS 2 users.
+
+Based on the ABI Stability Policy, Cyclone DDS PATCH releases can be accepted as updates within a Released ROS Distribution. MINOR releases can likely be accepted as updates after assessing the binary compatibility.
+Cyclone DDS MINOR and MAJOR releases can, at least in principle, be accepted as updates within a Released ROS Distribution if the update is accompanied by an update of the `rmw_cyclonedds` package.
+
+## Change Control [2]
+
+Cyclone DDS follows the recommended guidelines of the [Eclipse Development Process](https://www.eclipse.org/projects/dev_process/).
+
+The Eclipse Foundation manages write access to project repositories, allowing only designated [Committers](https://www.eclipse.org/projects/dev_process/#4_1_Committers), who have been voted for in elections overseen by the Eclipse Foundation, to commit changes.
+
+API and ABI stability is part of the review process. The Cyclone DDS project runs CI and tests.
+The Cyclone DDS project runs ROS CI for changes that are likely to affect ROS.
+
+### Change Requests [2.i]
+
+All changes occur through a pull request.
+
+### Contributor Origin [2.ii]
+
+This package uses DCO as its confirmation of contributor origin policy.
+More information can be found in [Eclipse Foundation's DCO policy](https://www.eclipse.org/legal/DCO.php).
+Eclipse projects furthermore require that an [Eclipse Contributor Agreement](https://www.eclipse.org/legal/ECA.php) is on file with the Eclipse Foundation.
+
+### Peer Review Policy [2.iii]
+
+All pull requests must pass peer-review except when no-one is able to provide a review for a PR introduced by a Committer. The exception exists solely as an escape hatch if no review can be obtained within a reasonable time frame while there is an urgent need for the change introduced by the PR.
+Check [Eclipse Developer Process](https://www.eclipse.org/projects/dev_process/) for additional information.
+
+### Continuous Integration [2.iv]
+
+Pull requests are required to pass all tests in the CI system prior to merging, unless Committers consider there is sufficient evidence that a failure is the result of a mishap unrelated to the change.
+Cyclone DDS CI results are [public](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_build) and cover x64 and x86 platforms running Linux, macOS and Windows:
+
+- Ubuntu 20.04 with gcc 10
+- Ubuntu 18.04 with gcc 7
+- Ubuntu 20.04 with clang 10
+- macOS 10.15 with clang 12
+- macOS 10.15 with clang 12 while targeting macOS 10.12
+- Windows Server 2019 with Visual Studio 2019
+
+These are run with a mixture of debug, debug-with-address sanitizer and release builds.
+
+ROS 2 CI also runs the Cyclone DDS tests, which provides further coverage, including the exact platforms used for ROS 2 releases.
+
+### Documentation Policy [2.v]
+
+All pull requests must resolve related documentation changes before merging.
+
+## Documentation [3]
+
+### Feature Documentation [3.i]
+
+The project documentation includes a getting started that introduces the high-level concepts, but it generally prefers to instead refer to the [OMG DDS specification](https://www.omg.org/spec/DDS/1.4/PDF) for an accessible and full description of the concepts and high-level features.
+
+Some components can be enabled/disabled at compile-time through compilation options from the CMake files (e.g., DDS Security support). These are done with CMake options.
+
+Some other features are included/excluded at build time based on the features provided by the target platform (e.g., source-specific multicasting, DNS support to allow hostnames to be used in the configuration). All features are available on the tier 1 platforms, the ability to exclude them is needed for embedded platforms such as FreeRTOS.
+
+### Public API Documentation [3.ii]
+
+Reference information for the Public API is provided in the form of Doxygen comments. Generated documentation is provided [online](https://cyclonedds.io).
+Configuration settings are documented in the source, with auto-generated [XSD files](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/etc/cyclonedds.xsd) and [markdown files](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/docs/manual/options.md) committed in the repository and linked from the front page.
+[Background information](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/docs/manual/config.rst) on configuration settings is also provided.
+
+### License [3.iii]
+
+The license for Cyclone DDS is the Eclipse Public License 2.0 and the Eclipse Distribution License 1.0, and all of the code includes a header stating so.
+The project includes a [`NOTICE`](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/NOTICE.md#declared-project-licenses) with links to more information about these licenses.
+The Cyclone DDS repository also includes a [`LICENSE`](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/LICENSE) file with the full terms.
+
+There is some third-party content included with Cyclone DDS which is licensed as Zlib, New BSD, and Public Domain.
+Details can also be found in the included [`NOTICE`](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/NOTICE.md#third-party-content) document.
+
+### Copyright Statement [3.iv]
+
+The Cyclone DDS documentation includes a [policy](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/NOTICE.md#copyright) regarding content copyright, each of the source files containing code include a copyright statement with the license information in the file's header.
+
+### Lists and Peer Review [3.v.c]
+
+This section is not applicable to a non-ROS project.
+
+## Testing [4]
+
+Cyclone DDS source tree includes subdirectories for test code.
+In all, the test code comprises approximately 25% of the codebase.
+
+### Feature Testing [4.i]
+
+Each feature in Cyclone DDS has corresponding tests which simulate typical usage, and they are located in separate directories next to the sources.
+New features are required to have tests before being added.
+
+A substantial amount of the tests found throughout the source tree verify functionality of various features of Cyclone DDS.
+
+### Public API Testing [4.ii]
+
+Each part of the public API has tests, and new additions or changes to the public API require tests before being added.
+The tests aim to cover both typical usage and corner cases.
+There are some tests throughout the Cyclone DDS source tree which specifically target the public API.
+
+There is no automated tracking of correlation between tests and API functionality. On the basis of a manual assessment conducted by the project, the overall number of tests and the number of reported issues, it is fair to conclude that the Public API is well-covered.
+
+In continuous integration, address sanitizer is enabled for some of the test matrix. Address sanitizer errors result in CI failure.
+
+### Coverage [4.iii]
+
+Cyclone DDS publishes [test coverage](https://codecov.io/github/eclipse-cyclonedds/cyclonedds?branch=master) using [Codecov](https://codecov.io).
+New changes are required to include tests coverage. Line coverage is approximately 75% (as of 2020-09-04).
+
+### Performance [4.iv]
+
+While there are no public automated tests or results, there is evidence in PRs that performance does get taken into account (see, e.g., https://github.com/eclipse-cyclonedds/cyclonedds#558).
+`ddsperf` is used to check for performance regressions regularly and before releases.
+Performance-sensitive PRs are tested for regressions using ddsperf before changes are accepted.
+[ddsperf](https://github.com/eclipse-cyclonedds/cyclonedds/tree/master/src/tools/ddsperf) is the tool to use for assessing Cyclone DDS performance.
+
+There is automated performance testing run nightly as part interoperability testing on internal servers.
+
+Open Robotics runs ros2 [nightly CI performance tests](http://build.ros2.org/job/Fci__nightly-performance_ubuntu_focal_amd64/) exist but is not yet reliable infrastructure. 
+We suggest and would like to assist Open Robotics to move all performance testing to dedicated hardware.
+
+### Linters and Static Analysis [4.v]
+
+`rmw_cyclonedds` uses and passes all the ROS2 standard linters and static analysis tools for a C++ package as described in the [ROS 2 Developer Guide](https://docs.ros.org/en/rolling/Contributing/Developer-Guide.html#linters-and-static-analysis).
+Passing implies there are no linter/static errors when testing against CI of supported platforms.
+
+Cyclone DDS has automated [Synopsys Coverity static code analysis](https://www.synopsys.com/software-integrity/security-testing/static-analysis-sast.html) with public results that can be seen [here](https://scan.coverity.com/projects/eclipse-cyclonedds-cyclonedds).
+Cyclone DDS has no outstanding defects as of 20-09-2021 on 240k lines analyzed. For comparison the average defect density of open source software projects of similar size is 0.5 per 1,000 lines of code.
+
+Coding style is considered and enforced in the review of all Cyclone DDS pull requests.
+Contributors are regularly asked to rewrite or reformat their code contributions before pull requests are accepted.
+This is a matter of public record in the Cyclone DDS pull request history.
+
+## Dependencies [5]
+
+### Direct Runtime ROS Dependencies [5.i]
+
+As an external dependency, there are no ROS dependencies in Cyclone DDS.
+
+### Optional Direct Runtime ROS Dependencies [5.ii]
+
+As an external dependency, there are no ROS dependencies in Cyclone DDS.
+
+### Direct Runtime non-ROS Dependency [5.iii]
+
+The only runtime dependency of Cyclone DDS is [OpenSSL](https://openssl.org), a widely-used secure communications suite.
+If Cyclone DDS is built without security enabled, the product has no runtime dependencies.
+
+## Platform Support [6]
+
+Cyclone DDS supports all of the tier 1 platforms as described in REP-2000.
+Cyclone DDS CI test coverage does not exactly match the tier 1 platforms of ROS 2.
+The ROS 2 CI includes the Cyclone DDS CI tests, and so there is automated validation that all tier 1 platforms are fully supported.
+
+Regarding minimum versions they are basically not known exactly because Cyclone DDS builds and runs on everything that was tested including ancient versions of Linux and macOS.
+For evidence, the fact that Cyclone DDS builds and runs on [Solaris 2.6 on SPARCv8](https://github.com/eclipse-cyclonedds/cyclonedds/tree/master/ports/solaris2.6) (given pre-generated header files and IDL output) is a fair indication of its broad support of platforms and old versions.
+
+The README specifies mininum versions that are new enough.
+
+## Security [7]
+
+### Vulnerability Disclosure Policy [7.i]
+
+This package conforms to the Vulnerability Disclosure Policy in REP-2006.
+The Eclipse Project Handbook states the project's [vulnerability disclosure policy](https://www.eclipse.org/projects/handbook/#vulnerability-disclosure) in detail.
+
+
+===== FILE: ./cyclonedds/docs/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+if(BUILD_DOCS)
+  find_package(Sphinx REQUIRED breathe)
+  sphinx_add_docs(
+    docs
+    BREATHE_PROJECTS ddsc_api_docs
+    BUILDER html
+    SOURCE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/manual")
+
+  install(
+    DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/docs"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}/manual"
+    COMPONENT dev)
+endif()
+
+install(
+  FILES ${CMAKE_CURRENT_SOURCE_DIR}/../CONTRIBUTING.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/../CYCLONEDDS_QUALITY_DECLARATION.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/../README.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/../CHANGELOG.rst
+  DESTINATION ${CMAKE_INSTALL_DOCDIR})
+
+
+===== FILE: ./cyclonedds/docs/dev/async_write.md =====
+
+# Asynchronous write
+
+`Asynchronous Write` is a feature where the actual sending of the data packets occurs on a different thread, than the thread where the `dds_write()` function is invoked. By default when application writes data using a DDS data writer, the entire write operation involving the steps from serialization to writing the actual data packets on to the socket happen synchronously in the same thread, which is called `Synchronous Write`. Applications can enable `Asynchronous Write` mode where the dds_write() call will only copy the data to the writer history cache and queues the data, but the actual transmission of the data happens asynchronously in a separate thread.
+
+### Asynchronous write behavior
+
+By default Cyclone DDS uses "synchronous write", to use "asynchronous write", the latency budget of a data writer should be greater than zero.
+
+```c
+  /* Create a Writer with non-zero latency budget */
+  dwQos = dds_create_qos ();
+  dds_qset_latency_budget(dwQos, DDS_MSECS(5));
+  writer = dds_create_writer (participant, topic, dwQos, NULL);
+  ...
+  // This writer sends the data asynchronously
+```
+
+The below diagram shows the current API call sequence for the write:
+
+<img src="pictures/async_write_cyclone_dds.png" alt="Asynchronous write API sequence">
+
+- `sendq` thread (thread which is responsible for sending the data asynchronously) is started when the first data writer is created with a latency budget greater then zero.
+- `sendq` thread is stopped during the shutdown clean-up
+- When a sample is written in asynchronous mode, the following happens on the high level:
+    - `ddsi_serdata` is constructed from the sample
+    - Sample is inserted into writer history cache (WHC)
+    - Packs the sample into RTPS message
+    - Queues the RTPS messages
+    - `sendq` thread transmits the queued RTPS messages asynchronously
+
+### Improvements
+
+1. Queue individual samples (`ddsi_serdata`), pack and send them instead of queueing and sending the entire RTPS messages. This will be an improvement for use case of sending small messages at high rates.
+
+===== FILE: ./cyclonedds/docs/dev/dds_security_effort.md =====
+# DDS Security effort
+
+ADLink has decided to donate their Vortex OpenSplice DDS Security
+implementation to the Cyclone DDS project. However, that will not be a simple
+code drop.
+
+This document catches all the work that is foreseen to port Vortex OpenSplice
+DDS Security to Cyclone DDS.
+
+This document can be removed when DDS Security has been implemented.
+
+**Table of contents**
+- [Definition of done](#done)
+- [Footprint](#footprint)
+- [Multi process testing (done)](#testing)
+- [Runtime library loading (done)](#loading)
+- [Hopscotch utility (done)](#hopscotch)
+- [FSM utility (in progress)](#fsm)
+- [Port DDS Security plugin API (done)](#port-api)
+- [De-Serializing messages in DDSI (done)](#deserializing)
+- [De-Serializing security message parameters in DDSI (done)](#deserializing_plist)
+- [Port DDS Security builtin plugins (in progress)](#port-plugins)
+- [Port DDSI DDS Security (in progress)](#port-ddsi)
+- [Move configuration (in progress)](#Move-configuration)
+- [Failure handling](#failures)
+- [Multiple configurations](#multiple-configurations)
+- [Example](#example)
+- [QosProvider](#qosprovider)
+- [Data Tags (optional)](#datatags)
+
+
+## Definition of done<a name="done" />
+
+When this document tells that a certain aspect is 'done', it means that it
+has been accepted into the security branch of the cyclonedds repository
+(https://github.com/eclipse-cyclonedds/cyclonedds/tree/security).
+
+However, it is possible that various parts need some rework before the security
+branch can be merged into the cyclonedds master branch.
+
+
+## Footprint<a name="footprint" />
+
+A non-functional requirement is that cyclonedds should be buildable without
+the DDS Security support in it. That will reduce the footprint (and possibly
+improve performance) for applications that don't need security.
+
+For that, the ENABLE_SECURITY build option is introduced that translates into
+the DDSI_INCLUDE_SECURITY compile switch. However, the usage of that switch
+should not explode. That'll reduce the maintainability.
+
+For instance, the usage of the switch can be minimized by using functions that
+will reduce to an inline function that just returns a hardcode value when
+security is not included (otherwise they'll do some certain task).
+The compiler can use these inline functions to do clever stuff regarding
+footprint and performance.
+
+There can be other solutions to decrease security footprint without impeding
+on the maintainability of the code by inserting the switch too much.
+
+
+## Multi process testing (done)<a name="testing" />
+
+To properly test DDS Security, multi process testing will be necessary.
+This is not yet available in Cyclone DDS.
+See the [Multi Process Testing](multi_process_testing.md) document for
+more information.
+
+
+## Runtime library loading (done)<a name="loading" />
+
+The ddsi component needs to be able to load DDS Security plugins at runtime.
+These plugins are provided as libraries.<br>
+Loading libraries at runtime is currently not possible in Cyclone DDS.
+
+
+## Hopscotch utility (done)<a name="hopscotch" />
+
+This hash table is used by the Security plugins.<br>
+Both versions on OpenSplice and Cyclone are equivalent.<br>
+No additional effort is expected.
+
+
+## FSM utility (in progress)<a name="fsm" />
+
+The Finite State Machine utility has been introduced in OpenSplice to support
+the handshake of DDS Security.<br>
+This has to be ported to Cyclone.
+
+However, it already has some technical dept, which should be removed before
+adding it to Cyclone. This means that a refactor should happen as part of the
+porting.
+
+The related DBTs should also be ported to Cyclone unit tests.
+
+It was decided to just port the FSM at the moment. The refactor will take place
+when trying to get the security branch into master.
+
+
+## Port DDS Security plugin API (done)<a name="port-api" />
+
+The DDS Security plugin API are just a few header files. The ddsi component
+uses that to link against. The implementation of the API is done in the
+individual plugins. The plugins are [loaded at runtime](#loading) (when
+configured).
+
+This means that ddsi can be DDS Security prepared (after building against this
+API) without there being actual DDS Security plugins.
+
+It seems to be just a code drop of a number of header files.<br>
+Maybe add some CMake module for both ddsi and the plugins to easily link
+against?
+
+
+## De-Serializing messages in DDSI (done)<a name="deserializing" />
+
+DDSI needs to be able to (de)serialize a few Security messages. In OpenSplice,
+some functionality of the database is used. This is unavailable in Cyclone.
+
+What is available is a serializer that uses marshaling operations (see, for
+for instance, m_ops in the dds_topic_descriptor struct).
+
+The (de)serializing of the Security messages should be supported by supplying
+the m_ops sequences, message structs (if not yet available) and some
+convenience functions using both.
+
+
+## De-Serializing security message parameters in DDSI (done)<a name="deserializing_plist" />
+
+DDSI needs to be able to (de)serialize a few message parameters that have
+been introduced by the DDS Security spec.
+
+
+## Port DDS Security builtin plugins (in progress)<a name="port-plugins" />
+
+No major changes between the DDS Security plugins in OpenSplice and Cyclone
+are expected.
+
+The DDS Security plugins require OpenSSL. Cyclone DDS already uses OpenSSL.
+However, it expects (or at least it's preferred to have) version 1.1 or newer,
+while the OpenSplice Security plugins are build against 1.0.2. There are some
+API changes between the two versions. This will take some porting effort.
+
+The build system should be ported from makefiles to cmake files.
+
+There are security_plugin DBTs in OpenSplice. These tests are base on cunit,
+which is also used in Cyclone. However, it is used slightly different. A small
+porting effort is expected (i.e. let it work with cmake and runner generation).
+
+This means some additional effort, compared to just a code drop. But it is not
+expected to be major.
+
+- Authentication plugin (done).
+- Access Control plugin (in progress).
+- Cryptography plugin (done).
+
+There are a few sub-features that can be implemented separately.
+- Check/handle expiry dates (in progress).
+- Trusted directory support.
+- etc?
+
+
+## Port DDSI DDS Security (in progress)<a name="port-ddsi" />
+
+There is already quite a bit of difference between the DDSI codebases in
+OpenSplice and Cyclone. So, the copy/merge of the DDSI Security code from
+OpenSplice to Cyclone will not be trivial.
+
+Most parts of the merging will not be trivial, but should be quite
+straightforward nonetheless. Things that are noticed to be somewhat different
+between the DDSI code bases that could impact the merging work:
+- Entity matching is slightly different.
+- The q_entity.c has a lot of differences that can obfuscate the differences
+  related to DDS Security.
+- Unacked messages logic has changed a bit. Does that impact gaps?
+- (De)serializing, of course
+  (see also [De-Serializing in DDSI](#deserializing)).
+- Writer history cache is different, which can impact the builtin volatile
+  Security endpoints.
+- Unknown unknowns.
+
+The buildsystem has to be upgraded.<br>
+- A few files are added which are easy to add to cmake.<br>
+- There's a new dependency on the [DDS Security API](#port-api), which is done.
+
+Then, of course, there are the tests<br>
+First of all, [Multi Process Testing](#testing) should be available, which now
+it is.<br>
+When that's the case, then the OpenSplice tests business
+logic have to be ported from scripts and applications to that new framework.
+That porting shouldn't be that hard. However, it will probably take a while.
+
+The DDSI Port doesn't have to be a big bang. It can be split up into various
+different pull requests. Examples are
+- Extend configuration XML parsing with the security configuration (done).
+- Extend nn_qos with security related policies. Fill them with values from the
+  configuration when applicable (done).
+- Add DDS Security endpoints that are non-volatile (done).
+- Add DDS Security endpoint that is volatile. This change has more impact than
+  all the non-volatile endpoints combined (done).
+- Handshake (in progress).
+- Payload (en)(de)coding (DDSI support: done. Wrapper: todo).
+- Submsg (en)(de)coding (DDSI support: done. Wrapper: todo).
+- RTPSmsg (en)(de)coding (DDSI support: done. Wrapper: todo).
+- Etc
+
+
+
+## Move configuration (in progress)<a name="Move-configuration" />
+
+After the port, the DDS Security configuration is still (partly) done through
+the overall configuration XML file (rest is coming from the permissions and
+governance files).<br>
+However, according to the specification, the configuration should happen by
+means of the Participant QoS.
+
+The ddsc dds_qos_t is mapped on the ddsi xqos. The ddsi xqos already has the
+necessary policy (after the [port](#port-ddsi)), namely the property_policy.
+This means that the ddsc qos itself is automatically prepared.<br>
+However, getting and setting policies are done through getter and setter
+functions in ddsc.<br>
+This means we have to add these functions for the security configuration values.
+
+The ddsc policy getter and setter functions use (arrays of) primitive types as
+arguments. The configuration of Security is given by means of the property
+policy, which isn't a primitive. To keep in line with the QoS API, we could add
+something like:
+```cpp
+typedef struct dds_properties_t; /* opaque type in API, but mapped to
+                                    nn_property_qospolicy_t internally */
+dds_properties_t *dds_properties_create();
+void dds_properties_delete(dds_properties_t *);
+void dds_properties_merge(dds_properties_t *, dds_properties_t *);
+void dds_properties_add_property(dds_properties_t *, char *name, char *value);
+void dds_properties_add_binaryproperty(dds_properties_t *, char *name,
+                                       uchar *value, int valuelength);
+void dds_qset_properties(dds_qos_t*, dds_properties_t *);
+void dds_qget_properties(dds_qos_t*, dds_properties_t **);
+```
+But this is very preliminary and is still up for debate.
+
+After moving the Security configuration to the participant QoS, it's possible
+to have different configurations within a single application if you have
+multiple participants. However, ddsi only supports one Security configuration
+for now. That doesn't change by changing where that configuration comes
+from.<br>
+To solve this, it is expected that creation of a participant with a different
+configuration will force a failure for now.
+Until [Multiple Configurations](#multiple-configurations) is implemented.
+
+After the ddsc API has been extended, we can decide on what to do with the
+configuration through XML.
+- Keep it. It seems usable: no need to change applications when changing (or
+  adding) Security settings. However, conflicts between XML and QoS
+  configuration could cause problems. Simplest seems to be to only allow QoS
+  security configuration when it's not configured in XML already.
+- Remove it. No conflict resolving needed.
+
+All the Security tests depend on providing (different) configurations through
+XML. Depending on if we keep or remove the XML configuration option, a lot of
+tests have to be updated, or a few added (that test security configuration
+through QoS).
+
+For the loading of the plugin libraries, properties with specific names have to
+be added to the property policy to know the location and names of the plugins.
+As inspiration, fastrtps can be used:
+https://github.com/ros2/rmw_fastrtps/blob/master/rmw_fastrtps_shared_cpp/src/rmw_node.cpp#L296
+
+
+## Failure handling<a name="failures" />
+
+Currently, when an local action is tried that isn't allowed by DDS Security
+(like creating a participant when it's not permitted), DDSI is shut down.<br>
+Mainly because in OpenSplice it's quite hard to get a failure state from DDSI
+to the application.
+
+In Cyclone, however, ddsc::dds_create_participant() results in a direct call to
+ddsi::ddsi_new_participant(). This means that if creation of an entity (or
+participant in this example) fails due to security issues in ddsi, we can fail
+the actual ddsc API call with a proper error result (there's already the
+DDS_RETCODE_NOT_ALLOWED_BY_SECURITY in the ddsc API (not used)).
+
+Maybe we have to do some additional cleanup when a failure is encountered.
+
+Some tests probably have to be adjusted for the new behaviour.
+
+
+## Multiple configurations<a name="multiple-configurations" />
+
+Currently (because it's done through the overall XML configuration), only one
+DDS Security configuration could be supported. Because of this fact, at various
+locations, shortcuts could be made in both DDSI and plugins.<br>
+However, because the configuration is coming from participants now (see
+[Move Configuration](#Move-configuration), we should be able to support
+multiple different DDS Security configurations.
+
+Until now, the creation of a second participant with a different configuration
+would force a failure (again, see [Move Configuration](#Move-configuration)).
+
+It is expected that the plugin loading still happens through the configuration
+XML (see [Move Configuration](#Move-configuration)). This means that DDSI doesn't have to support
+multiple sets of plugins. Just the one set, provided at initialization. This
+means that DDSI shouldn't have to be changed to support this.
+
+So, it's the plugins need to be able to support multiple configurations.
+
+The Cryptography plugin doesn't seem to care about global DDS Security
+configurations. It has basically configurations per participant/topic/
+endpoints, which already works. So, this plugin doesn't have to be upgraded.
+
+The Authentication plugin does have global DDS Security configurations. Main
+function related to that is validate_local_identity(). This function already
+creates a new local identity every time it is called. So, this plugin doesn't
+have to be upgraded either.
+
+That leaves the Access Control plugin.<br>
+The main function related to configuration is validate_local_permissions().
+This function creates access rights depending on Permissions and Governance
+files. Currently, there's only one local 'rights' structure that is linked
+directly to the plugin (see also the ACCESS_CONTROL_USE_ONE_PERMISSION compile
+switch).<br>
+This has to change.<br>
+The local rights structure needs to be coupled to a participant. This also
+means that we have to search for it instead of having direct access when
+entering the plugin.<br>
+The remote rights can be used as example. That is basically a list of rights/
+permissions with the remote identity handle as key.
+
+Tests have to be added to make sure that a setup with different Security
+configurations works.
+
+
+## Example<a name="example" />
+
+A Security example has to be added.
+
+
+## QosProvider<a name="qosprovider" />
+
+The Participant QoS now contains Security related information. This means that
+the QosProvider has to be upgraded to support that.
+
+
+## Data Tags (optional)<a name="datatags" />
+
+The specification is somewhat fuzzy about the data tags.
+
+The following is a summary (still elaborate) of how it seems to work:
+
+The permissions document can contain the <data_tags> tag on publish and
+subscribe level. It's related to the data samples, but don't have to be related
+to the keys of those samples.<br>
+The QoS of a writer/reader can also have data tags by means of the
+DataTagQosPolicy. A writer/reader can only be created when the data_tags in the
+QoS matches those in the permissions document. This check should happen on both
+the local and remote level.
+
+This creation check is the only thing that DDS Security actually does with the
+data tags. They are only authenticated by DDS Security, but not interpreted
+further.<br>
+This is only a minor security addition, because the publisher can still publish
+data that doesn't match the data tags because DDS doesn't interpret the data
+nor compares it with the data tags.
+
+What it can be used for is a kind of custom access control scheme on the
+application level.<br>
+An application that consumes data can see if a publisher is allowed to publish
+that sample by comparing the data within the sample with the data tag(s)
+associated with that publisher. As said, this comparison is not done on the DDS
+level, but has to be done within the application itself.
+
+That leaves the question, how does the application get the tags associated with
+the related writer?<br>
+In other words; the application gets a sample. It has to know from which writer
+it originated and it has to have access to the data tag(s) of that writer.
+The dds_sample_info_t contains the dds_instance_handle_t publication_handle,
+which is unique to the writer (locally).<br>
+That dds_instance_handle_t can be used to get the right
+DDS_Security_PublicationBuiltinTopicDataSecure sample for the related secure
+builtin reader [**note1**].<br>
+DDS_Security_PublicationBuiltinTopicDataSecure contains QoS information
+regarding that writer, including the DataTagQosPolicy. The remote
+DDS_Security_PublicationBuiltinTopicDataSecure contents have been authenticated
+by DDS Security and the data tags can be trusted.<br>
+The application can check the sample data against the data_tags within that
+QoS.
+
+Things to do:
+- Add DataTagQosPolicy to the ddsc API and the related QoSses.
+- Add DDS_Security_PublicationBuiltinTopicDataSecure data type to the ddsc API
+  (better yet, all secure builtin types).
+- Add the related builtin reader to the ddsc99 API (better yet, all secure
+  builtin readers).
+- Add test regarding the secure builtin readers and data.
+- Add data tag comparisons between QoS and permission documents during local
+  and remote entity creation.
+- Add data tag remote/local (mis)match tests.
+
+Especially because of the lack of access to builtin secure readers, supporting
+data tags doesn't seem feasible in the near future. Also, it's optional in the
+specification.
+
+**note1**
+That DDS_Security_PublicationBuiltinTopicDataSecure reader is not yet available
+within the ddsc API, nor is the related data type. Don't know how much work it
+would be to add them to that API.
+
+
+===== FILE: ./cyclonedds/docs/dev/debugging.md =====
+# Troubleshooting Travis CI builds locally in a Docker image
+
+This document describes how to run a Travis CI build locally using docker.
+
+Most of the information is available in the Getting Started guide under
+[Common Build Problems](https://docs.travis-ci.com/user/common-build-problems/#running-a-container-based-docker-image-locally),
+but this guide is specifically tailored towards building Cyclone.
+
+> Ensure [Docker](https://www.docker.com/) is installed, the daemon is running
+> and you have the required privileges.
+
+> See this [entry](https://developer.fedoraproject.org/tools/docker/about.html)
+> on the Fedora Developer Portal for setting up and using Docker on Fedora.
+
+> The *instance:* line under *Worker information* in the *Job log* will show
+> exactly which instance of the *ci-garnet* image is used, but the latest image
+> will do just fine.
+
+```
+Worker information
+...
+instance: travis-job-70cf1506-780a-445e-8f0d-da928d16ed65 travis-ci-garnet-trusty-1512502259-986baf0 (via amqp)
+...
+```
+
+1. Start a Docker container detached with `/sbin/init`.
+
+ ```
+$ docker run --name travis-debug --cap-add=SYS_PTRACE --security-opt seccomp=unconfined -dit travisci/ci-garnet:packer-1515445631-7dfb2e1 /sbin/init
+```
+
+ > The image is quite large (4 GB) and it will take some time to download.
+
+2. Open a login shell in the running container.
+
+ ```
+$ docker exec -it travis-debug bash -l
+```
+
+3. Install all packages required to build Cyclone.
+
+ ```
+$ add-apt-repository ppa:ubuntu-toolchain-r/test
+$ echo "deb http://apt.llvm.org/trusty/ llvm-toolchain-trusty-6.0 main" >> /etc/apt/sources.list.d/llvm-toolchain-6.0.list
+$ wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | apt-key add -
+$ apt-get update
+$ apt-get install gcc-8 g++-8 clang-6.0 bison
+```
+
+4. Switch to the *travis* user.
+
+ ```
+su - travis
+```
+
+5. Clone the git repository.
+
+ ```
+$ git clone https://github.com/eclipse-cyclonedds/cyclonedds.git
+```
+
+6. Build the project and run the tests.
+
+ > By default CMake and Conan will choose *gcc*. To switch to *clang*, set the
+ > CC and CXX environment variables to clang and clang++ respectively.
+
+ ```
+$ export CC=gcc-8
+$ export CXX=g++-8
+$ cd cyclonedds
+$ mkdir build
+$ cmake -DBUILD_TESTING=on ../src
+$ cmake --build .
+$ ctest -T test
+```
+
+
+===== FILE: ./cyclonedds/docs/dev/freertos.md =====
+# FreeRTOS
+
+[FreeRTOS][1] is real-time operating system kernel for embedded devices. Think
+of it as a thread library rather than a general purpose operating system like
+Linux or Microsoft Windows. Out-of-the-box, FreeRTOS provides support for
+tasks (threads), mutexes, semaphores and software times. Third-party modules
+are available to add features. e.g. [lwIP][2] can be used to add networking.
+
+> FreeRTOS+lwIP is currently supported by Eclipse Cyclone DDS. Support for other
+> network stacks, e.g. [FreeRTOS+TCP][3], may be added in the future.
+
+> Eclipse Cyclone DDS does not make use of [FreeRTOS+POSIX][4] because it was
+> not available at the time. Future versions of Eclipse Cyclone DDS may or may
+> not require FreeRTOS+POSIX for compatibility when it becomes stable.
+
+[1]: https://www.freertos.org/
+[2]: https://savannah.nongnu.org/projects/lwip/
+[3]: https://www.freertos.org/FreeRTOS-Plus/FreeRTOS_Plus_TCP/index.html
+[4]: https://www.freertos.org/FreeRTOS-Plus/FreeRTOS_Plus_POSIX/index.html
+
+
+## Target
+
+FreeRTOS provides an operating system kernel. Batteries are not included. i.e.
+no C library or device drivers. Third-party distributions, known as board
+support packages (BSP), for various (hardware) platforms are available though.
+
+Board support packages, apart from FreeRTOS, contain:
+
+* C library. Often ships with the compiler toolchain, e.g.
+  [IAR Embedded Workbench][5] includes the DLIB runtime, but open source
+  libraries can also be used. e.g. The [Xilinx Software Development Kit][6]
+  includes newlib.
+* Device drivers. Generally available from the hardware vendor, e.g. NXP or
+  Xilinx. Device drivers for extra components, like a real-time clock, must
+  also be included in the board support package.
+
+[5]: https://www.iar.com/iar-embedded-workbench/
+[6]: https://www.xilinx.com/products/design-tools/embedded-software/sdk.html
+
+A board support package is linked with the application by the toolchain to
+generate a binary that can be flashed to the target.
+
+
+### Requirements
+
+Eclipse Cyclone DDS requires certain compile-time options to be enabled in
+FreeRTOS (`FreeRTOSConfig.h`) and lwIP (`lwipopts.h`) for correct operation.
+The compiler will croak when a required compile-time option is not enabled.
+
+Apart from the aforementioned compile-time options, the target and toolchain
+must provide the following.
+* Support for thread-local storage (TLS) from the compiler and linker.
+* Berkeley socket API compatible socket interface.
+* Real-time clock (RTC). A high-precision real-time clock is preferred, but
+  the monotonic clock can be combined with an offset obtained from e.g. the
+  network if the target lacks an actual real-time clock. A proper
+  `clock_gettime` implementation is required to retrieve the wall clock time.
+
+
+### Thread-local storage
+
+FreeRTOS tasks are not threads and compiler supported thread-local storage
+(tls) might not work as desired/expected under FreeRTOS on embedded targets.
+i.e. the address of a given variable defined with *__thread* may be the same
+for different tasks.
+
+The compiler generates code to retrieve a unique address per thread when it
+encounters a variable defined with *__thread*. What code it generates depends
+on the compiler and the target it generates the code for. e.g. `iccarm.exe`
+that comes with IAR Embedded Workbench requires `__aeabi_read_tp` to be
+implemented and `mb-gcc` that comes with the Xilinx SDK requires
+`__tls_get_addr` to be implemented.
+
+The implementation for each of these functions is more-or-less the same.
+Generally speaking they require the number of bytes to allocate, call
+`pvTaskGetThreadLocalStoragePointer` and return the address of the memory
+block to the caller.
+
+
+## Simulator
+
+FreeRTOS ports for Windows and POSIX exist to test compatibility. How to
+cross-compile Eclipse Cyclone DDS for the [FreeRTOS Windows Port][7] or
+the unofficial [FreeRTOS POSIX Port][8] can be found in the msvc and
+[posix](/ports/freertos-posix) port directories.
+
+[7]: https://www.freertos.org/FreeRTOS-Windows-Simulator-Emulator-for-Visual-Studio-and-Eclipse-MingW.html
+[8]: https://github.com/shlinym/FreeRTOS-Sim.git
+
+
+## Known Limitations
+
+Triggering the socket waitset is not (yet) implemented for FreeRTOS+lwIP. This
+introduces issues in scenarios where it is required.
+
+ * Receive threads require a trigger to shutdown or a thread may block
+   indefinitely if no packet arrives from the network.
+ * Sockets are created dynamically if ManySocketsMode is used and a participant
+   is created, or TCP is used. A trigger is issued after the sockets are added
+   to the set if I/O multiplexing logic does not automatically wait for data
+   on the newly created sockets as well.
+
+
+
+===== FILE: ./cyclonedds/docs/dev/gen_C99_ops.md =====
+# Generating C99 source file: ops structure
+
+As part of the C99 source file, there is an array of uint32\_t specifying the
+operation codes for (de)marshalling the data from and to the data structures
+defined in the generated header file.
+
+This sequence is generated by starting with the struct and output some
+operation codes for each of the members of the struct, followed by a return
+operation code.
+
+## Basic types
+
+For members with a basic type, at least two uint32\_t values are used. The
+first specifies the operation and the second and following the operands.
+The operation is specified by combining (with bit-or) flags. The flags
+specify:
+* The type of the member. For the basic type this specifies the size of
+  the type. For string and bounded string, separate flags are used.
+* Whether the field is a key field
+* Whether it is an array. If it is an extra operand will speficify the
+  total size of the array (by multiplying the sizes of the various dimensions).
+* Whether the type is a sequence. (In case the elment type is a struct,
+  additional information will follow the operation and its operands,
+  as described below.)
+In case of a bounded string, an extra operand will follow, to specify the
+size (including its terminating null-character) of the bounded string.
+
+The operand for a simple type makes such of 'offsetof', which returns
+the offset of a field in a struct.
+
+### Examples of nummeric fields
+
+Given the IDL struct definition:
+
+```C
+struct M {
+  char ch;
+  short i;
+  unsigned long ul;
+  long long ll;
+  float f;
+  double d;
+};
+```
+
+will need the following operation codes (using the predefinted macros):
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_1BY, offsetof (M, chr),
+  DDS_OP_ADR | DDS_OP_TYPE_2BY, offsetof (M, i),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (M, ul),
+  DDS_OP_ADR | DDS_OP_TYPE_8BY, offsetof (M, ll),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (M, f),
+  DDS_OP_ADR | DDS_OP_TYPE_8BY, offsetof (M, d),
+  DDS_OP_RTS,
+```
+
+The `DDS_OP_ADR` macro indicates that the operand will be an address.
+The `DDS_OP_TYPE_1BY` to `DDS_OP_TYPE_8BY` specify the size of the
+data type. Note that there is no difference between signed and unsigned
+integer values. In case one of the fields is a key the ` | DDS_OP_FLAG_KEY`
+will be added to the operator.
+
+The `DDS_OP_RTS` is to indicate the end of the operation codes for the
+structure.
+
+### Examples of strings
+
+Given the IDL struct definition:
+
+```C
+struct M {
+    string str;
+    string<4> str4;
+};
+```
+
+will need the following operation codes:
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_STR, offsetof (M, str),
+  DDS_OP_ADR | DDS_OP_TYPE_BST, offsetof (M, str4), 5,
+  DDS_OP_RTS,
+```
+
+### Example of a sequence of a basic type
+
+Given the IDL struct definition:
+
+```C
+struct M {
+    sequence<long> longs;
+    sequence<string> strings;
+};
+```
+
+will need the following operation codes:
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_SEQ | DDS_OP_SUBTYPE_4BY, offsetof (M, longs),
+  DDS_OP_ADR | DDS_OP_TYPE_SEQ | DDS_OP_SUBTYPE_STR, offsetof (M, strings),
+  DDS_OP_RTS,
+```
+In this the `DDS_OP_SUBTYPE_<x>` define that the element type of the sequence
+as being `DDS_OP_TYPE_<x>`.
+
+### Example of an array of a basic type
+
+Given the IDL struct definition:
+
+```C
+struct M {
+   long arr[4][5];
+};
+```
+
+wil need the following operation codes:
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_ARR | DDS_OP_SUBTYPE_4BY, offsetof (M, arr), 20,
+  DDS_OP_RTS,
+```
+
+Note that 20 is the product of 4 and 5.
+
+## Member that is a struct itself
+
+When a member is a struct (both embedded and refered), the members of that
+struct are also included, where in `offsetof` the selection of the nested
+field is used. For example, `coord.x` when the member has the name `coord`
+and uses a struct that has a member with name `x`.
+
+## Sequence of struct or sequence
+
+In case of a member that is a sequence of struct, the definition of the struct
+also needs to be included. The operation codes need to include the size of
+the struct and two addresses that specify where the operation codes of for
+the structure start and where they end. The, so called, jsr address specifies
+the offset from the start of the current operand to the start of the operation
+codes for the structure. The, so called, jmp address specifies the offset
+from the start of the current operand to the operation codes for the following
+element. Both addresses are 16 bits and stored together in one 32 unsigned
+long, such that the lower order 16 bits contain the jsr address and the
+higher order the jmp address. The operation codes describing the struct
+are terminated with a return operation (`DDS_OP_RTS`).
+
+The case of a member is a sequence of sequence of a certain type, is handled
+in the same way, where the definition of the sequences is included at the place
+of the struct.
+
+### Example of sequence of struct
+
+Given the IDL struct definitions:
+
+```C
+struct coord_t{
+  long x, y;
+  unsigned long z;
+};
+
+struct M {
+  sequence<coord_t> coords;
+};
+```
+
+will need the following operation codes:
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_SEQ | DDS_OP_SUBTYPE_STU, offsetof (M, coords),
+  sizeof (coord_t), (11u << 16u) + 4u,
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (coord_t, x),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (coord_t, y),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (coord_t, z),
+  DDS_OP_RTS,
+  DDS_OP_RTS,
+```
+
+In expression `(11u << 16u) + 4u` in the codes, the `11u` represents the
+jmp address and the `4u` the jsr address.
+
+Note that there are two `DDS_OP_RTS`. The last one is to indicate the
+end of the IDL struct `M`. The first indicates the end of the IDL stuct
+`coord_t`, which is used in the sequence.
+
+## Union
+
+The operation code of a union is followed by a number specifying the number
+of cases. This is followed by a combination of jsr and jmp addresses. The
+jsr address specifies the start of the cases. A case consists of a JEQ
+operation with a type and an optional jump address. When a case exists of
+a structure, the jump address specifies the offset (from the start of the
+current case) of the struct definition (which is terminated with a return
+operation).
+
+### Example of a union with a struct
+
+Given the IDL definitions:
+
+```C
+struct coord_t{
+  long x, y;
+  unsigned long z;
+};
+
+union u switch (short) {
+  case 0:
+    char ch;
+  case 1:
+     coord_t coord;
+};
+
+struct s{
+  u u_val;
+};
+```
+
+will need the following operation codes:
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_UNI | DDS_OP_SUBTYPE_2BY, offsetof (s, u_val._d), 2u, (17u << 16) + 4u,
+  DDS_OP_JEQ | DDS_OP_TYPE_1BY | 0, 0, offsetof (s, u_val._u.ch),
+  DDS_OP_JEQ | DDS_OP_TYPE_STU | 3, 1, offsetof (s, u_val._u.coord),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (coord_t, x),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (coord_t, y),
+  DDS_OP_ADR | DDS_OP_TYPE_4BY, offsetof (coord_t, z),
+  DDS_OP_RTS,
+  DDS_OP_RTS,
+```
+
+In thus `u_val` stands for C-struct that is used for defining the IDL-union,
+where `u_val._d` represents the switch parameter and the `u_val._u` the
+union. In this `2u` stands for the number of cases. For the union `3`
+represents the jmp address to the operation code for the `coord_t`
+struct.
+
+## Recursive types
+
+The current implementation does not support recursive types. With a recursive
+type it is not possible to follow the above procedure because it will lead to
+an infinite sequence of operation codes. The operation also contain a jump
+subroutine operation, called JSR, that has a 16 bit signed integer value
+as an offset to the location where the code starts. It is thus possible to
+execute operation codes that have been defined before. There are two methods
+for deciding when to use a jump subroutine operation:
+1. Whenever a recursion is detected.
+2. Whenever a description of a struct already has been generated.
+The second method could lead to less operations, where the first method could
+lead to slightly efficient execution. In practice, this probably won't make
+much difference. The second method is slightly easier to implement: simple
+maintain a map of structures to offsets (of the start of a struct description
+from the start of the sequence).
+
+### Example
+
+Give the IDL defintion:
+
+```C
+struct x {
+  char ch;
+  sequence<x> xs;
+}
+```
+
+The following operation codes can be used:
+
+```C
+  DDS_OP_ADR | DDS_OP_TYPE_1BY, offsetof (x, ch),
+  DDS_OP_ADR | DDS_OP_TYPE_SEQ | DDS_OP_SUBTYPE_STU, offsetof (x, xs),
+  sizeof (coord_t), (7u << 16u) + 4u,
+  DDS_OP_JSR, -6,
+  DDS_OP_RTS,
+  DDS_OP_RTS,
+```
+
+Here the `-6` specifies that operation codes for the structure of the
+sequence, start 6 positions before the `DDS_OP_JSR` operation. The first
+`DDS_OP_RTS` indicates the end of the sequence type.
+
+# Implementation
+
+During the generation of operation codes, the tree needs to be traversed
+(at least) twice, because the values for the various jmp addresses need to be
+calculated.
+
+
+
+===== FILE: ./cyclonedds/docs/dev/logging.md =====
+# Logging and tracing in Cyclone DDS
+A lot of effort has gone into providing as much useful information as possible
+when a log message is written and a fair number of mechanisms were put in
+place to be able to do so.
+
+The difficulty with logging in Cyclone DDS is the fact that it is both used by
+user applications and internal services alike. Both use-cases have different
+needs with regard to logging. e.g. a service may just want to write all
+information to a log file, whereas a user application may want to display the
+message in a graphical user interface or reformat it and write it to stdout.
+
+> This document does not concern itself with error handling, return codes,
+> etc. Only logging and tracing are covered.
+
+
+## Design
+The logging and tracing api offered by Cyclone DDS is a merger of the reporting
+functionality that existed in the various modules that Cyclone is made out of.
+Why the API needed to change is documented in the section
+[Issues with previous implementation].
+
+The new and improved logging mechanism in Cyclone DDS allows the user to simply
+register a callback function, as is customary for libraries, that matches the
+signature `dds_log_write_fn_t`. The callback can be registered by passing it
+to `dds_set_log_sink` or `dds_set_trace_sink`. The functions also allow for
+registering a `void *` that will be passed along on every invocation of the
+the callback. To unregister a log or trace sink, call the respective function
+and pass NULL for the callback. This will cause Cyclone DDS to reinstate the
+default handler. aka stdout, stderr, or the file specified in the configuration
+file.
+
+```C
+typedef void(*dds_log_write_fn_t)(dds_log_data_t *, void *);
+
+struct dds_log_data {
+  uint32_t priority;
+  const char *file;
+  uint32_t line;
+  const char *function;
+  const char *message;
+};
+
+typedef struct dds_log_data dds_log_data_t;
+
+dds_return_t dds_set_log_sink(dds_log_write_fn_t *, const void *);
+dds_return_t dds_set_trace_sink(dds_log_write_fn_t *, const void *);
+```
+
+> Cyclone DDS offers both a logging and a tracing callback to allow the user to
+> easily send traces to a different device than the log messages. The trace
+> function receives both the log messages and trace messages, while the log
+> function will only receive the log messages.
+
+> The user is responsible for managing resources himself. Cyclone DDS will not
+> attempt to free *userdata* under any circumstance. The user should revert to
+> the default handler, or register a different sink before invalidating the
+> userdata pointer.
+
+> The *dds_set_log_sink* and *dds_set_trace_sink* functions are synchronous.
+> It is guaranteed that on return no thread in the Cyclone DDS stack will
+> reference the sink or the *userdata*.
+
+To minimize the amount of information that is outputted when tracing is
+enabled, the user can enable/disable tracing per category. Actually the
+priority member that is passed to the handler consists of the priority,
+e.g. error, info, etc and (if it's a trace message) the category.
+
+To be specific. The last four bits of the 32-bit integer contain the priority.
+The other bits implicitly indicate it's a trace message and are reserved to
+specify the category to which a message belongs.
+
+```C
+#define DDS_LC_FATAL 1u
+#define DDS_LC_ERROR 2u
+#define DDS_LC_WARNING 4u
+#define DDS_LC_INFO 8u
+#define DDS_LC_CONFIG 16u
+...
+```
+
+> DDSI is the Cyclone DDS module that the log and trace mechanism originated
+> from. For that reason not all categories make sense to use in API code and
+> some categories that you would expect may be missing. For now the categories
+> are a work-in-progress and may be changed without prior notice.
+
+To control which messages are passed to the registered sinks, the user
+must call `dds_set_log_mask` or `dds_set_trace_mask`. Whether or not to call
+the internal log and trace functions depends on it. The user is strongly
+discouraged to enable all categories and filter messages in the registered
+handler, because of the performance impact!
+
+> Tests have shown performance to decrease by roughly 5% if the decision on
+> whether or not to write the message is done outside the function. The reason
+> obviously not being the *if*-statement, but the creation of the stack frame.
+
+For developer convenience, a couple of macro's are be introduced so the
+developer does not have to write boilerplate code each time. The
+implementation will roughly follow what is specified below.
+
+```C
+#define DDS_FATAL(fmt, ...)
+#define DDS_ERROR(fmt, ...)
+#define DDS_INFO(fmt, ...)
+#define DDS_WARNING(fmt, ...)
+#define DDS_TRACE(cat, fmt, ...)
+```
+
+> Log and trace messages are finalized by a newline. If a newline is not
+> present, the buffer is not flushed. This is can be used to extend messages,
+> e.g. to easily append summaries and decisions, and already used throughout
+> the ddsi module. The newline is replaced by a null character when the
+> message is passed to a sink.
+
+### Default handlers and behavior
+
+If the user does not register a sink, messages are printed to the default
+location. Usually this means a cyclonedds.log file created in the working
+directory, but the location can be changed in the configuration file. By
+default only error and warning messages will be printed.
+
+> As long as no file is open (or e.g. a syslog connection is established),
+> messages are printed to stderr.
+
+For convenience a number of log handlers will ship with Cyclone. Initially
+the set will consist of a handler that prints to stdout/stderr and one that
+prints to a file. However, at some point it would be nice to ship handlers
+that can print to the native log api offered by a target. e.g.
+
+ * Windows Event Log on Microsoft Windows
+ * Syslog on Linux
+ * Unified Logging on macOS
+ * logMsg or the ED&R (Error Detection and Reporting) subsystem on VxWorks
+
+> For now it is unclear what configuration options are available for all the
+> default handlers or how the API to update them will look exactly.
+
+## Log message guidelines
+* Write concise reports.
+ * Do not leave out information, but also don't turn it into an essay. 
+   e.g. a message for a failed write operation could include topic and
+   partition names to indicate the affected system scope.
+* Write consistent reports.
+ * Use the name of the parameter as it appears in the documentation for that 
+   language binding to reference a parameter where applicable.
+ * Use the same formatting style as other messages in the same module.
+   * e.g. use "could not ..." or "failed to ..." consistently.
+ * Avoid duplicate reports as much as possible. 
+   e.g. if a problem is reported in a lower layer, do not report it again when 
+   the error is propagated.
+ * Discuss with one of the team members if you must deviate from the
+   formatting rules/guidelines and update this page if applicable.
+* Report only meaningful events.
+
+
+## Issues with previous implementation
+* Multiple files are opened. DDSI, by default, writes to cyclonedds-trace.log,
+  but also contains info, warning and error log messages written by DDSI
+  itself. All other modules write to cyclone-info.log and cyclone-error.log.
+  Options are available, but they're all over the place. Some are adjusted by
+  setting certain environment variables, others are configured by modifying the
+  configuration file. Not exactly what you'd call user friendly. Also, simply
+  writing a bunch of files from a library is not considered good practice.
+
+* Cyclone only offers writing to a *FILE* handle. The filenames mentioned
+  above by default, but a combination of stdout/stderr can also be used. There
+  is no easy way to display them in a GUI or redirect them to a logging API.
+  e.g. syslog on Linux or the Windows Event Log on Microsoft Windows.
+
+* The report stack is a cumbersome mechanism to use and (to a certain extend)
+  error prone. Every function (at least every function in the "public" APIs)
+  must start with a report stack instruction and end with a report flush
+  instruction.
+
+* Cyclone assumes files can always be written. For a number of supported
+  targets, e.g. FreeRTOS and VxWorks, this is often not the case. Also,
+  filling the memory with log files is probably undesirable.
+
+* Cyclone (except for DDSI) does not support log categories to selectively
+  enable/disable messages that the user is interested in. Causing trace logs
+  to contain (possibly) too much information.
+
+* The report mechanism expects an error code, but it's unclear what "type" of
+  code it is. It can be a valid errno value, os_result, utility result, DDS
+  return code, etc. While the problem can be fixed by adding a module field to
+  the log message struct. The message is often generated in the layer above
+  the layer that the error originated from. Apart from that, the report
+  callback is not the place to handle errors gracefully. Return codes and
+  exceptions are the mechanism to do that.
+
+* The logging API is different across modules. DDSI uses the nn_log macro
+  family, the abstraction layer uses the OS_REPORT family and DDS uses the
+  dds_report family. Apart from the macros used, the information that would
+  end up in the report callback is also different.
+
+
+
+===== FILE: ./cyclonedds/docs/dev/modules.md =====
+# Eclipse Cyclone DDS Module Layout
+
+Cyclone DDS is made up of multiple modules, each of which provides a certain
+set of functionality, either private, public or a combination thereof. Since
+Cyclone DDS is a middleware product, the api is of course the most visible
+interface. Cyclone DDS uses the *dds* (not followed by an underscore) prefix
+to avoid name collisions with other code.
+
+The fact that Cyclone DDS is made up of multiple modules is largely historic,
+but does offer a neat way to separate features logically.
+
+     |-------------|
+     |             |  DDS is not a target, it is the product, the sum of the
+     |     DDS     |  targets that together form Cyclone DDS. i.e. the stable
+     |             |  api prefixed with dds\_ and the libddsc.so library.
+     |---|---------|
+     |   |         |  ddsc implements most of dds\_ api. A modern,
+     |   |  ddsc   |  user-friendly implementation of the DDS specification.
+     |   |         |
+     |   |---------|
+     |   |         |  ddsi, as the name suggests, is an implementation of the
+     |   |  ddsi   |  RTPS-DDSI specification.
+     |   |         |
+     |   |---------|
+     |             |  ddsrt offers target agnostic implementations of
+     |      ddsrt  |  functionality required by the ddsc and ddsi targets, but
+     |             |  also exports a subset of the dds\_ api directly. e.g.
+     |-------------|  dds_time_t and functions to read the current time from
+                      the target are implemented here.
+
+> The need for a separate utility module (util) has disappeared with the
+> restructuring of the runtime module. The two will be merged in the not too
+> distant future.
+
+All modules are exported separately, for convenience. e.g. the *ddsrt* module
+offers target agnostic interfaces to create and manage threads and
+synchronization primitives, retrieve resource usage, system time, etc.
+However, all symbols not referenced by including *dds.h* or prefixed with
+*dds_* are considered internal and there are no guarantees with regard to api
+stability and backwards compatibility. That being said, they are not expected
+to change frequently. Module specific headers are located in the respective
+directory under `INSTALL_PREFIX/include/dds`.
+
+
+## DDS Runtime (ddsrt)
+The main purpose of the runtime module is to allow modules stacked on top of
+it, e.g. ddsi and dds, to be target agnostic. Meaning that, it ensures that
+features required by other modules can be used in the same way across supported
+targets. The runtime module will NOT try to mimic or stub features that it can
+simply cannot offer on a given target. For features that cannot be implemented
+on all targets, a feature macro will be introduced that other modules can use
+to test for availability. e.g. *DDSRT_HAVE_IPV6* can be used to determine if
+the target supports IPv6 addresses.
+
+
+### Feature discovery
+Discovery of target features at compile time is largely dynamic. Various target
+specific predefined macros determine if a feature is supported and which
+implementation is built. This is on purpose, to avoid a target specific
+include directory and an abundance of configuration header files and works
+well for most use cases. Of course, there are exceptions where the preprocessor
+requires some hints to make the right decision. e.g. when the lwIP TCP/IP
+stack should be used as opposed to the native stack. The build system is
+responsible for the availability of the proper macros at compile time.
+
+Feature implementations are often tied directly to the operating system for
+general purpose operating systems. This level of abstraction is not good
+enough for embedded targets though. Whether a feature is available or not
+depends on (a combination) of the following.
+
+1. Operating system. e.g. Linux, Windows, FreeRTOS.
+2. Compiler. e.g. GCC, Clang, MSVC, IAR.
+3. Architecture. e.g. i386, amd64, ARM.
+4. C library. e.g. glibc (GNU), dlib (IAR).
+
+#### Atomic operations
+Support for atomic operations is determined by the target architecture. Most
+compilers (at least GCC, Clang, Microsoft Visual Studio and Solaris Studio)
+offer atomic builtins, but if support is unavailable, fall back on the
+target architecture specific implementation.
+
+#### Network stack
+General purpose operating systems like Microsoft Windows and Linux come with
+a network stack, as does VxWorks. FreeRTOS, however, does not and requires a
+separate TCP/IP stack, which is often part of the Board Support Package (BSP).
+But separate stacks can be used on Microsoft Windows and Linux too. e.g. the
+network stack in Tizen RT is based on lwIP, but the platform uses the Linux
+kernel. Whether or not lwIP must be used cannot be determined automatically and
+the build system must hint which implementation is to be used.
+
+
+### Structure
+The runtime module uses a very specific directory structure to allow for
+feature-based implementations and sane fallback defaults.
+
+#### Header files
+The include directory must provide a header file per feature. e.g.
+`dds/ddsrt/sync.h` is used for synchronisation primitives. If there are
+only minor differences between targets, everything is contained within
+that file. If not, as is the case with `dds/ddsrt/types.h`, a header file per
+target is a better choice.
+
+Private headers may also be required to share type definitions between target
+implementations that do not need to be public. These are located in a feature
+specific include directory with the sources.
+
+    ddsrt
+     |- include
+     |   \- dds
+     |       \- ddsrt
+     |           |- atomics
+     |           |   |- arm.h
+     |           |   |- gcc.h
+     |           |   |- msvc.h
+     |           |   \- sun.h
+     |           |- atomics.h
+     |           |- time.h
+     |           |- threads
+     |           |   |- posix.h
+     |           |   \- windows.h
+     |           \- threads.h
+     |
+     \- src
+         \- threads
+             \- include
+                 \- dds
+                     \- ddsrt
+                         \- threads_priv.h
+
+> Which target specific header file is included is determined by the top-level 
+> header file, not the build system. However, which files are exported 
+> automatically is determined by the build system.
+
+#### Source files
+Source files are grouped per feature too, but here the build system determines
+what is compiled and what is not. By default the build system looks for a
+directory with the system name, e.g. windows or linux, but it is possible to
+overwrite it from a feature test. This allows for a non-default target to be
+used as would be the case with e.g. lwip for sockets. If a target-specific
+implementation cannot be found, the build system will fall back to posix. All
+files with a .c extension under the selected directory will be compiled. Code
+that can be shared among targets can be put in a file named after the feature
+with the .c extension. Of course if there is no target-specific code, or if
+there are only minimal differences there is not need to create a feature
+directory.
+
+    ddsrt
+     \- src
+         |- atomics.c
+         |- sockets
+         |   |- posix
+         |   |   |- gethostname.c
+         |   |   \- sockets.c
+         |   \- windows
+         |       |- gethostname.c
+         |       \- sockets.c
+         \- sockets.c
+

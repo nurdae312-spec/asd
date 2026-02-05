@@ -1,0 +1,3000 @@
+
+        # def __post_init__(self):
+        #     self.history_length = 5
+
+    # privileged observations
+    critic: CriticCfg = CriticCfg()
+
+
+@configclass
+class RewardsCfg:
+    """Reward terms for the MDP."""
+
+    # -- task
+    track_lin_vel_xy = RewTerm(
+        func=mdp.track_lin_vel_xy_yaw_frame_exp,
+        weight=1.0,
+        params={"command_name": "base_velocity", "std": math.sqrt(0.25)},
+    )
+    track_ang_vel_z = RewTerm(
+        func=mdp.track_ang_vel_z_exp, weight=0.5, params={"command_name": "base_velocity", "std": math.sqrt(0.25)}
+    )
+
+    alive = RewTerm(func=mdp.is_alive, weight=0.15)
+
+    # -- base
+    base_linear_velocity = RewTerm(func=mdp.lin_vel_z_l2, weight=-2.0)
+    base_angular_velocity = RewTerm(func=mdp.ang_vel_xy_l2, weight=-0.5)
+    joint_acc = RewTerm(func=mdp.joint_acc_l2, weight=-2.5e-7)
+    action_rate = RewTerm(func=mdp.action_rate_l2, weight=-0.05)
+    dof_pos_limits = RewTerm(func=mdp.joint_pos_limits, weight=-5.0)
+
+    joint_deviation_arms = RewTerm(
+        func=mdp.joint_deviation_l1,
+        weight=-1.0,
+        params={
+            "asset_cfg": SceneEntityCfg(
+                "robot",
+                joint_names=[
+                    ".*_shoulder_pitch.*",
+                    ".*_shoulder_roll.*",
+                    ".*_shoulder_yaw.*",
+                    ".*_elbow.*",
+                ],
+            )
+        },
+    )
+    joint_deviation_torso = RewTerm(
+        func=mdp.joint_deviation_l1,
+        weight=-1.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["torso_joint"])},
+    )
+    joint_deviation_hips = RewTerm(
+        func=mdp.joint_deviation_l1,
+        weight=-1.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*_hip_roll_joint", ".*_hip_yaw_joint"])},
+    )
+
+    # -- robot
+    flat_orientation_l2 = RewTerm(func=mdp.flat_orientation_l2, weight=-1.0)
+    base_height = RewTerm(func=mdp.base_height_l2, weight=-10, params={"target_height": 0.9})
+
+    # -- feet
+    gait = RewTerm(
+        func=mdp.feet_gait,
+        weight=0.5,
+        params={
+            "period": 0.6,
+            "offset": [0.0, 0.5],
+            "threshold": 0.55,
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ankle.*"),
+        },
+    )
+    feet_slide = RewTerm(
+        func=mdp.feet_slide,
+        weight=-0.2,
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*ankle.*"),
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ankle.*"),
+        },
+    )
+    feet_clearance = RewTerm(
+        func=mdp.foot_clearance_reward,
+        weight=20.0,
+        params={
+            "std": 0.05,
+            "tanh_mult": 2.0,
+            "target_height": 0.15,
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*ankle.*"),
+        },
+    )
+    feet_contact_forces = RewTerm(
+        func=mdp.contact_forces,
+        weight=-0.0002,
+        params={
+            "threshold": 500,
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ankle.*"),
+        },
+    )
+
+    # -- other
+    undesired_contacts = RewTerm(
+        func=mdp.undesired_contacts,
+        weight=-1,
+        params={
+            "threshold": 1,
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=["(?!.*ankle.*).*"]),
+        },
+    )
+
+
+@configclass
+class TerminationsCfg:
+    """Termination terms for the MDP."""
+
+    time_out = DoneTerm(func=mdp.time_out, time_out=True)
+    base_height = DoneTerm(func=mdp.root_height_below_minimum, params={"minimum_height": 0.3})
+    base_contact = DoneTerm(
+        func=mdp.illegal_contact,
+        params={
+            "sensor_cfg": SceneEntityCfg(
+                "contact_forces",
+                body_names=[
+                    "torso_link",
+                ],
+            ),
+            "threshold": 1.0,
+        },
+    )
+
+
+@configclass
+class CurriculumCfg:
+    """Curriculum terms for the MDP."""
+
+    terrain_levels = CurrTerm(func=mdp.terrain_levels_vel)
+    lin_vel_cmd_levels = CurrTerm(mdp.lin_vel_cmd_levels)
+
+
+@configclass
+class RobotEnvCfg(ManagerBasedRLEnvCfg):
+    """Configuration for the locomotion velocity-tracking environment."""
+
+    # Scene settings
+    scene: RobotSceneCfg = RobotSceneCfg(num_envs=4096, env_spacing=2.5)
+    # Basic settings
+    observations: ObservationsCfg = ObservationsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    commands: CommandsCfg = CommandsCfg()
+    # MDP settings
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventCfg = EventCfg()
+    curriculum: CurriculumCfg = CurriculumCfg()
+
+    def __post_init__(self):
+        """Post initialization."""
+        # general settings
+        self.decimation = 4
+        self.episode_length_s = 20.0
+        # simulation settings
+        self.sim.dt = 0.005
+        self.sim.render_interval = self.decimation
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+
+        # --- Robot Cfg ---
+        self.gait_f = 2.0
+
+        # update sensor update periods
+        # we tick all the sensors based on the smallest update period (physics update period)
+        self.scene.contact_forces.update_period = self.sim.dt
+        self.scene.height_scanner.update_period = self.decimation * self.sim.dt
+
+        # check if terrain levels curriculum is enabled - if so, enable curriculum for terrain generator
+        # this generates terrains with increasing difficulty and is useful for training
+        if getattr(self.curriculum, "terrain_levels", None) is not None:
+            if self.scene.terrain.terrain_generator is not None:
+                self.scene.terrain.terrain_generator.curriculum = True
+        else:
+            if self.scene.terrain.terrain_generator is not None:
+                self.scene.terrain.terrain_generator.curriculum = False
+
+
+@configclass
+class RobotPlayEnvCfg(RobotEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 32
+        self.scene.terrain.terrain_generator.num_rows = 2
+        self.scene.terrain.terrain_generator.num_cols = 10
+        self.commands.base_velocity.ranges = self.commands.base_velocity.limit_ranges
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/locomotion/robots/__init__.py =====
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/agents/__init__.py =====
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/agents/rsl_rl_ppo_cfg.py =====
+# Copyright (c) 2022-2025, The Isaac Lab Project Developers.
+# All rights reserved.
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+from isaaclab.utils import configclass
+from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, RslRlPpoAlgorithmCfg
+
+
+@configclass
+class BasePPORunnerCfg(RslRlOnPolicyRunnerCfg):
+    num_steps_per_env = 24
+    max_iterations = 30000
+    save_interval = 500
+    experiment_name = ""  # same as task name
+    empirical_normalization = False
+    policy = RslRlPpoActorCriticCfg(
+        init_noise_std=1.0,
+        actor_hidden_dims=[512, 256, 128],
+        critic_hidden_dims=[512, 256, 128],
+        activation="elu",
+    )
+    algorithm = RslRlPpoAlgorithmCfg(
+        value_loss_coef=1.0,
+        use_clipped_value_loss=True,
+        clip_param=0.2,
+        entropy_coef=0.005,
+        num_learning_epochs=5,
+        num_mini_batches=4,
+        learning_rate=1.0e-3,
+        schedule="adaptive",
+        gamma=0.99,
+        lam=0.95,
+        desired_kl=0.01,
+        max_grad_norm=1.0,
+    )
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/__init__.py =====
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/mdp/commands.py =====
+from __future__ import annotations
+
+import math
+import numpy as np
+import os
+import torch
+from collections.abc import Sequence
+from dataclasses import MISSING
+from typing import TYPE_CHECKING
+
+from isaaclab.assets import Articulation
+from isaaclab.managers import CommandTerm, CommandTermCfg
+from isaaclab.markers import VisualizationMarkers, VisualizationMarkersCfg
+from isaaclab.markers.config import FRAME_MARKER_CFG
+from isaaclab.utils import configclass
+from isaaclab.utils.math import (
+    quat_apply,
+    quat_error_magnitude,
+    quat_from_euler_xyz,
+    quat_inv,
+    quat_mul,
+    sample_uniform,
+    yaw_quat,
+)
+
+if TYPE_CHECKING:
+    from isaaclab.envs import ManagerBasedRLEnv
+
+
+class MotionLoader:
+    def __init__(self, motion_file: str, body_indexes: Sequence[int], device: str = "cpu"):
+        assert os.path.isfile(motion_file), f"Invalid file path: {motion_file}"
+        data = np.load(motion_file)
+        self.fps = data["fps"]
+        self.joint_pos = torch.tensor(data["joint_pos"], dtype=torch.float32, device=device)
+        self.joint_vel = torch.tensor(data["joint_vel"], dtype=torch.float32, device=device)
+        self._body_pos_w = torch.tensor(data["body_pos_w"], dtype=torch.float32, device=device)
+        self._body_quat_w = torch.tensor(data["body_quat_w"], dtype=torch.float32, device=device)
+        self._body_lin_vel_w = torch.tensor(data["body_lin_vel_w"], dtype=torch.float32, device=device)
+        self._body_ang_vel_w = torch.tensor(data["body_ang_vel_w"], dtype=torch.float32, device=device)
+        self._body_indexes = body_indexes
+        self.time_step_total = self.joint_pos.shape[0]
+
+    @property
+    def body_pos_w(self) -> torch.Tensor:
+        return self._body_pos_w[:, self._body_indexes]
+
+    @property
+    def body_quat_w(self) -> torch.Tensor:
+        return self._body_quat_w[:, self._body_indexes]
+
+    @property
+    def body_lin_vel_w(self) -> torch.Tensor:
+        return self._body_lin_vel_w[:, self._body_indexes]
+
+    @property
+    def body_ang_vel_w(self) -> torch.Tensor:
+        return self._body_ang_vel_w[:, self._body_indexes]
+
+
+class MotionCommand(CommandTerm):
+    cfg: MotionCommandCfg
+
+    def __init__(self, cfg: MotionCommandCfg, env: ManagerBasedRLEnv):
+        super().__init__(cfg, env)
+
+        self.robot: Articulation = env.scene[cfg.asset_name]
+        self.robot_anchor_body_index = self.robot.body_names.index(self.cfg.anchor_body_name)
+        self.motion_anchor_body_index = self.cfg.body_names.index(self.cfg.anchor_body_name)
+        self.body_indexes = torch.tensor(
+            self.robot.find_bodies(self.cfg.body_names, preserve_order=True)[0], dtype=torch.long, device=self.device
+        )
+
+        self.motion = MotionLoader(self.cfg.motion_file, self.body_indexes, device=self.device)
+        self.time_steps = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+        self.body_pos_relative_w = torch.zeros(self.num_envs, len(cfg.body_names), 3, device=self.device)
+        self.body_quat_relative_w = torch.zeros(self.num_envs, len(cfg.body_names), 4, device=self.device)
+        self.body_quat_relative_w[:, :, 0] = 1.0
+
+        self.bin_count = int(self.motion.time_step_total // (1 / (env.cfg.decimation * env.cfg.sim.dt))) + 1
+        self.bin_failed_count = torch.zeros(self.bin_count, dtype=torch.float, device=self.device)
+        self._current_bin_failed = torch.zeros(self.bin_count, dtype=torch.float, device=self.device)
+        self.kernel = torch.tensor(
+            [self.cfg.adaptive_lambda**i for i in range(self.cfg.adaptive_kernel_size)], device=self.device
+        )
+        self.kernel = self.kernel / self.kernel.sum()
+
+        self.metrics["error_anchor_pos"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_anchor_rot"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_anchor_lin_vel"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_anchor_ang_vel"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_body_pos"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_body_rot"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_joint_pos"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["error_joint_vel"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["sampling_entropy"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["sampling_top1_prob"] = torch.zeros(self.num_envs, device=self.device)
+        self.metrics["sampling_top1_bin"] = torch.zeros(self.num_envs, device=self.device)
+
+    @property
+    def command(self) -> torch.Tensor:  # TODO Consider again if this is the best observation
+        return torch.cat([self.joint_pos, self.joint_vel], dim=1)
+
+    @property
+    def joint_pos(self) -> torch.Tensor:
+        return self.motion.joint_pos[self.time_steps]
+
+    @property
+    def joint_vel(self) -> torch.Tensor:
+        return self.motion.joint_vel[self.time_steps]
+
+    @property
+    def body_pos_w(self) -> torch.Tensor:
+        return self.motion.body_pos_w[self.time_steps] + self._env.scene.env_origins[:, None, :]
+
+    @property
+    def body_quat_w(self) -> torch.Tensor:
+        return self.motion.body_quat_w[self.time_steps]
+
+    @property
+    def body_lin_vel_w(self) -> torch.Tensor:
+        return self.motion.body_lin_vel_w[self.time_steps]
+
+    @property
+    def body_ang_vel_w(self) -> torch.Tensor:
+        return self.motion.body_ang_vel_w[self.time_steps]
+
+    @property
+    def anchor_pos_w(self) -> torch.Tensor:
+        return self.motion.body_pos_w[self.time_steps, self.motion_anchor_body_index] + self._env.scene.env_origins
+
+    @property
+    def anchor_quat_w(self) -> torch.Tensor:
+        return self.motion.body_quat_w[self.time_steps, self.motion_anchor_body_index]
+
+    @property
+    def anchor_lin_vel_w(self) -> torch.Tensor:
+        return self.motion.body_lin_vel_w[self.time_steps, self.motion_anchor_body_index]
+
+    @property
+    def anchor_ang_vel_w(self) -> torch.Tensor:
+        return self.motion.body_ang_vel_w[self.time_steps, self.motion_anchor_body_index]
+
+    @property
+    def robot_joint_pos(self) -> torch.Tensor:
+        return self.robot.data.joint_pos
+
+    @property
+    def robot_joint_vel(self) -> torch.Tensor:
+        return self.robot.data.joint_vel
+
+    @property
+    def robot_body_pos_w(self) -> torch.Tensor:
+        return self.robot.data.body_pos_w[:, self.body_indexes]
+
+    @property
+    def robot_body_quat_w(self) -> torch.Tensor:
+        return self.robot.data.body_quat_w[:, self.body_indexes]
+
+    @property
+    def robot_body_lin_vel_w(self) -> torch.Tensor:
+        return self.robot.data.body_lin_vel_w[:, self.body_indexes]
+
+    @property
+    def robot_body_ang_vel_w(self) -> torch.Tensor:
+        return self.robot.data.body_ang_vel_w[:, self.body_indexes]
+
+    @property
+    def robot_anchor_pos_w(self) -> torch.Tensor:
+        return self.robot.data.body_pos_w[:, self.robot_anchor_body_index]
+
+    @property
+    def robot_anchor_quat_w(self) -> torch.Tensor:
+        return self.robot.data.body_quat_w[:, self.robot_anchor_body_index]
+
+    @property
+    def robot_anchor_lin_vel_w(self) -> torch.Tensor:
+        return self.robot.data.body_lin_vel_w[:, self.robot_anchor_body_index]
+
+    @property
+    def robot_anchor_ang_vel_w(self) -> torch.Tensor:
+        return self.robot.data.body_ang_vel_w[:, self.robot_anchor_body_index]
+
+    def _update_metrics(self):
+        self.metrics["error_anchor_pos"] = torch.norm(self.anchor_pos_w - self.robot_anchor_pos_w, dim=-1)
+        self.metrics["error_anchor_rot"] = quat_error_magnitude(self.anchor_quat_w, self.robot_anchor_quat_w)
+        self.metrics["error_anchor_lin_vel"] = torch.norm(self.anchor_lin_vel_w - self.robot_anchor_lin_vel_w, dim=-1)
+        self.metrics["error_anchor_ang_vel"] = torch.norm(self.anchor_ang_vel_w - self.robot_anchor_ang_vel_w, dim=-1)
+
+        self.metrics["error_body_pos"] = torch.norm(self.body_pos_relative_w - self.robot_body_pos_w, dim=-1).mean(
+            dim=-1
+        )
+        self.metrics["error_body_rot"] = quat_error_magnitude(self.body_quat_relative_w, self.robot_body_quat_w).mean(
+            dim=-1
+        )
+
+        self.metrics["error_body_lin_vel"] = torch.norm(self.body_lin_vel_w - self.robot_body_lin_vel_w, dim=-1).mean(
+            dim=-1
+        )
+        self.metrics["error_body_ang_vel"] = torch.norm(self.body_ang_vel_w - self.robot_body_ang_vel_w, dim=-1).mean(
+            dim=-1
+        )
+
+        self.metrics["error_joint_pos"] = torch.norm(self.joint_pos - self.robot_joint_pos, dim=-1)
+        self.metrics["error_joint_vel"] = torch.norm(self.joint_vel - self.robot_joint_vel, dim=-1)
+
+    def _adaptive_sampling(self, env_ids: Sequence[int]):
+        episode_failed = self._env.termination_manager.terminated[env_ids]
+        if torch.any(episode_failed):
+            current_bin_index = torch.clamp(
+                (self.time_steps * self.bin_count) // max(self.motion.time_step_total, 1), 0, self.bin_count - 1
+            )
+            fail_bins = current_bin_index[env_ids][episode_failed]
+            self._current_bin_failed[:] = torch.bincount(fail_bins, minlength=self.bin_count)
+
+        # Sample
+        sampling_probabilities = self.bin_failed_count + self.cfg.adaptive_uniform_ratio / float(self.bin_count)
+        sampling_probabilities = torch.nn.functional.pad(
+            sampling_probabilities.unsqueeze(0).unsqueeze(0),
+            (0, self.cfg.adaptive_kernel_size - 1),  # Non-causal kernel
+            mode="replicate",
+        )
+        sampling_probabilities = torch.nn.functional.conv1d(sampling_probabilities, self.kernel.view(1, 1, -1)).view(-1)
+
+        sampling_probabilities = sampling_probabilities / sampling_probabilities.sum()
+
+        sampled_bins = torch.multinomial(sampling_probabilities, len(env_ids), replacement=True)
+
+        self.time_steps[env_ids] = (
+            (sampled_bins + sample_uniform(0.0, 1.0, (len(env_ids),), device=self.device))
+            / self.bin_count
+            * (self.motion.time_step_total - 1)
+        ).long()
+
+        # Metrics
+        H = -(sampling_probabilities * (sampling_probabilities + 1e-12).log()).sum()
+        H_norm = H / math.log(self.bin_count)
+        pmax, imax = sampling_probabilities.max(dim=0)
+        self.metrics["sampling_entropy"][:] = H_norm
+        self.metrics["sampling_top1_prob"][:] = pmax
+        self.metrics["sampling_top1_bin"][:] = imax.float() / self.bin_count
+
+    def _resample_command(self, env_ids: Sequence[int]):
+        if len(env_ids) == 0:
+            return
+        self._adaptive_sampling(env_ids)
+
+        root_pos = self.body_pos_w[:, 0].clone()
+        root_ori = self.body_quat_w[:, 0].clone()
+        root_lin_vel = self.body_lin_vel_w[:, 0].clone()
+        root_ang_vel = self.body_ang_vel_w[:, 0].clone()
+
+        range_list = [self.cfg.pose_range.get(key, (0.0, 0.0)) for key in ["x", "y", "z", "roll", "pitch", "yaw"]]
+        ranges = torch.tensor(range_list, device=self.device)
+        rand_samples = sample_uniform(ranges[:, 0], ranges[:, 1], (len(env_ids), 6), device=self.device)
+        root_pos[env_ids] += rand_samples[:, 0:3]
+        orientations_delta = quat_from_euler_xyz(rand_samples[:, 3], rand_samples[:, 4], rand_samples[:, 5])
+        root_ori[env_ids] = quat_mul(orientations_delta, root_ori[env_ids])
+        range_list = [self.cfg.velocity_range.get(key, (0.0, 0.0)) for key in ["x", "y", "z", "roll", "pitch", "yaw"]]
+        ranges = torch.tensor(range_list, device=self.device)
+        rand_samples = sample_uniform(ranges[:, 0], ranges[:, 1], (len(env_ids), 6), device=self.device)
+        root_lin_vel[env_ids] += rand_samples[:, :3]
+        root_ang_vel[env_ids] += rand_samples[:, 3:]
+
+        joint_pos = self.joint_pos.clone()
+        joint_vel = self.joint_vel.clone()
+
+        joint_pos += sample_uniform(*self.cfg.joint_position_range, joint_pos.shape, joint_pos.device)
+        soft_joint_pos_limits = self.robot.data.soft_joint_pos_limits[env_ids]
+        joint_pos[env_ids] = torch.clip(
+            joint_pos[env_ids], soft_joint_pos_limits[:, :, 0], soft_joint_pos_limits[:, :, 1]
+        )
+        self.robot.write_joint_state_to_sim(joint_pos[env_ids], joint_vel[env_ids], env_ids=env_ids)
+        self.robot.write_root_state_to_sim(
+            torch.cat([root_pos[env_ids], root_ori[env_ids], root_lin_vel[env_ids], root_ang_vel[env_ids]], dim=-1),
+            env_ids=env_ids,
+        )
+
+    def _update_command(self):
+        self.time_steps += 1
+        env_ids = torch.where(self.time_steps >= self.motion.time_step_total)[0]
+        self._resample_command(env_ids)
+
+        anchor_pos_w_repeat = self.anchor_pos_w[:, None, :].repeat(1, len(self.cfg.body_names), 1)
+        anchor_quat_w_repeat = self.anchor_quat_w[:, None, :].repeat(1, len(self.cfg.body_names), 1)
+        robot_anchor_pos_w_repeat = self.robot_anchor_pos_w[:, None, :].repeat(1, len(self.cfg.body_names), 1)
+        robot_anchor_quat_w_repeat = self.robot_anchor_quat_w[:, None, :].repeat(1, len(self.cfg.body_names), 1)
+
+        delta_pos_w = robot_anchor_pos_w_repeat
+        delta_pos_w[..., 2] = anchor_pos_w_repeat[..., 2]
+        delta_ori_w = yaw_quat(quat_mul(robot_anchor_quat_w_repeat, quat_inv(anchor_quat_w_repeat)))
+
+        self.body_quat_relative_w = quat_mul(delta_ori_w, self.body_quat_w)
+        self.body_pos_relative_w = delta_pos_w + quat_apply(delta_ori_w, self.body_pos_w - anchor_pos_w_repeat)
+
+        self.bin_failed_count = (
+            self.cfg.adaptive_alpha * self._current_bin_failed + (1 - self.cfg.adaptive_alpha) * self.bin_failed_count
+        )
+        self._current_bin_failed.zero_()
+
+    def _set_debug_vis_impl(self, debug_vis: bool):
+        if debug_vis:
+            if not hasattr(self, "current_anchor_visualizer"):
+                self.current_anchor_visualizer = VisualizationMarkers(
+                    self.cfg.anchor_visualizer_cfg.replace(prim_path="/Visuals/Command/current/anchor")
+                )
+                self.goal_anchor_visualizer = VisualizationMarkers(
+                    self.cfg.anchor_visualizer_cfg.replace(prim_path="/Visuals/Command/goal/anchor")
+                )
+
+                self.current_body_visualizers = []
+                self.goal_body_visualizers = []
+                for name in self.cfg.body_names:
+                    self.current_body_visualizers.append(
+                        VisualizationMarkers(
+                            self.cfg.body_visualizer_cfg.replace(prim_path="/Visuals/Command/current/" + name)
+                        )
+                    )
+                    self.goal_body_visualizers.append(
+                        VisualizationMarkers(
+                            self.cfg.body_visualizer_cfg.replace(prim_path="/Visuals/Command/goal/" + name)
+                        )
+                    )
+
+            self.current_anchor_visualizer.set_visibility(True)
+            self.goal_anchor_visualizer.set_visibility(True)
+            for i in range(len(self.cfg.body_names)):
+                self.current_body_visualizers[i].set_visibility(True)
+                self.goal_body_visualizers[i].set_visibility(True)
+
+        else:
+            if hasattr(self, "current_anchor_visualizer"):
+                self.current_anchor_visualizer.set_visibility(False)
+                self.goal_anchor_visualizer.set_visibility(False)
+                for i in range(len(self.cfg.body_names)):
+                    self.current_body_visualizers[i].set_visibility(False)
+                    self.goal_body_visualizers[i].set_visibility(False)
+
+    def _debug_vis_callback(self, event):
+        if not self.robot.is_initialized:
+            return
+
+        self.current_anchor_visualizer.visualize(self.robot_anchor_pos_w, self.robot_anchor_quat_w)
+        self.goal_anchor_visualizer.visualize(self.anchor_pos_w, self.anchor_quat_w)
+
+        for i in range(len(self.cfg.body_names)):
+            self.current_body_visualizers[i].visualize(self.robot_body_pos_w[:, i], self.robot_body_quat_w[:, i])
+            self.goal_body_visualizers[i].visualize(self.body_pos_relative_w[:, i], self.body_quat_relative_w[:, i])
+
+
+@configclass
+class MotionCommandCfg(CommandTermCfg):
+    """Configuration for the motion command."""
+
+    class_type: type = MotionCommand
+
+    asset_name: str = MISSING
+
+    motion_file: str = MISSING
+    anchor_body_name: str = MISSING
+    body_names: list[str] = MISSING
+
+    pose_range: dict[str, tuple[float, float]] = {}
+    velocity_range: dict[str, tuple[float, float]] = {}
+
+    joint_position_range: tuple[float, float] = (-0.52, 0.52)
+
+    adaptive_kernel_size: int = 1
+    adaptive_lambda: float = 0.8
+    adaptive_uniform_ratio: float = 0.1
+    adaptive_alpha: float = 0.001
+
+    anchor_visualizer_cfg: VisualizationMarkersCfg = FRAME_MARKER_CFG.replace(prim_path="/Visuals/Command/pose")
+    anchor_visualizer_cfg.markers["frame"].scale = (0.2, 0.2, 0.2)
+
+    body_visualizer_cfg: VisualizationMarkersCfg = FRAME_MARKER_CFG.replace(prim_path="/Visuals/Command/pose")
+    body_visualizer_cfg.markers["frame"].scale = (0.1, 0.1, 0.1)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/mdp/events.py =====
+from __future__ import annotations
+
+import torch
+from typing import TYPE_CHECKING, Literal
+
+import isaaclab.utils.math as math_utils
+from isaaclab.assets import Articulation
+from isaaclab.envs.mdp.events import _randomize_prop_by_op
+from isaaclab.managers import SceneEntityCfg
+
+if TYPE_CHECKING:
+    from isaaclab.envs import ManagerBasedEnv
+
+
+def randomize_joint_default_pos(
+    env: ManagerBasedEnv,
+    env_ids: torch.Tensor | None,
+    asset_cfg: SceneEntityCfg,
+    pos_distribution_params: tuple[float, float] | None = None,
+    operation: Literal["add", "scale", "abs"] = "abs",
+    distribution: Literal["uniform", "log_uniform", "gaussian"] = "uniform",
+):
+    """
+    Randomize the joint default positions which may be different from URDF due to calibration errors.
+    """
+    # extract the used quantities (to enable type-hinting)
+    asset: Articulation = env.scene[asset_cfg.name]
+
+    # save nominal value for export
+    asset.data.default_joint_pos_nominal = torch.clone(asset.data.default_joint_pos[0])
+
+    # resolve environment ids
+    if env_ids is None:
+        env_ids = torch.arange(env.scene.num_envs, device=asset.device)
+
+    # resolve joint indices
+    if asset_cfg.joint_ids == slice(None):
+        joint_ids = slice(None)  # for optimization purposes
+    else:
+        joint_ids = torch.tensor(asset_cfg.joint_ids, dtype=torch.int, device=asset.device)
+
+    if pos_distribution_params is not None:
+        pos = asset.data.default_joint_pos.to(asset.device).clone()
+        pos = _randomize_prop_by_op(
+            pos, pos_distribution_params, env_ids, joint_ids, operation=operation, distribution=distribution
+        )[env_ids][:, joint_ids]
+
+        if env_ids != slice(None) and joint_ids != slice(None):
+            env_ids = env_ids[:, None]
+        asset.data.default_joint_pos[env_ids, joint_ids] = pos
+        # update the offset in action since it is not updated automatically
+        env.action_manager.get_term("JointPositionAction")._offset[env_ids, joint_ids] = pos
+
+
+def randomize_rigid_body_com(
+    env: ManagerBasedEnv,
+    env_ids: torch.Tensor | None,
+    com_range: dict[str, tuple[float, float]],
+    asset_cfg: SceneEntityCfg,
+):
+    """Randomize the center of mass (CoM) of rigid bodies by adding a random value sampled from the given ranges.
+
+    .. note::
+        This function uses CPU tensors to assign the CoM. It is recommended to use this function
+        only during the initialization of the environment.
+    """
+    # extract the used quantities (to enable type-hinting)
+    asset: Articulation = env.scene[asset_cfg.name]
+    # resolve environment ids
+    if env_ids is None:
+        env_ids = torch.arange(env.scene.num_envs, device="cpu")
+    else:
+        env_ids = env_ids.cpu()
+
+    # resolve body indices
+    if asset_cfg.body_ids == slice(None):
+        body_ids = torch.arange(asset.num_bodies, dtype=torch.int, device="cpu")
+    else:
+        body_ids = torch.tensor(asset_cfg.body_ids, dtype=torch.int, device="cpu")
+
+    # sample random CoM values
+    range_list = [com_range.get(key, (0.0, 0.0)) for key in ["x", "y", "z"]]
+    ranges = torch.tensor(range_list, device="cpu")
+    rand_samples = math_utils.sample_uniform(ranges[:, 0], ranges[:, 1], (len(env_ids), 3), device="cpu").unsqueeze(1)
+
+    # get the current com of the bodies (num_assets, num_bodies)
+    coms = asset.root_physx_view.get_coms().clone()
+
+    # Randomize the com in range
+    coms[:, body_ids, :3] += rand_samples
+
+    # Set the new coms
+    asset.root_physx_view.set_coms(coms, env_ids)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/mdp/__init__.py =====
+"""This sub-module contains the functions that are specific to the locomotion environments."""
+
+from isaaclab.envs.mdp import *  # noqa: F401, F403
+
+from unitree_rl_lab.tasks.mimic.mdp import *  # noqa: F401, F403
+
+from .commands import *  # noqa: F401, F403
+from .events import *  # noqa: F401, F403
+from .observations import *  # noqa: F401, F403
+from .rewards import *  # noqa: F401, F403
+from .terminations import *  # noqa: F401, F403
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/mdp/observations.py =====
+from __future__ import annotations
+
+import torch
+from typing import TYPE_CHECKING
+
+from isaaclab.utils.math import matrix_from_quat, subtract_frame_transforms
+
+from unitree_rl_lab.tasks.mimic.mdp.commands import MotionCommand
+
+if TYPE_CHECKING:
+    from isaaclab.envs import ManagerBasedEnv
+
+
+def robot_anchor_ori_w(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    mat = matrix_from_quat(command.robot_anchor_quat_w)
+    return mat[..., :2].reshape(mat.shape[0], -1)
+
+
+def robot_anchor_lin_vel_w(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    return command.robot_anchor_vel_w[:, :3].view(env.num_envs, -1)
+
+
+def robot_anchor_ang_vel_w(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    return command.robot_anchor_vel_w[:, 3:6].view(env.num_envs, -1)
+
+
+def robot_body_pos_b(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    num_bodies = len(command.cfg.body_names)
+    pos_b, _ = subtract_frame_transforms(
+        command.robot_anchor_pos_w[:, None, :].repeat(1, num_bodies, 1),
+        command.robot_anchor_quat_w[:, None, :].repeat(1, num_bodies, 1),
+        command.robot_body_pos_w,
+        command.robot_body_quat_w,
+    )
+
+    return pos_b.view(env.num_envs, -1)
+
+
+def robot_body_ori_b(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    num_bodies = len(command.cfg.body_names)
+    _, ori_b = subtract_frame_transforms(
+        command.robot_anchor_pos_w[:, None, :].repeat(1, num_bodies, 1),
+        command.robot_anchor_quat_w[:, None, :].repeat(1, num_bodies, 1),
+        command.robot_body_pos_w,
+        command.robot_body_quat_w,
+    )
+    mat = matrix_from_quat(ori_b)
+    return mat[..., :2].reshape(mat.shape[0], -1)
+
+
+def motion_anchor_pos_b(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    pos, _ = subtract_frame_transforms(
+        command.robot_anchor_pos_w,
+        command.robot_anchor_quat_w,
+        command.anchor_pos_w,
+        command.anchor_quat_w,
+    )
+
+    return pos.view(env.num_envs, -1)
+
+
+def motion_anchor_ori_b(env: ManagerBasedEnv, command_name: str) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    _, ori = subtract_frame_transforms(
+        command.robot_anchor_pos_w,
+        command.robot_anchor_quat_w,
+        command.anchor_pos_w,
+        command.anchor_quat_w,
+    )
+    mat = matrix_from_quat(ori)
+    return mat[..., :2].reshape(mat.shape[0], -1)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/mdp/rewards.py =====
+from __future__ import annotations
+
+import torch
+from typing import TYPE_CHECKING
+
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.sensors import ContactSensor
+from isaaclab.utils.math import quat_error_magnitude
+
+from unitree_rl_lab.tasks.mimic.mdp.commands import MotionCommand
+
+if TYPE_CHECKING:
+    from isaaclab.envs import ManagerBasedRLEnv
+
+
+def _get_body_indexes(command: MotionCommand, body_names: list[str] | None) -> list[int]:
+    return [i for i, name in enumerate(command.cfg.body_names) if (body_names is None) or (name in body_names)]
+
+
+def motion_global_anchor_position_error_exp(env: ManagerBasedRLEnv, command_name: str, std: float) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    error = torch.sum(torch.square(command.anchor_pos_w - command.robot_anchor_pos_w), dim=-1)
+    return torch.exp(-error / std**2)
+
+
+def motion_global_anchor_orientation_error_exp(env: ManagerBasedRLEnv, command_name: str, std: float) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    error = quat_error_magnitude(command.anchor_quat_w, command.robot_anchor_quat_w) ** 2
+    return torch.exp(-error / std**2)
+
+
+def motion_relative_body_position_error_exp(
+    env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
+) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    body_indexes = _get_body_indexes(command, body_names)
+    error = torch.sum(
+        torch.square(command.body_pos_relative_w[:, body_indexes] - command.robot_body_pos_w[:, body_indexes]), dim=-1
+    )
+    return torch.exp(-error.mean(-1) / std**2)
+
+
+def motion_relative_body_orientation_error_exp(
+    env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
+) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    body_indexes = _get_body_indexes(command, body_names)
+    error = (
+        quat_error_magnitude(command.body_quat_relative_w[:, body_indexes], command.robot_body_quat_w[:, body_indexes])
+        ** 2
+    )
+    return torch.exp(-error.mean(-1) / std**2)
+
+
+def motion_global_body_linear_velocity_error_exp(
+    env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
+) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    body_indexes = _get_body_indexes(command, body_names)
+    error = torch.sum(
+        torch.square(command.body_lin_vel_w[:, body_indexes] - command.robot_body_lin_vel_w[:, body_indexes]), dim=-1
+    )
+    return torch.exp(-error.mean(-1) / std**2)
+
+
+def motion_global_body_angular_velocity_error_exp(
+    env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
+) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    body_indexes = _get_body_indexes(command, body_names)
+    error = torch.sum(
+        torch.square(command.body_ang_vel_w[:, body_indexes] - command.robot_body_ang_vel_w[:, body_indexes]), dim=-1
+    )
+    return torch.exp(-error.mean(-1) / std**2)
+
+
+def feet_contact_time(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, threshold: float) -> torch.Tensor:
+    contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
+    first_air = contact_sensor.compute_first_air(env.step_dt, env.physics_dt)[:, sensor_cfg.body_ids]
+    last_contact_time = contact_sensor.data.last_contact_time[:, sensor_cfg.body_ids]
+    reward = torch.sum((last_contact_time < threshold) * first_air, dim=-1)
+    return reward
+
+
+def base_lin_vel_xy_l2(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
+    """Penalize XY base linear velocity using L2 squared kernel.
+
+    This prevents the robot from walking/stepping around while performing motions.
+    The robot should stay in place and only move its limbs.
+    """
+    from isaaclab.assets import RigidObject
+    asset: RigidObject = env.scene[asset_cfg.name]
+    # Sum of squared XY velocities
+    return torch.sum(torch.square(asset.data.root_lin_vel_b[:, :2]), dim=1)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/mdp/terminations.py =====
+from __future__ import annotations
+
+import torch
+from typing import TYPE_CHECKING
+
+try:
+    from isaaclab.utils.math import quat_apply_inverse
+except ImportError:
+    from isaaclab.utils.math import quat_rotate_inverse as quat_apply_inverse
+
+
+if TYPE_CHECKING:
+    from isaaclab.envs import ManagerBasedRLEnv
+
+from isaaclab.assets import Articulation, RigidObject
+from isaaclab.managers import SceneEntityCfg
+
+from unitree_rl_lab.tasks.mimic.mdp.commands import MotionCommand
+from unitree_rl_lab.tasks.mimic.mdp.rewards import _get_body_indexes
+
+
+def bad_anchor_pos(env: ManagerBasedRLEnv, command_name: str, threshold: float) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    return torch.norm(command.anchor_pos_w - command.robot_anchor_pos_w, dim=1) > threshold
+
+
+def bad_anchor_pos_z_only(env: ManagerBasedRLEnv, command_name: str, threshold: float) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    return torch.abs(command.anchor_pos_w[:, -1] - command.robot_anchor_pos_w[:, -1]) > threshold
+
+
+def bad_anchor_ori(
+    env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg, command_name: str, threshold: float
+) -> torch.Tensor:
+    asset: RigidObject | Articulation = env.scene[asset_cfg.name]
+
+    command: MotionCommand = env.command_manager.get_term(command_name)
+    motion_projected_gravity_b = quat_apply_inverse(command.anchor_quat_w, asset.data.GRAVITY_VEC_W)
+
+    robot_projected_gravity_b = quat_apply_inverse(command.robot_anchor_quat_w, asset.data.GRAVITY_VEC_W)
+
+    return (motion_projected_gravity_b[:, 2] - robot_projected_gravity_b[:, 2]).abs() > threshold
+
+
+def bad_motion_body_pos(
+    env: ManagerBasedRLEnv, command_name: str, threshold: float, body_names: list[str] | None = None
+) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    body_indexes = _get_body_indexes(command, body_names)
+    error = torch.norm(command.body_pos_relative_w[:, body_indexes] - command.robot_body_pos_w[:, body_indexes], dim=-1)
+    return torch.any(error > threshold, dim=-1)
+
+
+def bad_motion_body_pos_z_only(
+    env: ManagerBasedRLEnv, command_name: str, threshold: float, body_names: list[str] | None = None
+) -> torch.Tensor:
+    command: MotionCommand = env.command_manager.get_term(command_name)
+
+    body_indexes = _get_body_indexes(command, body_names)
+    error = torch.abs(command.body_pos_relative_w[:, body_indexes, -1] - command.robot_body_pos_w[:, body_indexes, -1])
+    return torch.any(error > threshold, dim=-1)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata2_motion/__init__.py =====
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-Bata2-Motion",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        "play_env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotPlayEnvCfg",
+        "rsl_rl_cfg_entry_point": f"unitree_rl_lab.tasks.mimic.agents.rsl_rl_ppo_cfg:BasePPORunnerCfg",
+    },
+)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata2_motion/tracking_env_cfg.py =====
+from __future__ import annotations
+
+import os
+
+import isaaclab.sim as sim_utils
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+from isaaclab.envs import ManagerBasedRLEnvCfg
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.terrains import TerrainImporterCfg
+
+##
+# Pre-defined configs
+##
+from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
+
+import unitree_rl_lab.tasks.mimic.mdp as mdp
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_ACTION_SCALE
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_CFG as ROBOT_CFG
+
+##
+# Scene definition
+##
+
+VELOCITY_RANGE = {
+    "x": (-0.5, 0.5),
+    "y": (-0.5, 0.5),
+    "z": (-0.2, 0.2),
+    "roll": (-0.52, 0.52),
+    "pitch": (-0.52, 0.52),
+    "yaw": (-0.78, 0.78),
+}
+
+
+@configclass
+class RobotSceneCfg(InteractiveSceneCfg):
+    """Configuration for the terrain scene with a legged robot."""
+
+    # ground terrain
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground",
+        terrain_type="plane",
+        collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+        ),
+        visual_material=sim_utils.MdlFileCfg(
+            mdl_path="{NVIDIA_NUCLEUS_DIR}/Materials/Base/Architecture/Shingles_01.mdl",
+            project_uvw=True,
+        ),
+    )
+    # robots
+    robot: ArticulationCfg = ROBOT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    # lights
+    light = AssetBaseCfg(
+        prim_path="/World/light",
+        spawn=sim_utils.DistantLightCfg(color=(0.75, 0.75, 0.75), intensity=3000.0),
+    )
+    sky_light = AssetBaseCfg(
+        prim_path="/World/skyLight",
+        spawn=sim_utils.DomeLightCfg(color=(0.13, 0.13, 0.13), intensity=1000.0),
+    )
+    contact_forces = ContactSensorCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True, force_threshold=10.0, debug_vis=True
+    )
+
+
+##
+# MDP settings
+##
+
+
+@configclass
+class CommandsCfg:
+    """Command specifications for the MDP."""
+
+    motion = mdp.MotionCommandCfg(
+        asset_name="robot",
+        # Bata2 motion file for 23dof
+        motion_file=f"{os.path.dirname(__file__)}/motion_23dof.npz",
+        anchor_body_name="torso_link",
+        resampling_time_range=(1.0e9, 1.0e9),
+        debug_vis=True,
+        pose_range={
+            "x": (-0.05, 0.05),
+            "y": (-0.05, 0.05),
+            "z": (-0.01, 0.01),
+            "roll": (-0.1, 0.1),
+            "pitch": (-0.1, 0.1),
+            "yaw": (-0.2, 0.2),
+        },
+        velocity_range=VELOCITY_RANGE,
+        joint_position_range=(-0.1, 0.1),
+        body_names=[
+            "pelvis",
+            "left_hip_roll_link",
+            "left_knee_link",
+            "left_ankle_roll_link",
+            "right_hip_roll_link",
+            "right_knee_link",
+            "right_ankle_roll_link",
+            "torso_link",
+            "left_shoulder_roll_link",
+            "left_elbow_link",
+            "left_wrist_roll_rubber_hand",
+            "right_shoulder_roll_link",
+            "right_elbow_link",
+            "right_wrist_roll_rubber_hand",
+        ],
+    )
+
+
+@configclass
+class ActionsCfg:
+    """Action specifications for the MDP."""
+
+    JointPositionAction = mdp.JointPositionActionCfg(
+        asset_name="robot", joint_names=[".*"], scale=UNITREE_G1_23DOF_MIMIC_ACTION_SCALE, use_default_offset=True
+    )
+
+
+@configclass
+class ObservationsCfg:
+    """Observation specifications for the MDP."""
+
+    @configclass
+    class PolicyCfg(ObsGroup):
+        """Observations for policy group."""
+
+        # observation terms (order preserved)
+        motion_command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(
+            func=mdp.motion_anchor_ori_b, params={"command_name": "motion"}, noise=Unoise(n_min=-0.05, n_max=0.05)
+        )
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel, noise=Unoise(n_min=-0.2, n_max=0.2))
+        joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01))
+        joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, noise=Unoise(n_min=-0.5, n_max=0.5))
+        last_action = ObsTerm(func=mdp.last_action)
+
+        def __post_init__(self):
+            self.enable_corruption = True
+            self.concatenate_terms = True
+
+    @configclass
+    class PrivilegedCfg(ObsGroup):
+        command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_pos_b = ObsTerm(func=mdp.motion_anchor_pos_b, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(func=mdp.motion_anchor_ori_b, params={"command_name": "motion"})
+        body_pos = ObsTerm(func=mdp.robot_body_pos_b, params={"command_name": "motion"})
+        body_ori = ObsTerm(func=mdp.robot_body_ori_b, params={"command_name": "motion"})
+        base_lin_vel = ObsTerm(func=mdp.base_lin_vel)
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel)
+        joint_pos = ObsTerm(func=mdp.joint_pos_rel)
+        joint_vel = ObsTerm(func=mdp.joint_vel_rel)
+        actions = ObsTerm(func=mdp.last_action)
+
+    # observation groups
+    policy: PolicyCfg = PolicyCfg()
+    critic: PrivilegedCfg = PrivilegedCfg()
+
+
+@configclass
+class EventCfg:
+    """Configuration for events."""
+
+    # startup
+    physics_material = EventTerm(
+        func=mdp.randomize_rigid_body_material,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+            "static_friction_range": (0.3, 1.6),
+            "dynamic_friction_range": (0.3, 1.2),
+            "restitution_range": (0.0, 0.5),
+            "num_buckets": 64,
+        },
+    )
+
+    add_joint_default_pos = EventTerm(
+        func=mdp.randomize_joint_default_pos,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=[".*"]),
+            "pos_distribution_params": (-0.01, 0.01),
+            "operation": "add",
+        },
+    )
+
+    base_com = EventTerm(
+        func=mdp.randomize_rigid_body_com,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names="torso_link"),
+            "com_range": {"x": (-0.025, 0.025), "y": (-0.05, 0.05), "z": (-0.05, 0.05)},
+        },
+    )
+
+    # interval
+    push_robot = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(1.0, 3.0),
+        params={"velocity_range": VELOCITY_RANGE},
+    )
+
+
+@configclass
+class RewardsCfg:
+    """Reward terms for the MDP."""
+
+    # -- base
+    joint_acc = RewTerm(func=mdp.joint_acc_l2, weight=-2.5e-7)
+    joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-1e-5)
+    action_rate_l2 = RewTerm(func=mdp.action_rate_l2, weight=-1e-1)
+    joint_limit = RewTerm(
+        func=mdp.joint_pos_limits,
+        weight=-10.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*"])},
+    )
+
+    # -- tracking
+    motion_global_anchor_pos = RewTerm(
+        func=mdp.motion_global_anchor_position_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 0.3},
+    )
+    motion_global_anchor_ori = RewTerm(
+        func=mdp.motion_global_anchor_orientation_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 0.4},
+    )
+    motion_body_pos = RewTerm(
+        func=mdp.motion_relative_body_position_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 0.3},
+    )
+    motion_body_ori = RewTerm(
+        func=mdp.motion_relative_body_orientation_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 0.4},
+    )
+    motion_body_lin_vel = RewTerm(
+        func=mdp.motion_global_body_linear_velocity_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 1.0},
+    )
+    motion_body_ang_vel = RewTerm(
+        func=mdp.motion_global_body_angular_velocity_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 3.14},
+    )
+
+    undesired_contacts = RewTerm(
+        func=mdp.undesired_contacts,
+        weight=-0.1,
+        params={
+            "sensor_cfg": SceneEntityCfg(
+                "contact_forces",
+                body_names=[
+                    r"^(?!left_ankle_roll_link$)(?!right_ankle_roll_link$)(?!left_wrist_roll_rubber_hand$)(?!right_wrist_roll_rubber_hand$).+$"
+                ],
+            ),
+            "threshold": 1.0,
+        },
+    )
+
+
+@configclass
+class TerminationsCfg:
+    """Termination terms for the MDP."""
+
+    time_out = DoneTerm(func=mdp.time_out, time_out=True)
+    anchor_pos = DoneTerm(
+        func=mdp.bad_anchor_pos_z_only,
+        params={"command_name": "motion", "threshold": 0.25},
+    )
+    anchor_ori = DoneTerm(
+        func=mdp.bad_anchor_ori,
+        params={"asset_cfg": SceneEntityCfg("robot"), "command_name": "motion", "threshold": 0.8},
+    )
+    ee_body_pos = DoneTerm(
+        func=mdp.bad_motion_body_pos_z_only,
+        params={
+            "command_name": "motion",
+            "threshold": 0.25,
+            "body_names": [
+                "left_ankle_roll_link",
+                "right_ankle_roll_link",
+                "left_wrist_roll_rubber_hand",
+                "right_wrist_roll_rubber_hand",
+            ],
+        },
+    )
+
+
+##
+# Environment configuration
+##
+
+
+@configclass
+class RobotEnvCfg(ManagerBasedRLEnvCfg):
+    """Configuration for the locomotion velocity-tracking environment."""
+
+    # Scene settings
+    scene: RobotSceneCfg = RobotSceneCfg(num_envs=4096, env_spacing=2.5)
+    # Basic settings
+    observations: ObservationsCfg = ObservationsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    commands: CommandsCfg = CommandsCfg()
+    # MDP settings
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventCfg = EventCfg()
+    curriculum = None
+
+    def __post_init__(self):
+        """Post initialization."""
+        # general settings
+        self.decimation = 4
+        self.episode_length_s = 30.0
+        # simulation settings
+        self.sim.dt = 0.005
+        self.sim.render_interval = self.decimation
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+
+
+class RobotPlayEnvCfg(RobotEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 1
+        self.episode_length_s = 1e9
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_dias/__init__.py =====
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-Bata-Dias",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        "play_env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotPlayEnvCfg",
+        "rsl_rl_cfg_entry_point": f"unitree_rl_lab.tasks.mimic.agents.rsl_rl_ppo_cfg:BasePPORunnerCfg",
+    },
+)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_dias/tracking_env_cfg.py =====
+from __future__ import annotations
+
+import os
+
+import isaaclab.sim as sim_utils
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+from isaaclab.envs import ManagerBasedRLEnvCfg
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.terrains import TerrainImporterCfg
+
+##
+# Pre-defined configs
+##
+from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
+
+import unitree_rl_lab.tasks.mimic.mdp as mdp
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_ACTION_SCALE
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_CFG as ROBOT_CFG
+
+##
+# Scene definition
+##
+
+VELOCITY_RANGE = {
+    "x": (-0.5, 0.5),
+    "y": (-0.5, 0.5),
+    "z": (-0.2, 0.2),
+    "roll": (-0.52, 0.52),
+    "pitch": (-0.52, 0.52),
+    "yaw": (-0.78, 0.78),
+}
+
+
+@configclass
+class RobotSceneCfg(InteractiveSceneCfg):
+    """Configuration for the terrain scene with a legged robot."""
+
+    # ground terrain
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground",
+        terrain_type="plane",
+        collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+        ),
+        visual_material=sim_utils.MdlFileCfg(
+            mdl_path="{NVIDIA_NUCLEUS_DIR}/Materials/Base/Architecture/Shingles_01.mdl",
+            project_uvw=True,
+        ),
+    )
+    # robots
+    robot: ArticulationCfg = ROBOT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    # lights
+    light = AssetBaseCfg(
+        prim_path="/World/light",
+        spawn=sim_utils.DistantLightCfg(color=(0.75, 0.75, 0.75), intensity=3000.0),
+    )
+    sky_light = AssetBaseCfg(
+        prim_path="/World/skyLight",
+        spawn=sim_utils.DomeLightCfg(color=(0.13, 0.13, 0.13), intensity=1000.0),
+    )
+    contact_forces = ContactSensorCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True, force_threshold=10.0, debug_vis=True
+    )
+
+
+##
+# MDP settings
+##
+
+
+@configclass
+class CommandsCfg:
+    """Command specifications for the MDP."""
+
+    motion = mdp.MotionCommandCfg(
+        asset_name="robot",
+        # Dance 102 motion file for 23dof
+        motion_file=f"{os.path.dirname(__file__)}/bata_dias_full_60hz.npz",
+        anchor_body_name="torso_link",
+        resampling_time_range=(1.0e9, 1.0e9),
+        debug_vis=True,
+        pose_range={
+            "x": (-0.05, 0.05),
+            "y": (-0.05, 0.05),
+            "z": (-0.01, 0.01),
+            "roll": (-0.1, 0.1),
+            "pitch": (-0.1, 0.1),
+            "yaw": (-0.2, 0.2),
+        },
+        velocity_range=VELOCITY_RANGE,
+        joint_position_range=(-0.1, 0.1),
+        body_names=[
+            "pelvis",
+            "left_hip_roll_link",
+            "left_knee_link",
+            "left_ankle_roll_link",
+            "right_hip_roll_link",
+            "right_knee_link",
+            "right_ankle_roll_link",
+            "torso_link",
+            "left_shoulder_roll_link",
+            "left_elbow_link",
+            "left_wrist_roll_rubber_hand",
+            "right_shoulder_roll_link",
+            "right_elbow_link",
+            "right_wrist_roll_rubber_hand",
+        ],
+    )
+
+
+@configclass
+class ActionsCfg:
+    """Action specifications for the MDP."""
+
+    JointPositionAction = mdp.JointPositionActionCfg(
+        asset_name="robot", joint_names=[".*"], scale=UNITREE_G1_23DOF_MIMIC_ACTION_SCALE, use_default_offset=True
+    )
+
+
+@configclass
+class ObservationsCfg:
+    """Observation specifications for the MDP."""
+
+    @configclass
+    class PolicyCfg(ObsGroup):
+        """Observations for policy group."""
+
+        # observation terms (order preserved)
+        motion_command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(
+            func=mdp.motion_anchor_ori_b, params={"command_name": "motion"}, noise=Unoise(n_min=-0.05, n_max=0.05)
+        )
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel, noise=Unoise(n_min=-0.2, n_max=0.2))
+        joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01))
+        joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, noise=Unoise(n_min=-0.5, n_max=0.5))
+        last_action = ObsTerm(func=mdp.last_action)
+
+        def __post_init__(self):
+            self.enable_corruption = True
+            self.concatenate_terms = True
+
+    @configclass
+    class PrivilegedCfg(ObsGroup):
+        command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_pos_b = ObsTerm(func=mdp.motion_anchor_pos_b, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(func=mdp.motion_anchor_ori_b, params={"command_name": "motion"})
+        body_pos = ObsTerm(func=mdp.robot_body_pos_b, params={"command_name": "motion"})
+        body_ori = ObsTerm(func=mdp.robot_body_ori_b, params={"command_name": "motion"})
+        base_lin_vel = ObsTerm(func=mdp.base_lin_vel)
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel)
+        joint_pos = ObsTerm(func=mdp.joint_pos_rel)
+        joint_vel = ObsTerm(func=mdp.joint_vel_rel)
+        actions = ObsTerm(func=mdp.last_action)
+
+    # observation groups
+    policy: PolicyCfg = PolicyCfg()
+    critic: PrivilegedCfg = PrivilegedCfg()
+
+
+@configclass
+class EventCfg:
+    """Configuration for events."""
+
+    # startup
+    physics_material = EventTerm(
+        func=mdp.randomize_rigid_body_material,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+            "static_friction_range": (0.3, 1.6),
+            "dynamic_friction_range": (0.3, 1.2),
+            "restitution_range": (0.0, 0.5),
+            "num_buckets": 64,
+        },
+    )
+
+    add_joint_default_pos = EventTerm(
+        func=mdp.randomize_joint_default_pos,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=[".*"]),
+            "pos_distribution_params": (-0.01, 0.01),
+            "operation": "add",
+        },
+    )
+
+    base_com = EventTerm(
+        func=mdp.randomize_rigid_body_com,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names="torso_link"),
+            "com_range": {"x": (-0.025, 0.025), "y": (-0.05, 0.05), "z": (-0.05, 0.05)},
+        },
+    )
+
+    # interval
+    push_robot = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(1.0, 3.0),
+        params={"velocity_range": VELOCITY_RANGE},
+    )
+
+
+@configclass
+class RewardsCfg:
+    """Reward terms for the MDP."""
+
+    # -- base
+    joint_acc = RewTerm(func=mdp.joint_acc_l2, weight=-2.5e-7)
+    joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-1e-5)
+    action_rate_l2 = RewTerm(func=mdp.action_rate_l2, weight=-1e-1)
+    joint_limit = RewTerm(
+        func=mdp.joint_pos_limits,
+        weight=-10.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*"])},
+    )
+
+    # -- tracking
+    motion_global_anchor_pos = RewTerm(
+        func=mdp.motion_global_anchor_position_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 0.3},
+    )
+    motion_global_anchor_ori = RewTerm(
+        func=mdp.motion_global_anchor_orientation_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 0.4},
+    )
+    motion_body_pos = RewTerm(
+        func=mdp.motion_relative_body_position_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 0.3},
+    )
+    motion_body_ori = RewTerm(
+        func=mdp.motion_relative_body_orientation_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 0.4},
+    )
+    motion_body_lin_vel = RewTerm(
+        func=mdp.motion_global_body_linear_velocity_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 1.0},
+    )
+    motion_body_ang_vel = RewTerm(
+        func=mdp.motion_global_body_angular_velocity_error_exp,
+        weight=1.0,
+        params={"command_name": "motion", "std": 3.14},
+    )
+
+    undesired_contacts = RewTerm(
+        func=mdp.undesired_contacts,
+        weight=-0.1,
+        params={
+            "sensor_cfg": SceneEntityCfg(
+                "contact_forces",
+                body_names=[
+                    r"^(?!left_ankle_roll_link$)(?!right_ankle_roll_link$)(?!left_wrist_roll_rubber_hand$)(?!right_wrist_roll_rubber_hand$).+$"
+                ],
+            ),
+            "threshold": 1.0,
+        },
+    )
+
+
+@configclass
+class TerminationsCfg:
+    """Termination terms for the MDP."""
+
+    time_out = DoneTerm(func=mdp.time_out, time_out=True)
+    anchor_pos = DoneTerm(
+        func=mdp.bad_anchor_pos_z_only,
+        params={"command_name": "motion", "threshold": 0.25},
+    )
+    anchor_ori = DoneTerm(
+        func=mdp.bad_anchor_ori,
+        params={"asset_cfg": SceneEntityCfg("robot"), "command_name": "motion", "threshold": 0.8},
+    )
+    ee_body_pos = DoneTerm(
+        func=mdp.bad_motion_body_pos_z_only,
+        params={
+            "command_name": "motion",
+            "threshold": 0.25,
+            "body_names": [
+                "left_ankle_roll_link",
+                "right_ankle_roll_link",
+                "left_wrist_roll_rubber_hand",
+                "right_wrist_roll_rubber_hand",
+            ],
+        },
+    )
+
+
+##
+# Environment configuration
+##
+
+
+@configclass
+class RobotEnvCfg(ManagerBasedRLEnvCfg):
+    """Configuration for the locomotion velocity-tracking environment."""
+
+    # Scene settings
+    scene: RobotSceneCfg = RobotSceneCfg(num_envs=4096, env_spacing=2.5)
+    # Basic settings
+    observations: ObservationsCfg = ObservationsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    commands: CommandsCfg = CommandsCfg()
+    # MDP settings
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventCfg = EventCfg()
+    curriculum = None
+
+    def __post_init__(self):
+        """Post initialization."""
+        # general settings
+        self.decimation = 4
+        self.episode_length_s = 30.0
+        # simulation settings
+        self.sim.dt = 0.005
+        self.sim.render_interval = self.decimation
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+
+
+class RobotPlayEnvCfg(RobotEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 1
+        self.episode_length_s = 1e9
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_motion/generate_bata_motion.py =====
+"""
+Generate bata_motion CSV for G1-23dof robot.
+
+Motion description:
+An elderly person sitting calmly. Slowly raises both hands in front of chest,
+palms facing upward, fingers relaxed. Holds this position with gentle subtle
+swaying. Then brings both palms to face, touching forehead, and slowly draws
+hands down across the face to chin in a single smooth motion. Lowers hands
+to rest on knees. Movements are slow, deliberate, ceremonial.
+
+Since G1 is a standing humanoid, we interpret "sitting" as a calm standing pose
+with slightly bent knees, and "rest on knees" as hands lowered to sides.
+"""
+
+import numpy as np
+import os
+
+# G1-23dof joint names (in order)
+JOINT_NAMES = [
+    "left_hip_pitch_joint",      # 0
+    "left_hip_roll_joint",       # 1
+    "left_hip_yaw_joint",        # 2
+    "left_knee_joint",           # 3
+    "left_ankle_pitch_joint",    # 4
+    "left_ankle_roll_joint",     # 5
+    "right_hip_pitch_joint",     # 6
+    "right_hip_roll_joint",      # 7
+    "right_hip_yaw_joint",       # 8
+    "right_knee_joint",          # 9
+    "right_ankle_pitch_joint",   # 10
+    "right_ankle_roll_joint",    # 11
+    "waist_yaw_joint",           # 12
+    "left_shoulder_pitch_joint", # 13
+    "left_shoulder_roll_joint",  # 14
+    "left_shoulder_yaw_joint",   # 15
+    "left_elbow_joint",          # 16
+    "left_wrist_roll_joint",     # 17
+    "right_shoulder_pitch_joint",# 18
+    "right_shoulder_roll_joint", # 19
+    "right_shoulder_yaw_joint",  # 20
+    "right_elbow_joint",         # 21
+    "right_wrist_roll_joint",    # 22
+]
+
+FPS = 60
+N_JOINTS = 23
+
+
+def smooth_interpolate(start, end, t):
+    """Smooth interpolation using cosine easing."""
+    # Cosine easing for smooth start and end
+    smooth_t = (1 - np.cos(t * np.pi)) / 2
+    return start + (end - start) * smooth_t
+
+
+def generate_phase(start_pose, end_pose, duration_sec, fps):
+    """Generate frames for a phase with smooth interpolation."""
+    n_frames = int(duration_sec * fps)
+    frames = []
+    for i in range(n_frames):
+        t = i / (n_frames - 1) if n_frames > 1 else 0
+        pose = smooth_interpolate(start_pose, end_pose, t)
+        frames.append(pose)
+    return frames
+
+
+def add_subtle_sway(frames, amplitude=0.02, frequency=0.5, fps=60):
+    """Add subtle swaying motion to frames."""
+    swayed_frames = []
+    for i, frame in enumerate(frames):
+        t = i / fps
+        sway = amplitude * np.sin(2 * np.pi * frequency * t)
+
+        new_frame = frame.copy()
+        # Sway waist slightly
+        new_frame[12] += sway * 0.3  # waist_yaw
+        # Sway shoulders slightly (in phase)
+        new_frame[13] += sway * 0.1  # left_shoulder_pitch
+        new_frame[18] += sway * 0.1  # right_shoulder_pitch
+
+        swayed_frames.append(new_frame)
+    return swayed_frames
+
+
+def generate_bata_motion():
+    """Generate the complete bata_motion sequence."""
+
+    # =========================================================================
+    # Define key poses (joint positions in radians)
+    # =========================================================================
+
+    # Base standing pose (calm, slightly bent knees)
+    base_pose = np.zeros(N_JOINTS)
+    base_pose[0] = -0.15   # left_hip_pitch (slight bend)
+    base_pose[3] = 0.3     # left_knee (bent)
+    base_pose[4] = -0.15   # left_ankle_pitch
+    base_pose[6] = -0.15   # right_hip_pitch
+    base_pose[9] = 0.3     # right_knee
+    base_pose[10] = -0.15  # right_ankle_pitch
+    # Arms relaxed at sides
+    base_pose[13] = 0.2    # left_shoulder_pitch (slightly forward)
+    base_pose[14] = 0.1    # left_shoulder_roll (slightly out)
+    base_pose[16] = 0.3    # left_elbow (slightly bent)
+    base_pose[18] = 0.2    # right_shoulder_pitch
+    base_pose[19] = -0.1   # right_shoulder_roll
+    base_pose[21] = 0.3    # right_elbow
+
+    # Pose 1: Hands raised to chest, palms up
+    chest_pose = base_pose.copy()
+    chest_pose[13] = 0.8   # left_shoulder_pitch (raised forward)
+    chest_pose[14] = 0.3   # left_shoulder_roll (slightly out)
+    chest_pose[15] = 0.2   # left_shoulder_yaw (rotate inward)
+    chest_pose[16] = 1.8   # left_elbow (bent, hands toward chest)
+    chest_pose[17] = 1.57  # left_wrist_roll (palm up = 90 degrees)
+    chest_pose[18] = 0.8   # right_shoulder_pitch
+    chest_pose[19] = -0.3  # right_shoulder_roll
+    chest_pose[20] = -0.2  # right_shoulder_yaw
+    chest_pose[21] = 1.8   # right_elbow
+    chest_pose[22] = -1.57 # right_wrist_roll (palm up)
+
+    # Pose 2: Hands at forehead (prayer-like)
+    forehead_pose = base_pose.copy()
+    forehead_pose[13] = 1.2   # left_shoulder_pitch (raised higher)
+    forehead_pose[14] = 0.5   # left_shoulder_roll
+    forehead_pose[15] = 0.4   # left_shoulder_yaw (hands toward face)
+    forehead_pose[16] = 2.2   # left_elbow (more bent)
+    forehead_pose[17] = 0.0   # left_wrist_roll (palms facing face)
+    forehead_pose[18] = 1.2   # right_shoulder_pitch
+    forehead_pose[19] = -0.5  # right_shoulder_roll
+    forehead_pose[20] = -0.4  # right_shoulder_yaw
+    forehead_pose[21] = 2.2   # right_elbow
+    forehead_pose[22] = 0.0   # right_wrist_roll
+
+    # Pose 3: Hands at chin (after drawing down face)
+    chin_pose = base_pose.copy()
+    chin_pose[13] = 0.6    # left_shoulder_pitch (lowered)
+    chin_pose[14] = 0.4    # left_shoulder_roll
+    chin_pose[15] = 0.3    # left_shoulder_yaw
+    chin_pose[16] = 2.0    # left_elbow
+    chin_pose[17] = 0.0    # left_wrist_roll
+    chin_pose[18] = 0.6    # right_shoulder_pitch
+    chin_pose[19] = -0.4   # right_shoulder_roll
+    chin_pose[20] = -0.3   # right_shoulder_yaw
+    chin_pose[21] = 2.0    # right_elbow
+    chin_pose[22] = 0.0    # right_wrist_roll
+
+    # Pose 4: Hands resting low (on "knees" / at sides)
+    rest_pose = base_pose.copy()
+    rest_pose[13] = 0.4    # left_shoulder_pitch
+    rest_pose[14] = 0.05   # left_shoulder_roll (close to body)
+    rest_pose[15] = 0.0    # left_shoulder_yaw
+    rest_pose[16] = 0.5    # left_elbow (relaxed)
+    rest_pose[17] = 0.0    # left_wrist_roll
+    rest_pose[18] = 0.4    # right_shoulder_pitch
+    rest_pose[19] = -0.05  # right_shoulder_roll
+    rest_pose[20] = 0.0    # right_shoulder_yaw
+    rest_pose[21] = 0.5    # right_elbow
+    rest_pose[22] = 0.0    # right_wrist_roll
+
+    # =========================================================================
+    # Generate motion phases
+    # =========================================================================
+
+    all_frames = []
+
+    # Phase 0: Initial calm pose (2 seconds)
+    phase0 = generate_phase(base_pose, base_pose, 2.0, FPS)
+    phase0 = add_subtle_sway(phase0, amplitude=0.01, frequency=0.3)
+    all_frames.extend(phase0)
+
+    # Phase 1: Slowly raise hands to chest (4 seconds)
+    phase1 = generate_phase(base_pose, chest_pose, 4.0, FPS)
+    all_frames.extend(phase1)
+
+    # Phase 2: Hold at chest with gentle swaying (4 seconds)
+    phase2 = generate_phase(chest_pose, chest_pose, 4.0, FPS)
+    phase2 = add_subtle_sway(phase2, amplitude=0.03, frequency=0.4)
+    all_frames.extend(phase2)
+
+    # Phase 3: Bring hands to forehead (3 seconds)
+    phase3 = generate_phase(chest_pose, forehead_pose, 3.0, FPS)
+    all_frames.extend(phase3)
+
+    # Phase 4: Hold at forehead briefly (1 second)
+    phase4 = generate_phase(forehead_pose, forehead_pose, 1.0, FPS)
+    all_frames.extend(phase4)
+
+    # Phase 5: Draw hands down face to chin (3 seconds)
+    phase5 = generate_phase(forehead_pose, chin_pose, 3.0, FPS)
+    all_frames.extend(phase5)
+
+    # Phase 6: Lower hands to rest (3 seconds)
+    phase6 = generate_phase(chin_pose, rest_pose, 3.0, FPS)
+    all_frames.extend(phase6)
+
+    # Phase 7: Hold final rest position (2 seconds)
+    phase7 = generate_phase(rest_pose, rest_pose, 2.0, FPS)
+    phase7 = add_subtle_sway(phase7, amplitude=0.01, frequency=0.25)
+    all_frames.extend(phase7)
+
+    return all_frames
+
+
+def create_csv(frames, output_path):
+    """Create CSV file with root pose and joint positions."""
+
+    n_frames = len(frames)
+
+    # Root position (standing in place, slight height for bent knees)
+    root_x = np.zeros(n_frames)
+    root_y = np.zeros(n_frames)
+    root_z = np.full(n_frames, 0.75)  # Standing height (slightly lower for bent knees)
+
+    # Root orientation (facing forward, quaternion xyzw)
+    root_qx = np.zeros(n_frames)
+    root_qy = np.zeros(n_frames)
+    root_qz = np.zeros(n_frames)
+    root_qw = np.ones(n_frames)
+
+    # Build data array
+    # Columns: x, y, z, qx, qy, qz, qw, joint1, joint2, ..., joint23
+    data = np.zeros((n_frames, 7 + N_JOINTS))
+    data[:, 0] = root_x
+    data[:, 1] = root_y
+    data[:, 2] = root_z
+    data[:, 3] = root_qx
+    data[:, 4] = root_qy
+    data[:, 5] = root_qz
+    data[:, 6] = root_qw
+
+    for i, frame in enumerate(frames):
+        data[i, 7:] = frame
+
+    # Save CSV
+    np.savetxt(output_path, data, delimiter=',', fmt='%.6f')
+
+    print(f"Created: {output_path}")
+    print(f"  Frames: {n_frames}")
+    print(f"  Duration: {n_frames / FPS:.2f} seconds")
+    print(f"  FPS: {FPS}")
+    print(f"  Columns: {data.shape[1]} (7 root + {N_JOINTS} joints)")
+
+
+def main():
+    # Generate motion
+    print("Generating bata_motion for G1-23dof...")
+    print()
+    print("Motion description:")
+    print("  - Phase 0: Initial calm pose (2s)")
+    print("  - Phase 1: Raise hands to chest, palms up (4s)")
+    print("  - Phase 2: Hold with gentle swaying (4s)")
+    print("  - Phase 3: Bring hands to forehead (3s)")
+    print("  - Phase 4: Hold at forehead (1s)")
+    print("  - Phase 5: Draw hands down face to chin (3s)")
+    print("  - Phase 6: Lower hands to rest (3s)")
+    print("  - Phase 7: Final rest position (2s)")
+    print()
+
+    frames = generate_bata_motion()
+
+    # Save CSV
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    csv_path = os.path.join(script_dir, "bata_motion_23dof_60hz.csv")
+
+    create_csv(frames, csv_path)
+
+    print()
+    print("Next steps:")
+    print("  1. Convert to NPZ:")
+    print(f"     python scripts/mimic/csv_to_npz.py -f {csv_path} --input_fps 60 --robot g1_23dof")
+    print()
+    print("  2. Train:")
+    print("     python scripts/rsl_rl/train.py --task Unitree-G1-23dof-Mimic-Bata-Motion --headless")
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_motion/__init__.py =====
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-Bata-Motion",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        "play_env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotPlayEnvCfg",
+        "rsl_rl_cfg_entry_point": f"unitree_rl_lab.tasks.mimic.agents.rsl_rl_ppo_cfg:BasePPORunnerCfg",
+    },
+)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_motion/tracking_env_cfg.py =====
+from __future__ import annotations
+
+import os
+
+import isaaclab.sim as sim_utils
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+from isaaclab.envs import ManagerBasedRLEnvCfg
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.terrains import TerrainImporterCfg
+
+##
+# Pre-defined configs
+##
+from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
+
+import unitree_rl_lab.tasks.mimic.mdp as mdp
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_ACTION_SCALE
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_CFG as ROBOT_CFG
+
+##
+# Scene definition
+##
+
+VELOCITY_RANGE = {
+    "x": (-0.3, 0.3),
+    "y": (-0.3, 0.3),
+    "z": (-0.1, 0.1),
+    "roll": (-0.3, 0.3),
+    "pitch": (-0.3, 0.3),
+    "yaw": (-0.5, 0.5),
+}
+
+
+@configclass
+class RobotSceneCfg(InteractiveSceneCfg):
+    """Configuration for the terrain scene with a legged robot."""
+
+    # ground terrain
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground",
+        terrain_type="plane",
+        collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+        ),
+        visual_material=sim_utils.MdlFileCfg(
+            mdl_path="{NVIDIA_NUCLEUS_DIR}/Materials/Base/Architecture/Shingles_01.mdl",
+            project_uvw=True,
+        ),
+    )
+    # robots
+    robot: ArticulationCfg = ROBOT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    # lights
+    light = AssetBaseCfg(
+        prim_path="/World/light",
+        spawn=sim_utils.DistantLightCfg(color=(0.75, 0.75, 0.75), intensity=3000.0),
+    )
+    sky_light = AssetBaseCfg(
+        prim_path="/World/skyLight",
+        spawn=sim_utils.DomeLightCfg(color=(0.13, 0.13, 0.13), intensity=1000.0),
+    )
+    contact_forces = ContactSensorCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True, force_threshold=10.0, debug_vis=True
+    )
+
+
+##
+# MDP settings
+##
+
+
+@configclass
+class CommandsCfg:
+    """Command specifications for the MDP."""
+
+    motion = mdp.MotionCommandCfg(
+        asset_name="robot",
+        # Bata motion file for 23dof
+        motion_file=f"{os.path.dirname(__file__)}/bata_motion_23dof_60hz.npz",
+        anchor_body_name="torso_link",
+        resampling_time_range=(1.0e9, 1.0e9),
+        debug_vis=True,
+        pose_range={
+            "x": (-0.03, 0.03),
+            "y": (-0.03, 0.03),
+            "z": (-0.01, 0.01),
+            "roll": (-0.05, 0.05),
+            "pitch": (-0.05, 0.05),
+            "yaw": (-0.1, 0.1),
+        },
+        velocity_range=VELOCITY_RANGE,
+        joint_position_range=(-0.05, 0.05),
+        body_names=[
+            "pelvis",
+            "left_hip_roll_link",
+            "left_knee_link",
+            "left_ankle_roll_link",
+            "right_hip_roll_link",
+            "right_knee_link",
+            "right_ankle_roll_link",
+            "torso_link",
+            "left_shoulder_roll_link",
+            "left_elbow_link",
+            "left_wrist_roll_rubber_hand",
+            "right_shoulder_roll_link",
+            "right_elbow_link",
+            "right_wrist_roll_rubber_hand",
+        ],
+    )
+
+
+@configclass
+class ActionsCfg:
+    """Action specifications for the MDP."""
+
+    JointPositionAction = mdp.JointPositionActionCfg(
+        asset_name="robot", joint_names=[".*"], scale=UNITREE_G1_23DOF_MIMIC_ACTION_SCALE, use_default_offset=True
+    )
+
+
+@configclass
+class ObservationsCfg:
+    """Observation specifications for the MDP."""
+
+    @configclass
+    class PolicyCfg(ObsGroup):
+        """Observations for policy group."""
+
+        # observation terms (order preserved)
+        motion_command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(
+            func=mdp.motion_anchor_ori_b, params={"command_name": "motion"}, noise=Unoise(n_min=-0.05, n_max=0.05)
+        )
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel, noise=Unoise(n_min=-0.2, n_max=0.2))
+        joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01))
+        joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, noise=Unoise(n_min=-0.5, n_max=0.5))
+        last_action = ObsTerm(func=mdp.last_action)
+
+        def __post_init__(self):
+            self.enable_corruption = True
+            self.concatenate_terms = True
+
+    @configclass
+    class PrivilegedCfg(ObsGroup):
+        command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_pos_b = ObsTerm(func=mdp.motion_anchor_pos_b, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(func=mdp.motion_anchor_ori_b, params={"command_name": "motion"})
+        body_pos = ObsTerm(func=mdp.robot_body_pos_b, params={"command_name": "motion"})
+        body_ori = ObsTerm(func=mdp.robot_body_ori_b, params={"command_name": "motion"})
+        base_lin_vel = ObsTerm(func=mdp.base_lin_vel)
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel)
+        joint_pos = ObsTerm(func=mdp.joint_pos_rel)
+        joint_vel = ObsTerm(func=mdp.joint_vel_rel)
+        actions = ObsTerm(func=mdp.last_action)
+
+    # observation groups
+    policy: PolicyCfg = PolicyCfg()
+    critic: PrivilegedCfg = PrivilegedCfg()
+
+
+@configclass
+class EventCfg:
+    """Configuration for events."""
+
+    # startup
+    physics_material = EventTerm(
+        func=mdp.randomize_rigid_body_material,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+            "static_friction_range": (0.4, 1.4),
+            "dynamic_friction_range": (0.4, 1.0),
+            "restitution_range": (0.0, 0.4),
+            "num_buckets": 64,
+        },
+    )
+
+    add_joint_default_pos = EventTerm(
+        func=mdp.randomize_joint_default_pos,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=[".*"]),
+            "pos_distribution_params": (-0.005, 0.005),
+            "operation": "add",
+        },
+    )
+
+    base_com = EventTerm(
+        func=mdp.randomize_rigid_body_com,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names="torso_link"),
+            "com_range": {"x": (-0.02, 0.02), "y": (-0.03, 0.03), "z": (-0.03, 0.03)},
+        },
+    )
+
+    # interval - gentler pushes for ceremonial motion
+    push_robot = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(2.0, 5.0),
+        params={"velocity_range": VELOCITY_RANGE},
+    )
+
+
+@configclass
+class RewardsCfg:
+    """Reward terms for the MDP."""
+
+    # -- base
+    joint_acc = RewTerm(func=mdp.joint_acc_l2, weight=-2.5e-7)
+    joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-1e-5)
+    action_rate_l2 = RewTerm(func=mdp.action_rate_l2, weight=-1e-1)
+    joint_limit = RewTerm(
+        func=mdp.joint_pos_limits,
+        weight=-10.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*"])},
+    )
+
+    # -- tracking (higher weights for smooth ceremonial motion)
+    motion_global_anchor_pos = RewTerm(
+        func=mdp.motion_global_anchor_position_error_exp,
+        weight=0.6,
+        params={"command_name": "motion", "std": 0.25},
+    )
+    motion_global_anchor_ori = RewTerm(
+        func=mdp.motion_global_anchor_orientation_error_exp,
+        weight=0.6,
+        params={"command_name": "motion", "std": 0.35},
+    )
+    motion_body_pos = RewTerm(
+        func=mdp.motion_relative_body_position_error_exp,
+        weight=1.2,
+        params={"command_name": "motion", "std": 0.25},
+    )
+    motion_body_ori = RewTerm(
+        func=mdp.motion_relative_body_orientation_error_exp,
+        weight=1.2,
+        params={"command_name": "motion", "std": 0.35},
+    )
+    motion_body_lin_vel = RewTerm(
+        func=mdp.motion_global_body_linear_velocity_error_exp,
+        weight=0.8,
+        params={"command_name": "motion", "std": 0.8},
+    )
+    motion_body_ang_vel = RewTerm(
+        func=mdp.motion_global_body_angular_velocity_error_exp,
+        weight=0.8,
+        params={"command_name": "motion", "std": 2.5},
+    )
+
+    undesired_contacts = RewTerm(
+        func=mdp.undesired_contacts,
+        weight=-0.1,
+        params={
+            "sensor_cfg": SceneEntityCfg(
+                "contact_forces",
+                body_names=[
+                    r"^(?!left_ankle_roll_link$)(?!right_ankle_roll_link$)(?!left_wrist_roll_rubber_hand$)(?!right_wrist_roll_rubber_hand$).+$"
+                ],
+            ),
+            "threshold": 1.0,
+        },
+    )
+
+
+@configclass
+class TerminationsCfg:
+    """Termination terms for the MDP."""
+
+    time_out = DoneTerm(func=mdp.time_out, time_out=True)
+    anchor_pos = DoneTerm(
+        func=mdp.bad_anchor_pos_z_only,
+        params={"command_name": "motion", "threshold": 0.2},
+    )
+    anchor_ori = DoneTerm(
+        func=mdp.bad_anchor_ori,
+        params={"asset_cfg": SceneEntityCfg("robot"), "command_name": "motion", "threshold": 0.7},
+    )
+    ee_body_pos = DoneTerm(
+        func=mdp.bad_motion_body_pos_z_only,
+        params={
+            "command_name": "motion",
+            "threshold": 0.2,
+            "body_names": [
+                "left_ankle_roll_link",
+                "right_ankle_roll_link",
+                "left_wrist_roll_rubber_hand",
+                "right_wrist_roll_rubber_hand",
+            ],
+        },
+    )
+
+
+##
+# Environment configuration
+##
+
+
+@configclass
+class RobotEnvCfg(ManagerBasedRLEnvCfg):
+    """Configuration for the locomotion velocity-tracking environment."""
+
+    # Scene settings
+    scene: RobotSceneCfg = RobotSceneCfg(num_envs=4096, env_spacing=2.5)
+    # Basic settings
+    observations: ObservationsCfg = ObservationsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    commands: CommandsCfg = CommandsCfg()
+    # MDP settings
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventCfg = EventCfg()
+    curriculum = None
+
+    def __post_init__(self):
+        """Post initialization."""
+        # general settings
+        self.decimation = 4
+        self.episode_length_s = 30.0
+        # simulation settings
+        self.sim.dt = 0.005
+        self.sim.render_interval = self.decimation
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+
+
+class RobotPlayEnvCfg(RobotEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 1
+        self.episode_length_s = 1e9
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/convert_29dof_to_23dof.py =====
+"""
+Convert G1 29dof motion CSV to G1 23dof format.
+
+G1 29dof has 36 columns: 7 (pose) + 29 (joints)
+G1 23dof has 30 columns: 7 (pose) + 23 (joints)
+
+Removed joints (6 total):
+- waist_roll_joint (index 20)
+- waist_pitch_joint (index 21)
+- left_wrist_pitch_joint (index 27)
+- left_wrist_yaw_joint (index 28)
+- right_wrist_pitch_joint (index 34)
+- right_wrist_yaw_joint (index 35)
+"""
+
+import numpy as np
+import os
+
+# Columns to remove (0-indexed)
+COLUMNS_TO_REMOVE = [20, 21, 27, 28, 34, 35]
+
+def convert_csv(input_path: str, output_path: str):
+    """Convert 29dof CSV to 23dof CSV."""
+
+    # Load CSV
+    data = np.loadtxt(input_path, delimiter=',')
+    print(f"Input shape: {data.shape} (expected 36 columns)")
+
+    if data.shape[1] != 36:
+        raise ValueError(f"Expected 36 columns, got {data.shape[1]}")
+
+    # Remove columns
+    columns_to_keep = [i for i in range(36) if i not in COLUMNS_TO_REMOVE]
+    data_23dof = data[:, columns_to_keep]
+
+    print(f"Output shape: {data_23dof.shape} (expected 30 columns)")
+
+    # Save
+    np.savetxt(output_path, data_23dof, delimiter=',', fmt='%.6f')
+    print(f"Saved to: {output_path}")
+
+    return data_23dof
+
+
+if __name__ == "__main__":
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+
+    # Input: 29dof dance_102
+    input_csv = os.path.join(
+        script_dir,
+        "../../g1_29dof/dance_102/G1_Take_102.bvh_60hz.csv"
+    )
+
+    # Output: 23dof dance_102
+    output_csv = os.path.join(script_dir, "G1_Take_102_23dof_60hz.csv")
+
+    convert_csv(input_csv, output_csv)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/create_npz_23dof.py =====
+"""
+Create NPZ file for G1 23dof from CSV.
+This is a simplified version that creates motion data without full simulation.
+"""
+
+import numpy as np
+import os
+from scipy.spatial.transform import Rotation
+
+# G1 23dof joint order (matching joint_sdk_names in unitree.py)
+JOINT_NAMES_23DOF = [
+    "left_hip_pitch_joint",
+    "left_hip_roll_joint",
+    "left_hip_yaw_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "left_ankle_roll_joint",
+    "right_hip_pitch_joint",
+    "right_hip_roll_joint",
+    "right_hip_yaw_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+    "right_ankle_roll_joint",
+    "waist_yaw_joint",
+    "left_shoulder_pitch_joint",
+    "left_shoulder_roll_joint",
+    "left_shoulder_yaw_joint",
+    "left_elbow_joint",
+    "left_wrist_roll_joint",
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "right_wrist_roll_joint",
+]
+
+# Body names for motion tracking
+BODY_NAMES = [
+    "pelvis",
+    "left_hip_roll_link",
+    "left_knee_link",
+    "left_ankle_roll_link",
+    "right_hip_roll_link",
+    "right_knee_link",
+    "right_ankle_roll_link",
+    "torso_link",
+    "left_shoulder_roll_link",
+    "left_elbow_link",
+    "left_wrist_roll_link",
+    "right_shoulder_roll_link",
+    "right_elbow_link",
+    "right_wrist_roll_link",
+]
+
+INPUT_FPS = 60
+OUTPUT_FPS = 50
+
+
+def interpolate_motion(data, input_fps, output_fps):
+    """Interpolate motion data to target fps."""
+    n_frames = data.shape[0]
+    duration = (n_frames - 1) / input_fps
+    n_output_frames = int(duration * output_fps) + 1
+
+    input_times = np.linspace(0, duration, n_frames)
+    output_times = np.linspace(0, duration, n_output_frames)
+
+    output_data = np.zeros((n_output_frames, data.shape[1]))
+    for i in range(data.shape[1]):
+        output_data[:, i] = np.interp(output_times, input_times, data[:, i])
+
+    return output_data
+
+
+def create_npz(csv_path: str, output_path: str):
+    """Create NPZ from 23dof CSV."""
+
+    # Load CSV
+    data = np.loadtxt(csv_path, delimiter=',')
+    print(f"Loaded CSV: {data.shape} (frames x columns)")
+
+    n_frames = data.shape[0]
+    n_joints = 23
+
+    # Parse CSV columns
+    # 0-2: x, y, z (root position)
+    # 3-6: qx, qy, qz, qw (root orientation as quaternion)
+    # 7-29: joint positions (23 joints)
+
+    root_pos = data[:, 0:3]  # (n_frames, 3)
+    root_quat = data[:, 3:7]  # (n_frames, 4) - qx, qy, qz, qw
+    joint_pos = data[:, 7:30]  # (n_frames, 23)
+
+    print(f"Root position range: {root_pos.min(axis=0)} to {root_pos.max(axis=0)}")
+    print(f"Joint positions shape: {joint_pos.shape}")
+
+    # Interpolate to output fps
+    duration = (n_frames - 1) / INPUT_FPS
+    n_output = int(duration * OUTPUT_FPS) + 1
+
+    root_pos_interp = interpolate_motion(root_pos, INPUT_FPS, OUTPUT_FPS)
+    root_quat_interp = interpolate_motion(root_quat, INPUT_FPS, OUTPUT_FPS)
+    joint_pos_interp = interpolate_motion(joint_pos, INPUT_FPS, OUTPUT_FPS)
+
+    # Normalize quaternions
+    root_quat_interp = root_quat_interp / np.linalg.norm(root_quat_interp, axis=1, keepdims=True)
+
+    # Compute velocities (finite differences)
+    dt = 1.0 / OUTPUT_FPS
+
+    # Root linear velocity
+    root_lin_vel = np.zeros_like(root_pos_interp)
+    root_lin_vel[1:] = (root_pos_interp[1:] - root_pos_interp[:-1]) / dt
+    root_lin_vel[0] = root_lin_vel[1]
+
+    # Root angular velocity (from quaternion differences)
+    root_ang_vel = np.zeros((n_output, 3))
+    for i in range(1, n_output):
+        q1 = root_quat_interp[i - 1]
+        q2 = root_quat_interp[i]
+        # Convert to rotation objects
+        r1 = Rotation.from_quat(q1)  # scipy uses [x,y,z,w]
+        r2 = Rotation.from_quat(q2)
+        # Relative rotation
+        r_diff = r2 * r1.inv()
+        # Convert to axis-angle and get angular velocity
+        rotvec = r_diff.as_rotvec()
+        root_ang_vel[i] = rotvec / dt
+    root_ang_vel[0] = root_ang_vel[1]
+
+    # Joint velocity
+    joint_vel = np.zeros_like(joint_pos_interp)
+    joint_vel[1:] = (joint_pos_interp[1:] - joint_pos_interp[:-1]) / dt
+    joint_vel[0] = joint_vel[1]
+
+    # Create placeholder body positions/orientations
+    # In a full implementation, these would come from forward kinematics
+    n_bodies = len(BODY_NAMES)
+    body_pos = np.zeros((n_output, n_bodies, 3))
+    body_quat = np.zeros((n_output, n_bodies, 4))
+    body_quat[:, :, 3] = 1.0  # w=1 for identity quaternion
+
+    body_lin_vel = np.zeros((n_output, n_bodies, 3))
+    body_ang_vel = np.zeros((n_output, n_bodies, 3))
+
+    # Set root body (pelvis) from root motion
+    body_pos[:, 0, :] = root_pos_interp
+    body_quat[:, 0, :] = root_quat_interp
+    body_lin_vel[:, 0, :] = root_lin_vel
+    body_ang_vel[:, 0, :] = root_ang_vel
+
+    # Save NPZ with correct keys for MotionLoader
+    np.savez(
+        output_path,
+        fps=OUTPUT_FPS,
+        joint_names=JOINT_NAMES_23DOF,
+        body_names=BODY_NAMES,
+        # Keys expected by MotionLoader
+        joint_pos=joint_pos_interp.astype(np.float32),
+        joint_vel=joint_vel.astype(np.float32),
+        body_pos_w=body_pos.astype(np.float32),
+        body_quat_w=body_quat.astype(np.float32),
+        body_lin_vel_w=body_lin_vel.astype(np.float32),
+        body_ang_vel_w=body_ang_vel.astype(np.float32),
+    )
+
+    print(f"\nSaved NPZ to: {output_path}")
+    print(f"  Duration: {duration:.2f} sec")
+    print(f"  Frames: {n_output} @ {OUTPUT_FPS} fps")
+    print(f"  Joints: {n_joints}")
+    print(f"  Bodies: {n_bodies}")
+
+
+if __name__ == "__main__":
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    csv_path = os.path.join(script_dir, "G1_Take_102_23dof_60hz.csv")
+    npz_path = os.path.join(script_dir, "G1_Take_102_23dof_60hz.npz")
+
+    create_npz(csv_path, npz_path)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/__init__.py =====
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-Dance-102",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        "play_env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotPlayEnvCfg",
+        "rsl_rl_cfg_entry_point": f"unitree_rl_lab.tasks.mimic.agents.rsl_rl_ppo_cfg:BasePPORunnerCfg",
+    },
+)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/tracking_env_cfg.py =====
+from __future__ import annotations
+
+import os
+
+import isaaclab.sim as sim_utils
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+from isaaclab.envs import ManagerBasedRLEnvCfg
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.terrains import TerrainImporterCfg
+
+##
+# Pre-defined configs
+##
+from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
+
+import unitree_rl_lab.tasks.mimic.mdp as mdp
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_ACTION_SCALE
+from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_23DOF_MIMIC_CFG as ROBOT_CFG
+
+##
+# Scene definition
+##
+
+VELOCITY_RANGE = {
+    "x": (-0.5, 0.5),
+    "y": (-0.5, 0.5),
+    "z": (-0.2, 0.2),
+    "roll": (-0.52, 0.52),
+    "pitch": (-0.52, 0.52),
+    "yaw": (-0.78, 0.78),
+}
+
+
+@configclass
+class RobotSceneCfg(InteractiveSceneCfg):
+    """Configuration for the terrain scene with a legged robot."""
+
+    # ground terrain
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground",
+        terrain_type="plane",
+        collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+        ),
+        visual_material=sim_utils.MdlFileCfg(
+            mdl_path="{NVIDIA_NUCLEUS_DIR}/Materials/Base/Architecture/Shingles_01.mdl",
+            project_uvw=True,
+        ),
+    )
+    # robots
+    robot: ArticulationCfg = ROBOT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    # lights
+    light = AssetBaseCfg(
+        prim_path="/World/light",
+        spawn=sim_utils.DistantLightCfg(color=(0.75, 0.75, 0.75), intensity=3000.0),
+    )
+    sky_light = AssetBaseCfg(
+        prim_path="/World/skyLight",
+        spawn=sim_utils.DomeLightCfg(color=(0.13, 0.13, 0.13), intensity=1000.0),
+    )
+    contact_forces = ContactSensorCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True, force_threshold=10.0, debug_vis=True
+    )
+
+
+##
+# MDP settings
+##
+
+
+@configclass
+class CommandsCfg:
+    """Command specifications for the MDP."""
+
+    motion = mdp.MotionCommandCfg(
+        asset_name="robot",
+        # Dance 102 motion file for 23dof
+        motion_file=f"{os.path.dirname(__file__)}/G1_Take_102_23dof_60hz.npz",
+        anchor_body_name="torso_link",
+        resampling_time_range=(1.0e9, 1.0e9),
+        debug_vis=True,
+        pose_range={
+            "x": (-0.05, 0.05),
+            "y": (-0.05, 0.05),
+            "z": (-0.01, 0.01),
+            "roll": (-0.1, 0.1),
+            "pitch": (-0.1, 0.1),
+            "yaw": (-0.2, 0.2),
+        },
+        velocity_range=VELOCITY_RANGE,
+        joint_position_range=(-0.1, 0.1),
+        body_names=[
+            "pelvis",
+            "left_hip_roll_link",
+            "left_knee_link",
+            "left_ankle_roll_link",
+            "right_hip_roll_link",
+            "right_knee_link",
+            "right_ankle_roll_link",
+            "torso_link",
+            "left_shoulder_roll_link",
+            "left_elbow_link",
+            "left_wrist_roll_rubber_hand",
+            "right_shoulder_roll_link",
+            "right_elbow_link",
+            "right_wrist_roll_rubber_hand",
+        ],
+    )
+
+
+@configclass
+class ActionsCfg:
+    """Action specifications for the MDP."""
+
+    JointPositionAction = mdp.JointPositionActionCfg(
+        asset_name="robot", joint_names=[".*"], scale=UNITREE_G1_23DOF_MIMIC_ACTION_SCALE, use_default_offset=True
+    )
+
+
+@configclass
+class ObservationsCfg:
+    """Observation specifications for the MDP."""
+
+    @configclass
+    class PolicyCfg(ObsGroup):
+        """Observations for policy group."""
+
+        # observation terms (order preserved)
+        motion_command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(
+            func=mdp.motion_anchor_ori_b, params={"command_name": "motion"}, noise=Unoise(n_min=-0.05, n_max=0.05)
+        )
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel, noise=Unoise(n_min=-0.2, n_max=0.2))
+        joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01))
+        joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, noise=Unoise(n_min=-0.5, n_max=0.5))
+        last_action = ObsTerm(func=mdp.last_action)
+
+        def __post_init__(self):
+            self.enable_corruption = True
+            self.concatenate_terms = True
+
+    @configclass
+    class PrivilegedCfg(ObsGroup):
+        command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
+        motion_anchor_pos_b = ObsTerm(func=mdp.motion_anchor_pos_b, params={"command_name": "motion"})
+        motion_anchor_ori_b = ObsTerm(func=mdp.motion_anchor_ori_b, params={"command_name": "motion"})
+        body_pos = ObsTerm(func=mdp.robot_body_pos_b, params={"command_name": "motion"})
+        body_ori = ObsTerm(func=mdp.robot_body_ori_b, params={"command_name": "motion"})
+        base_lin_vel = ObsTerm(func=mdp.base_lin_vel)
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel)
+        joint_pos = ObsTerm(func=mdp.joint_pos_rel)
+        joint_vel = ObsTerm(func=mdp.joint_vel_rel)
+        actions = ObsTerm(func=mdp.last_action)
+
+    # observation groups
+    policy: PolicyCfg = PolicyCfg()
+    critic: PrivilegedCfg = PrivilegedCfg()
+
+
+@configclass
+class EventCfg:
+    """Configuration for events."""
+
+    # startup
+    physics_material = EventTerm(
+        func=mdp.randomize_rigid_body_material,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+            "static_friction_range": (0.3, 1.6),
+            "dynamic_friction_range": (0.3, 1.2),
+            "restitution_range": (0.0, 0.5),
+            "num_buckets": 64,
+        },
+    )
+
+    add_joint_default_pos = EventTerm(
+        func=mdp.randomize_joint_default_pos,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=[".*"]),
+            "pos_distribution_params": (-0.01, 0.01),
+            "operation": "add",
+        },
+    )
+
+    base_com = EventTerm(
+        func=mdp.randomize_rigid_body_com,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names="torso_link"),
+            "com_range": {"x": (-0.025, 0.025), "y": (-0.05, 0.05), "z": (-0.05, 0.05)},
+        },
+    )
+
+    # interval - reduced perturbation for more stable training
+    push_robot = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(2.0, 5.0),  # Less frequent pushes (was 1-3s, now 2-5s)
+        params={"velocity_range": {
+            "x": (-0.3, 0.3),      # Reduced from (-0.5, 0.5)
+            "y": (-0.3, 0.3),      # Reduced from (-0.5, 0.5)
+            "z": (-0.1, 0.1),      # Reduced from (-0.2, 0.2)
+            "roll": (-0.3, 0.3),   # Reduced from (-0.52, 0.52)
+            "pitch": (-0.3, 0.3),  # Reduced from (-0.52, 0.52)
+            "yaw": (-0.5, 0.5),    # Reduced from (-0.78, 0.78)
+        }},
+    )
+
+
+@configclass
+class RewardsCfg:
+    """Reward terms for the MDP."""
+
+    # -- base (INCREASED for smoother real-world deployment)
+    joint_acc = RewTerm(func=mdp.joint_acc_l2, weight=-1e-6)  # 4x increase: reduces jerky acceleration
+    joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-2e-5)  # 2x increase: smoother torque
+    action_rate_l2 = RewTerm(func=mdp.action_rate_l2, weight=-0.3)  # 3x increase: much smoother actions
+    joint_limit = RewTerm(
+        func=mdp.joint_pos_limits,
+        weight=-10.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*"])},
+    )
+
+    # -- tracking (RELAXED std for more stability, less precise but more robust)
+    motion_global_anchor_pos = RewTerm(
+        func=mdp.motion_global_anchor_position_error_exp,
+        weight=1.5,  # 0.5 → 1.5: INCREASED to keep robot near target position
+        params={"command_name": "motion", "std": 0.3},  # Keep tight position tracking
+    )
+    motion_global_anchor_ori = RewTerm(
+        func=mdp.motion_global_anchor_orientation_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 0.6},  # 0.4 → 0.6: allow more orientation deviation
+    )
+    motion_body_pos = RewTerm(
+        func=mdp.motion_relative_body_position_error_exp,
+        weight=0.8,  # 1.0 → 0.8: slightly reduce importance
+        params={"command_name": "motion", "std": 0.5},  # 0.3 → 0.5: more tolerance
+    )
+    motion_body_ori = RewTerm(
+        func=mdp.motion_relative_body_orientation_error_exp,
+        weight=0.8,  # 1.0 → 0.8
+        params={"command_name": "motion", "std": 0.6},  # 0.4 → 0.6
+    )
+    motion_body_lin_vel = RewTerm(
+        func=mdp.motion_global_body_linear_velocity_error_exp,
+        weight=0.7,  # 1.0 → 0.7: less emphasis on exact velocity
+        params={"command_name": "motion", "std": 1.5},  # 1.0 → 1.5
+    )
+    motion_body_ang_vel = RewTerm(
+        func=mdp.motion_global_body_angular_velocity_error_exp,
+        weight=0.7,  # 1.0 → 0.7
+        params={"command_name": "motion", "std": 4.0},  # 3.14 → 4.0
+    )
+
+    undesired_contacts = RewTerm(
+        func=mdp.undesired_contacts,
+        weight=-0.3,  # -0.1 → -0.3: 3x penalty for unwanted contacts (better stability)
+        params={
+            "sensor_cfg": SceneEntityCfg(
+                "contact_forces",
+                body_names=[
+                    r"^(?!left_ankle_roll_link$)(?!right_ankle_roll_link$)(?!left_wrist_roll_rubber_hand$)(?!right_wrist_roll_rubber_hand$).+$"
+                ],
+            ),
+            "threshold": 1.0,
+        },
+    )
+
+    # Prevent robot from walking around - penalize XY base velocity
+    base_lin_vel_xy = RewTerm(
+        func=mdp.base_lin_vel_xy_l2,
+        weight=-0.5,  # Strong penalty for horizontal movement
+    )
+
+
+@configclass
+class TerminationsCfg:
+    """Termination terms for the MDP."""
+
+    time_out = DoneTerm(func=mdp.time_out, time_out=True)
+    anchor_pos = DoneTerm(
+        func=mdp.bad_anchor_pos_z_only,
+        params={"command_name": "motion", "threshold": 0.25},
+    )
+    anchor_ori = DoneTerm(
+        func=mdp.bad_anchor_ori,
+        params={"asset_cfg": SceneEntityCfg("robot"), "command_name": "motion", "threshold": 0.8},
+    )
+    ee_body_pos = DoneTerm(
+        func=mdp.bad_motion_body_pos_z_only,
+        params={
+            "command_name": "motion",
+            "threshold": 0.25,
+            "body_names": [
+                "left_ankle_roll_link",
+                "right_ankle_roll_link",
+                "left_wrist_roll_rubber_hand",
+                "right_wrist_roll_rubber_hand",
+            ],
+        },
+    )
+
+
+##
+# Environment configuration
+##
+
+
+@configclass
+class RobotEnvCfg(ManagerBasedRLEnvCfg):
+    """Configuration for the locomotion velocity-tracking environment."""
+
+    # Scene settings
+    scene: RobotSceneCfg = RobotSceneCfg(num_envs=4096, env_spacing=2.5)
+    # Basic settings
+    observations: ObservationsCfg = ObservationsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    commands: CommandsCfg = CommandsCfg()
+    # MDP settings
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventCfg = EventCfg()
+    curriculum = None
+
+    def __post_init__(self):
+        """Post initialization."""
+        # general settings
+        # Increased from 4 to 6 for slower control frequency (33Hz instead of 50Hz)
+        # This makes movements smoother and reduces oscillation
+        self.decimation = 6
+        self.episode_length_s = 30.0
+        # simulation settings
+        self.sim.dt = 0.005
+        self.sim.render_interval = self.decimation
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+
+
+class RobotPlayEnvCfg(RobotEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 1
+        self.episode_length_s = 1e9
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/gangnam_style/__init__.py =====
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-Gangnam-Style",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        "play_env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotPlayEnvCfg",
+        "rsl_rl_cfg_entry_point": f"unitree_rl_lab.tasks.mimic.agents.rsl_rl_ppo_cfg:BasePPORunnerCfg",
+    },
+)
+
+
+===== FILE: ./unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/gangnam_style/tracking_env_cfg.py =====
+from __future__ import annotations
+
+import os
+
+import isaaclab.sim as sim_utils
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+from isaaclab.envs import ManagerBasedRLEnvCfg
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.terrains import TerrainImporterCfg
+
+##
+# Pre-defined configs
+##
+from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
+
+import unitree_rl_lab.tasks.mimic.mdp as mdp

@@ -1,0 +1,3000 @@
+  if(APPLE)
+    set(ICEORYX_ROUDI_LIBPATH "DYLD_LIBRARY_PATH=${ICEORYX_LIB_PATH}:$ENV{DYLD_LIBRARY_PATH}")
+  else()
+    set(ICEORYX_ROUDI_LIBPATH "LD_LIBRARY_PATH=${ICEORYX_LIB_PATH}:$ENV{LD_LIBRARY_PATH}")
+  endif()
+  # CTest waits until the child process terminates *AND* the stdin/stdout/stderr
+  # pipes are closed.  Redirecting the output to a file solves that problem.
+  #
+  # Write the process id of RouDi to ctest_fixture_iox_roudi.pid so we know what
+  # process to kill in the cleanup phase.
+  #
+  # Sleep + kill -0 to check that RouDi really did start, cat'ing the log file in case
+  # it failed to start.
+  add_test(NAME start_roudi COMMAND
+    bash -c
+    "\
+${ICEORYX_ROUDI_LIBPATH} ${ICEORYX_ROUDI} -c ${CMAKE_CURRENT_SOURCE_DIR}/iox_roudi_config.toml \
+  </dev/null >ctest_fixture_iox_roudi.output 2>&1 & echo $! > ctest_fixture_iox_roudi.pid ; \
+sleep 1 ; \
+cat ctest_fixture_iox_roudi.output ; \
+kill -0 `cat ctest_fixture_iox_roudi.pid`")
+  set_test_library_paths(start_roudi)
+
+  # SIGTERM should suffice for stopping RouDi
+  add_test(NAME stop_roudi COMMAND bash -c "kill `cat ctest_fixture_iox_roudi.pid` ; cat ctest_fixture_iox_roudi.output")
+
+  set_tests_properties(start_roudi PROPERTIES FIXTURES_SETUP iox)
+  set_tests_properties(stop_roudi PROPERTIES FIXTURES_CLEANUP iox)
+  set_tests_properties(start_roudi stop_roudi PROPERTIES RESOURCE_LOCK iox_lock)
+
+  foreach(t
+      iceoryx_one_writer
+      iceoryx_one_writer_dynsize
+      iceoryx_one_writer_dynsize_strkey
+      iceoryx_return_loan
+      shm_serialization_get_serialized_size
+      shm_serialization_serialize_into
+      shm_serialization_transmit_dynamic_type)
+    set_tests_properties(CUnit_ddsc_${t} PROPERTIES FIXTURES_REQUIRED iox)
+    set_tests_properties(CUnit_ddsc_${t} PROPERTIES RESOURCE_LOCK iox_lock)
+  endforeach()
+endif()
+
+
+===== FILE: ./cyclonedds/src/core/ddsi/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+
+
+set(srcs_ddsi
+  ddsi_eth.c
+  ddsi_ssl.c
+  ddsi_tcp.c
+  ddsi_tran.c
+  ddsi_udp.c
+  ddsi_raweth.c
+  ddsi_vnet.c
+  ddsi_ipaddr.c
+  ddsi_mcgroup.c
+  ddsi_security_util.c
+  ddsi_security_omg.c
+  ddsi_portmapping.c
+  ddsi_handshake.c
+  ddsi_serdata.c
+  ddsi_serdata_default.c
+  ddsi_serdata_pserop.c
+  ddsi_serdata_plist.c
+  ddsi_sertype.c
+  ddsi_sertype_default.c
+  ddsi_sertype_pserop.c
+  ddsi_sertype_plist.c
+  ddsi_sertopic.c
+  ddsi_statistics.c
+  ddsi_iid.c
+  ddsi_tkmap.c
+  ddsi_vendor.c
+  ddsi_threadmon.c
+  ddsi_rhc.c
+  ddsi_pmd.c
+  ddsi_entity_index.c
+  ddsi_deadline.c
+  ddsi_deliver_locally.c
+  ddsi_plist.c
+  ddsi_cdrstream.c
+  ddsi_config.c
+  ddsi_time.c
+  ddsi_ownip.c
+  ddsi_acknack.c
+  ddsi_list_genptr.c
+  ddsi_wraddrset.c
+  ddsi_typelib.c
+  ddsi_entity.c
+  ddsi_entity_match.c
+  ddsi_participant.c
+  ddsi_proxy_participant.c
+  ddsi_topic.c
+  ddsi_endpoint.c
+  ddsi_proxy_endpoint.c
+  q_addrset.c
+  q_bitset_inlines.c
+  q_bswap.c
+  q_ddsi_discovery.c
+  q_debmon.c
+  q_gc.c
+  q_init.c
+  q_lat_estim.c
+  q_lease.c
+  q_misc.c
+  q_pcap.c
+  q_qosmatch.c
+  q_radmin.c
+  q_receive.c
+  q_sockwaitset.c
+  q_thread.c
+  q_transmit.c
+  q_inverse_uint32_set.c
+  q_whc.c
+  q_xevent.c
+  q_xmsg.c
+  q_freelist.c
+  sysdeps.c)
+
+set(hdrs_private_ddsi
+  ddsi_ssl.h
+  ddsi_tcp.h
+  ddsi_tran.h
+  ddsi_udp.h
+  ddsi_raweth.h
+  ddsi_vnet.h
+  ddsi_ipaddr.h
+  ddsi_locator.h
+  ddsi_mcgroup.h
+  ddsi_plist_generic.h
+  ddsi_security_util.h
+  ddsi_security_omg.h
+  ddsi_portmapping.h
+  ddsi_handshake.h
+  ddsi_serdata.h
+  ddsi_sertype.h
+  ddsi_serdata_default.h
+  ddsi_serdata_pserop.h
+  ddsi_serdata_plist.h
+  ddsi_sertopic.h
+  ddsi_statistics.h
+  ddsi_iid.h
+  ddsi_tkmap.h
+  ddsi_vendor.h
+  ddsi_threadmon.h
+  ddsi_builtin_topic_if.h
+  ddsi_rhc.h
+  ddsi_guid.h
+  ddsi_keyhash.h
+  ddsi_entity_index.h
+  ddsi_deadline.h
+  ddsi_deliver_locally.h
+  ddsi_domaingv.h
+  ddsi_plist.h
+  ddsi_xqos.h
+  ddsi_cdrstream.h
+  ddsi_time.h
+  ddsi_ownip.h
+  ddsi_cfgunits.h
+  ddsi_cfgelems.h
+  ddsi_config.h
+  ddsi_config_impl.h
+  ddsi_acknack.h
+  ddsi_list_tmpl.h
+  ddsi_list_genptr.h
+  ddsi_wraddrset.h
+  ddsi_typelib.h
+  ddsi_entity.h
+  ddsi_entity_match.h
+  ddsi_participant.h
+  ddsi_proxy_participant.h
+  ddsi_topic.h
+  ddsi_endpoint.h
+  ddsi_proxy_endpoint.h
+  q_addrset.h
+  q_bitset.h
+  q_bswap.h
+  q_ddsi_discovery.h
+  q_debmon.h
+  q_feature_check.h
+  q_freelist.h
+  q_gc.h
+  q_hbcontrol.h
+  q_lat_estim.h
+  q_lease.h
+  q_log.h
+  q_misc.h
+  q_pcap.h
+  q_protocol.h
+  q_qosmatch.h
+  q_radmin.h
+  q_receive.h
+  q_rtps.h
+  q_sockwaitset.h
+  q_thread.h
+  q_transmit.h
+  q_inverse_uint32_set.h
+  q_unused.h
+  q_whc.h
+  q_xevent.h
+  q_xmsg.h
+  sysdeps.h)
+
+if(ENABLE_LIFESPAN)
+  list(APPEND srcs_ddsi ddsi_lifespan.c)
+  list(APPEND hdrs_private_ddsi ddsi_lifespan.h)
+endif()
+if(ENABLE_DEADLINE_MISSED)
+  list(APPEND srcs_ddsi ddsi_deadline.c)
+  list(APPEND hdrs_private_ddsi ddsi_deadline.h)
+endif()
+if(ENABLE_TYPE_DISCOVERY)
+  list(APPEND srcs_ddsi ddsi_xt_typeinfo.c ddsi_xt_typelookup.c ddsi_xt_typemap.c ddsi_typelookup.c ddsi_typewrap.c ddsi_typebuilder.c)
+  list(APPEND hdrs_private_ddsi ddsi_xt_typeinfo.h ddsi_xt_typelookup.h ddsi_xt_typemap.h ddsi_typelookup.h ddsi_typewrap.h ddsi_typebuilder.h)
+endif()
+if(ENABLE_SECURITY)
+  list(APPEND srcs_ddsi ddsi_security_msg.c ddsi_security_exchange.c)
+  list(APPEND hdrs_private_ddsi ddsi_security_msg.h ddsi_security_exchange.h)
+endif()
+if(ENABLE_SHM)
+  list(APPEND srcs_ddsi ddsi_shm_transport.c)
+  list(APPEND hdrs_private_ddsi ddsi_shm_transport.h)
+endif()
+
+prepend(hdrs_private_ddsi "${CMAKE_CURRENT_LIST_DIR}/include/dds/ddsi/" ${hdrs_private_ddsi})
+prepend(srcs_ddsi "${CMAKE_CURRENT_LIST_DIR}/src/" ${srcs_ddsi})
+
+target_sources(ddsc PRIVATE ${srcs_ddsi} ${generated_defconfig_src} ${hdrs_private_ddsi})
+add_dependencies(ddsc _confgen)
+target_include_directories(ddsc PRIVATE "${CMAKE_CURRENT_LIST_DIR}/include")
+
+install(
+  DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/include/"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+  COMPONENT dev)
+
+# TODO: improve test inclusion.
+if((BUILD_TESTING) AND ((NOT DEFINED MSVC_VERSION) OR (MSVC_VERSION GREATER "1800")))
+  add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/tests")
+endif()
+
+
+===== FILE: ./cyclonedds/src/core/ddsi/tests/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+
+set(ddsi_test_sources
+    "locators.c"
+    "plist_generic.c"
+    "plist.c"
+    "plist_leasedur.c"
+    "radmin.c"
+    "sysdeps.c"
+    "mem_ser.h")
+
+if(ENABLE_SECURITY)
+  set(ddsi_test_sources ${ddsi_test_sources} "security_msg.c")
+endif()
+
+add_cunit_executable(cunit_ddsi ${ddsi_test_sources})
+
+# need DDSC private header files only for dds_global
+target_include_directories(
+  cunit_ddsi PRIVATE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsc/src>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsi/include>")
+if(ENABLE_SHM)
+  target_include_directories(
+    cunit_ddsi PRIVATE
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+endif()
+target_link_libraries(cunit_ddsi PRIVATE ddsc)
+
+
+===== FILE: ./cyclonedds/src/core/xtests/cdrtest/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+cmake_minimum_required(VERSION 3.16)
+project(CDRTest LANGUAGES C)
+list(INSERT CMAKE_MODULE_PATH 0 ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+
+find_package(CycloneDDS REQUIRED)
+find_package(OpenSplice COMPONENTS kernel sac REQUIRED)
+find_package(Perl REQUIRED)
+
+set(PERL_SCRIPT ${CMAKE_SOURCE_DIR}/cdrtest.pl)
+set(TEST_MAIN ${CMAKE_CURRENT_BINARY_DIR}/cdrtest-main.c)
+set(TEST_IDL ${CMAKE_CURRENT_BINARY_DIR}/cdrtest.idl)
+
+add_custom_command(
+    OUTPUT  ${TEST_IDL} ${TEST_MAIN}
+    COMMAND ${PERL_EXECUTABLE}
+    ARGS    ${PERL_SCRIPT}
+    DEPENDS ${PERL_SCRIPT})
+
+# This is a convenience function, provided by the CycloneDDS package,
+# that will supply a library target related the the given idl file.
+# In short, it takes the idl file, generates the source files with
+# the proper data types and compiles them into a library.
+idlc_generate(TARGET cdds_type_lib FILES ${TEST_IDL})
+
+#idl compile using ospl idlpp
+osplidl_generate(ospl_type_lib ${TEST_IDL})
+
+#transform the generated output (filter out unused code)
+set(OSPL_TYPES_C ${CMAKE_CURRENT_BINARY_DIR}/cdrtestSplDcps_s.c)
+set(OSPL_TYPES_H ${CMAKE_CURRENT_BINARY_DIR}/cdrtestSplDcps_s.h)
+
+add_custom_command(
+    OUTPUT  ${OSPL_TYPES_C}
+    COMMAND ${PERL_EXECUTABLE}
+    ARGS    ${CMAKE_SOURCE_DIR}/ospl_output_transform_c.pl ${CMAKE_CURRENT_BINARY_DIR}/ospl/cdrtestSplDcps.c > ${OSPL_TYPES_C}
+    DEPENDS ospl_type_lib ${CMAKE_SOURCE_DIR}/ospl_output_transform_c.pl)
+
+add_custom_command(
+    OUTPUT  ${OSPL_TYPES_H}
+    COMMAND ${PERL_EXECUTABLE}
+    ARGS    ${CMAKE_SOURCE_DIR}/ospl_output_transform_h.pl ${CMAKE_CURRENT_BINARY_DIR}/ospl/cdrtestSplDcps.h > ${OSPL_TYPES_H}
+    DEPENDS ospl_type_lib ${CMAKE_SOURCE_DIR}/ospl_output_transform_h.pl)
+
+add_custom_target(ospl_types DEPENDS ${OSPL_TYPES_C} ${OSPL_TYPES_H})
+
+# Create the main test executable
+add_executable(cdrtest ${TEST_MAIN} ${OSPL_TYPES_C})
+add_dependencies(cdrtest ospl_types)
+target_link_libraries(cdrtest cdds_type_lib OpenSplice::sac CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/src/core/xtests/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+add_subdirectory(rhc_torture)
+add_subdirectory(initsampledeliv)
+
+
+===== FILE: ./cyclonedds/src/core/xtests/initsampledeliv/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+idlc_generate(TARGET InitSampleDeliv_lib FILES InitSampleDelivData.idl WARNINGS no-implicit-extensibility)
+
+add_executable(InitSampleDelivPub publisher.c)
+add_executable(InitSampleDelivSub subscriber.c)
+
+target_link_libraries(InitSampleDelivPub InitSampleDeliv_lib ddsc compat)
+target_link_libraries(InitSampleDelivSub InitSampleDeliv_lib ddsc compat)
+
+
+===== FILE: ./cyclonedds/src/core/xtests/rhc_torture/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+idlc_generate(TARGET RhcTypes FILES RhcTypes.idl WARNINGS no-implicit-extensibility)
+
+add_executable(rhc_torture rhc_torture.c)
+
+target_include_directories(
+  rhc_torture PRIVATE
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsc/src>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsi/include>")
+
+if(ENABLE_SHM)
+  target_include_directories(
+    rhc_torture PRIVATE
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+endif()
+
+target_link_libraries(rhc_torture RhcTypes ddsc)
+
+add_test(
+  NAME rhc_torture
+  COMMAND rhc_torture 314159265 0 5000 0 1 20)
+set_property(TEST rhc_torture PROPERTY TIMEOUT 30)
+set_test_library_paths(rhc_torture)
+
+
+===== FILE: ./cyclonedds/src/ddsrt/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(GenerateExportHeader)
+include(CheckCSourceCompiles)
+include(CheckLibraryExists)
+include(CheckIncludeFile)
+include(CheckTypeSize)
+include(CheckSymbolExists)
+
+# Lightweight IP stack can be used on non-embedded targets too, but the
+# runtime must be instructed to use it instead of the native stack. Of course
+# for embedded targets there is no "native" stack and the runtime module must
+# always be instructed to use an "alternative" stack.
+option(WITH_LWIP "Use lightweight IP stack" OFF)
+option(WITH_FREERTOS "Build for FreeRTOS" OFF)
+
+set(source_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+set(binary_dir "${CMAKE_CURRENT_BINARY_DIR}")
+
+add_library(ddsrt INTERFACE)
+target_include_directories(
+  ddsrt INTERFACE
+    "$<BUILD_INTERFACE:${source_dir}/include>"
+    "$<BUILD_INTERFACE:${source_dir}/src>"
+    "$<BUILD_INTERFACE:${binary_dir}/include>")
+
+set(headers
+  "${binary_dir}/include/dds/config.h"
+  "${source_dir}/include/dds/ddsrt/avl.h"
+  "${source_dir}/include/dds/ddsrt/fibheap.h"
+  "${source_dir}/include/dds/ddsrt/hopscotch.h"
+  "${source_dir}/include/dds/ddsrt/log.h"
+  "${source_dir}/include/dds/ddsrt/retcode.h"
+  "${source_dir}/include/dds/ddsrt/attributes.h"
+  "${source_dir}/include/dds/ddsrt/endian.h"
+  "${source_dir}/include/dds/ddsrt/arch.h"
+  "${source_dir}/include/dds/ddsrt/misc.h"
+  "${source_dir}/include/dds/ddsrt/mh3.h"
+  "${source_dir}/include/dds/ddsrt/io.h"
+  "${source_dir}/include/dds/ddsrt/process.h"
+  "${source_dir}/include/dds/ddsrt/sched.h"
+  "${source_dir}/include/dds/ddsrt/strtod.h"
+  "${source_dir}/include/dds/ddsrt/strtol.h"
+  "${source_dir}/include/dds/ddsrt/types.h"
+  "${source_dir}/include/dds/ddsrt/countargs.h"
+  "${source_dir}/include/dds/ddsrt/static_assert.h"
+  "${source_dir}/include/dds/ddsrt/circlist.h"
+  "${source_dir}/include/dds/ddsrt/atomics.h"
+  "${source_dir}/include/dds/ddsrt/atomics/arm.h"
+  "${source_dir}/include/dds/ddsrt/atomics/gcc.h"
+  "${source_dir}/include/dds/ddsrt/atomics/msvc.h"
+  "${source_dir}/include/dds/ddsrt/atomics/sun.h"
+  "${source_dir}/include/dds/ddsrt/dynlib.h"
+  "${source_dir}/include/dds/ddsrt/environ.h"
+  "${source_dir}/include/dds/ddsrt/heap.h"
+  "${source_dir}/include/dds/ddsrt/ifaddrs.h"
+  "${source_dir}/include/dds/ddsrt/md5.h"
+  "${source_dir}/include/dds/ddsrt/netstat.h"
+  "${source_dir}/include/dds/ddsrt/string.h"
+  "${source_dir}/include/dds/ddsrt/sockets.h"
+  "${source_dir}/src/sockets_priv.h"
+  "${source_dir}/include/dds/ddsrt/threads.h"
+  "${source_dir}/src/threads_priv.h"
+  "${source_dir}/include/dds/ddsrt/cdtors.h"
+  "${source_dir}/include/dds/ddsrt/random.h"
+  "${source_dir}/include/dds/ddsrt/align.h")
+
+set(sources
+  "${source_dir}/src/atomics.c"
+  "${source_dir}/src/avl.c"
+  "${source_dir}/src/bswap.c"
+  "${source_dir}/src/io.c"
+  "${source_dir}/src/log.c"
+  "${source_dir}/src/retcode.c"
+  "${source_dir}/src/strtod.c"
+  "${source_dir}/src/strtol.c"
+  "${source_dir}/src/mh3.c"
+  "${source_dir}/src/environ.c"
+  "${source_dir}/src/expand_vars.c"
+  "${source_dir}/src/fibheap.c"
+  "${source_dir}/src/hopscotch.c"
+  "${source_dir}/src/circlist.c"
+  "${source_dir}/src/threads.c"
+  "${source_dir}/src/string.c"
+  "${source_dir}/src/sockets.c"
+  "${source_dir}/src/md5.c"
+  "${source_dir}/src/xmlparser.c"
+  "${source_dir}/src/ifaddrs.c"
+  "${source_dir}/src/cdtors.c"
+  "${source_dir}/src/random.c"
+  "${source_dir}/src/time.c")
+
+# Not every target offers the same set of features. For embedded targets the
+# set of features may even be different between builds. e.g. a FreeRTOS build
+# could use the lightweight IP stack, but later change to FreeRTOS+TCP.
+#
+# Most features and target specific settings can be determined at compile time
+# by a combination of pre-defined macros. However, some features require input
+# from the build system. e.g. that the target operating system is FreeRTOS or
+# that the network stack to be used is lwIP as opposed to the target native
+# network stack. In order to mix-and-match various compilers, architectures,
+# operating systems, etc input from the build system is required.
+if(WITH_LWIP)
+  set(CMAKE_EXTRA_INCLUDE_FILES "ws2tcpip.h")
+  set(hostname_header "unistd.h")
+  set(inet_header "lwip/sockets.h")
+  set(netdb_header "lwip/netdb.h")
+  list(APPEND headers
+    "${source_dir}/include/dds/ddsrt/sockets/posix.h")
+  list(APPEND sources
+    "${source_dir}/src/ifaddrs/lwip/ifaddrs.c"
+    "${source_dir}/src/sockets/posix/socket.c"
+    "${source_dir}/src/sockets/posix/gethostname.c")
+else()
+  if(WIN32)
+    if(POLICY CMP0075)
+      # suppress warnings concerning a change in behaviour of check_include_files in
+      # combination with CMAKE_REQUIRED_LIBRARIES
+      cmake_policy(SET CMP0075 NEW)
+    endif()
+    set(CMAKE_EXTRA_INCLUDE_FILES "ws2tcpip.h")
+    set(CMAKE_REQUIRED_LIBRARIES ws2_32 iphlpapi)
+    set(hostname_header "winsock2.h")
+    set(inet_header "ws2tcpip.h")
+    set(netdb_header "ws2tcpip.h")
+    list(APPEND headers
+      "${source_dir}/include/dds/ddsrt/sockets/windows.h")
+    list(APPEND sources
+      "${source_dir}/src/ifaddrs/windows/ifaddrs.c"
+      "${source_dir}/src/sockets/windows/socket.c"
+      "${source_dir}/src/sockets/windows/gethostname.c")
+  else()
+    set(CMAKE_EXTRA_INCLUDE_FILES "netinet/in.h")
+    set(hostname_header "unistd.h")
+    set(inet_header "arpa/inet.h")
+    set(netdb_header "netdb.h")
+    list(APPEND headers
+      "${source_dir}/include/dds/ddsrt/sockets/posix.h")
+    list(APPEND sources
+      "${source_dir}/src/ifaddrs/posix/ifaddrs.c"
+      "${source_dir}/src/sockets/posix/socket.c"
+      "${source_dir}/src/sockets/posix/gethostname.c")
+  endif()
+endif()
+
+check_symbol_exists("gethostname" ${hostname_header} DDSRT_HAVE_GETHOSTNAME)
+check_symbol_exists("inet_ntop" ${inet_header} DDSRT_HAVE_INET_NTOP)
+check_symbol_exists("inet_pton" ${inet_header} DDSRT_HAVE_INET_PTON)
+check_symbol_exists("getaddrinfo" ${netdb_header} DDSRT_HAVE_GETADDRINFO)
+check_symbol_exists("gethostbyname_r" ${netdb_header} DDSRT_HAVE_GETHOSTBYNAME_R)
+if(DDSRT_HAVE_GETADDRINFO OR DDSRT_HAVE_GETHOSTBYNAME_R)
+  set(DDSRT_HAVE_DNS TRUE)
+endif()
+check_type_size("struct sockaddr_in6" SIZEOF_SOCKADDR_IN6)
+if(ENABLE_IPV6)
+  if(SIZEOF_SOCKADDR_IN6)
+    set(DDSRT_HAVE_IPV6 TRUE)
+  endif()
+endif()
+
+if(WITH_FREERTOS)
+  list(APPEND headers
+    "${source_dir}/include/dds/ddsrt/sync/freertos.h"
+    "${source_dir}/include/dds/ddsrt/threads/freertos.h"
+    "${source_dir}/include/dds/ddsrt/time/freertos.h")
+  list(APPEND sources
+    "${source_dir}/src/environ/posix/environ.c"
+    "${source_dir}/src/heap/freertos/heap.c"
+    "${source_dir}/src/sync/freertos/sync.c"
+    "${source_dir}/src/sync/freertos/tasklist.c"
+    "${source_dir}/src/threads/freertos/threads.c"
+    "${source_dir}/src/time/freertos/time.c"
+    "${source_dir}/src/process/freertos/process.c"
+    "${source_dir}/src/random/posix/random.c")
+
+  string(CONCAT rusage_code
+    "#include <FreeRTOS.h>\n"
+    "#if configUSE_TRACE_FACILITY == 1 && configGENERATE_RUN_TIME_STATS == 1\n"
+    "int main(int argc, char *argv[]) { return 0; }\n"
+    "#endif\n")
+  check_c_source_compiles("${rusage_code}" DDSRT_HAVE_RUSAGE)
+  if(DDSRT_HAVE_RUSAGE)
+    list(APPEND sources
+      "${source_dir}/src/rusage/freertos/rusage.c")
+  endif()
+else()
+  set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
+  find_package(Threads REQUIRED)
+  target_link_libraries(ddsrt INTERFACE Threads::Threads)
+  target_link_libraries(ddsrt INTERFACE ${CMAKE_DL_LIBS})
+
+  set(DDSRT_HAVE_DYNLIB TRUE)
+  set(DDSRT_HAVE_FILESYSTEM TRUE)
+
+  list(APPEND sources
+    "${source_dir}/src/heap/posix/heap.c")
+
+  if(WIN32)
+    set(DDSRT_HAVE_NETSTAT TRUE)
+    set(DDSRT_HAVE_RUSAGE TRUE)
+
+    list(APPEND headers
+      "${source_dir}/include/dds/ddsrt/filesystem/windows.h"
+      "${source_dir}/include/dds/ddsrt/sync/windows.h"
+      "${source_dir}/include/dds/ddsrt/threads/windows.h"
+      "${source_dir}/include/dds/ddsrt/types/windows.h")
+    list(APPEND sources
+      "${source_dir}/src/dynlib/windows/dynlib.c"
+      "${source_dir}/src/environ/windows/environ.c"
+      "${source_dir}/src/filesystem/windows/filesystem.c"
+      "${source_dir}/src/netstat/windows/netstat.c"
+      "${source_dir}/src/process/windows/process.c"
+      "${source_dir}/src/random/windows/random.c"
+      "${source_dir}/src/rusage/windows/rusage.c"
+      "${source_dir}/src/sync/windows/sync.c"
+      "${source_dir}/src/threads/windows/threads.c"
+      "${source_dir}/src/time/windows/time.c")
+
+    target_link_libraries(ddsrt INTERFACE ws2_32 iphlpapi bcrypt)
+  else()
+    list(APPEND headers
+      "${source_dir}/include/dds/ddsrt/filesystem/posix.h"
+      "${source_dir}/include/dds/ddsrt/sync/posix.h"
+      "${source_dir}/include/dds/ddsrt/threads/posix.h"
+      "${source_dir}/include/dds/ddsrt/types/posix.h")
+    list(APPEND sources
+      "${source_dir}/src/dynlib/posix/dynlib.c"
+      "${source_dir}/src/environ/posix/environ.c"
+      "${source_dir}/src/filesystem/posix/filesystem.c"
+      "${source_dir}/src/process/posix/process.c"
+      "${source_dir}/src/random/posix/random.c"
+      "${source_dir}/src/sync/posix/sync.c"
+      "${source_dir}/src/threads/posix/threads.c")
+
+    if(CMAKE_SYSTEM MATCHES "Linux")
+      set(DDSRT_HAVE_NETSTAT TRUE)
+      list(APPEND sources
+        "${source_dir}/src/netstat/linux/netstat.c"
+        "${source_dir}/src/time/posix/time.c")
+    elseif(CMAKE_SYSTEM MATCHES "Darwin")
+      set(DDSRT_HAVE_NETSTAT TRUE)
+      list(APPEND sources
+        "${source_dir}/src/netstat/darwin/netstat.c"
+        "${source_dir}/src/time/darwin/time.c")
+    else()
+      list(APPEND sources
+        "${source_dir}/src/time/posix/time.c")
+    endif()
+
+    if(CMAKE_SYSTEM MATCHES "Darwin|Linux")
+      set(DDSRT_HAVE_RUSAGE TRUE)
+      list(APPEND sources
+        "${source_dir}/src/rusage/posix/rusage.c")
+    endif()
+
+    check_library_exists(c clock_gettime "" HAVE_CLOCK_GETTIME)
+    if(NOT HAVE_CLOCK_GETTIME)
+      # Before glibc 2.17, clock_gettime was in librt.
+      check_library_exists(rt clock_gettime "time.h" HAVE_CLOCK_GETTIME_RT)
+      if(HAVE_CLOCK_GETTIME_RT)
+        set(HAVE_CLOCK_GETTIME TRUE)
+        target_link_libraries(ddsrt INTERFACE rt)
+      endif()
+    endif()
+
+    if(CMAKE_C_COMPILER_ID STREQUAL "SunPro")
+      target_link_libraries(ddsrt INTERFACE socket nsl)
+    endif()
+  endif()
+endif()
+
+# Generate configuration file
+set(DDSRT_WITH_LWIP ${WITH_LWIP})
+set(DDSRT_WITH_FREERTOS ${WITH_FREERTOS})
+
+foreach(feature SSL SECURITY LIFESPAN DEADLINE_MISSED NETWORK_PARTITIONS
+                SSM TYPE_DISCOVERY TOPIC_DISCOVERY SHM)
+  set(DDS_HAS_${feature} ${ENABLE_${feature}})
+endforeach()
+
+configure_file(include/dds/config.h.in include/dds/config.h)
+configure_file(include/dds/features.h.in include/dds/features.h)
+configure_file(include/dds/version.h.in include/dds/version.h)
+
+list(APPEND headers
+  "${binary_dir}/include/dds/config.h"
+  "${binary_dir}/include/dds/features.h"
+  "${binary_dir}/include/dds/version.h")
+
+target_sources(ddsrt INTERFACE ${headers} ${sources})
+
+# Add library for internal use, i.e. for ddsconf and cunit_ddsrt, to avoid
+# having to compile the same sources twice.
+add_library(ddsrt-internal STATIC)
+generate_export_header(
+  ddsrt-internal BASE_NAME DDS EXPORT_FILE_NAME ddsrt-internal/include/dds/export.h)
+target_link_libraries(
+  ddsrt-internal PUBLIC $<TARGET_PROPERTY:ddsrt,INTERFACE_LINK_LIBRARIES>)
+target_include_directories(
+  ddsrt-internal PUBLIC ${binary_dir}/ddsrt-internal/include
+                        $<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>)
+target_sources(
+  ddsrt-internal PRIVATE $<TARGET_PROPERTY:ddsrt,INTERFACE_SOURCES>)
+
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
+
+install(
+  DIRECTORY
+      "${source_dir}/include/"
+      "${binary_dir}/include/"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+  COMPONENT dev
+  FILES_MATCHING PATTERN "*.h")
+
+
+===== FILE: ./cyclonedds/src/ddsrt/tests/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+
+set(sources
+  atomics.c
+  environ.c
+  heap.c
+  ifaddrs.c
+  sync.c
+  strtoll.c
+  thread.c
+  thread_cleanup.c
+  string.c
+  log.c
+  hopscotch.c
+  random.c
+  retcode.c
+  strlcpy.c
+  socket.c
+  select.c)
+
+if(WITH_FREERTOS)
+  list(APPEND sources tasklist.c)
+endif()
+
+if(HAVE_DYNLIB)
+  list(APPEND sources dynlib.c)
+  # Create a separate shared library for testing dynamic loading
+  add_library(cunit_ddsrt_dynlib SHARED dl.c)
+  target_include_directories(
+    cunit_ddsrt_dynlib PRIVATE "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>")
+
+  # Make sure we know where to find the library, even on multi-target generators
+  # which seem to usually append Debug/Release/... to the directory, but not, it
+  # seems, on Azure.
+  set_target_properties(
+    cunit_ddsrt_dynlib
+    PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY                ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG          ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE        ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL     ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY                ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_DEBUG          ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_RELEASE        ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_MINSIZEREL     ${CMAKE_CURRENT_BINARY_DIR} )
+  file(TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}" test_lib_dir)
+
+  # Make the location of the test library available to the test program
+  set(test_lib_base "cunit_ddsrt_dynlib")
+  if(WIN32)
+    # MinGW prefixes .dll files with lib by default
+    set(test_lib_name "${CMAKE_SHARED_LIBRARY_PREFIX}${test_lib_base}")
+    set(test_lib_sep "\\\\")
+    if(MINGW)
+      # CMake uses forward slashed for MinGW by default
+      string(REPLACE "/" "\\" test_lib_dir "${test_lib_dir}")
+    endif()
+  else()
+    set(test_lib_name "${test_lib_base}")
+    set(test_lib_sep "/")
+  endif()
+  set(test_lib_file "${CMAKE_SHARED_LIBRARY_PREFIX}${test_lib_base}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+  string(REPLACE "\\" "\\\\" test_lib_dir "${test_lib_dir}")
+  configure_file(dl.h.in include/dl.h @ONLY)
+endif()
+
+add_cunit_executable(cunit_ddsrt ${sources})
+
+# Ensure the directory containing the test library for the dlopen tests is in
+# PATH/LD_LIBRARY_PATH (macOS is fine by virtue of rpath) so that the tests that do not
+# specify the full file name can work.
+#
+# (Needs to be done after `add_cunit_executable`)
+if(HAVE_DYNLIB)
+  unset(test_lib_tests)
+  process_cunit_source_file("dynlib.c" test_lib_header test_lib_suites test_lib_tests)
+  foreach(libtest ${test_lib_tests})
+    string(REPLACE ":" ";" libtest ${libtest})
+    list(GET libtest 0 suite)
+    list(GET libtest 1 test)
+    set(libtestname "CUnit_${suite}_${test}")
+    if("${CMAKE_HOST_SYSTEM}" MATCHES ".*Windows.*")
+      set_property(TEST ${libtestname} APPEND PROPERTY ENVIRONMENT "${test_lib_dir}")
+    else()
+      set_property(TEST ${libtestname} APPEND PROPERTY ENVIRONMENT "LD_LIBRARY_PATH=${test_lib_dir};$ENV{LD_LIBRARY_PATH}")
+    endif()
+  endforeach()
+endif()
+
+add_coverage(cunit_ddsrt)
+target_link_libraries(
+  cunit_ddsrt PRIVATE ddsrt-internal)
+target_include_directories(
+  cunit_ddsrt PRIVATE "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>")
+
+
+===== FILE: ./cyclonedds/src/idl/CMakeLists.txt =====
+#
+# Copyright(c) 2021 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(GenerateExportHeader)
+include(HashUtilities)
+
+find_package(Threads QUIET REQUIRED)
+
+set(binary_dir "${CMAKE_CURRENT_BINARY_DIR}")
+set(source_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+
+configure_file(include/idl/version.h.in include/idl/version.h @ONLY)
+
+check_hashes(
+  _bison_hash_correct
+  HASH_FILES
+    src/parser.y
+  APPEND_FILES
+    ${CMAKE_CURRENT_LIST_DIR}/src/parser.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/parser.h
+)
+
+if(NOT ${_bison_hash_correct})
+  find_package(BISON 3.0.4)
+
+  if(BISON_FOUND)
+    message(STATUS "Running Bison, parser.y was updated.")
+
+    file(REMOVE src/parser.c)
+    file(REMOVE src/parser.h)
+
+    # Run bison targetting an intermediate file
+    bison_target(bison_t src/parser.y ${binary_dir}/parser.c DEFINES_FILE ${binary_dir}/parser.h)
+
+    # Run postprocessing (copying/hashing)
+    add_custom_command(
+      OUTPUT
+        ${binary_dir}/src/parser.c
+        ${binary_dir}/src/parser.h
+      COMMAND ${CMAKE_COMMAND} ARGS
+        "-Dsource_dir=${CMAKE_CURRENT_LIST_DIR}"
+        "-Dbinary_dir=${binary_dir}"
+        "-DMAIN_PROJECT_DIR=${CMAKE_SOURCE_DIR}"
+        -P ${CMAKE_CURRENT_LIST_DIR}/postprocess-parser.cmake
+      DEPENDS ${binary_dir}/parser.c ${binary_dir}/parser.h
+    )
+  else()
+    message(FATAL_ERROR "parser.y was updated but parser.c not regenerated, and no bison available!")
+  endif()
+else()
+  file(COPY ${source_dir}/src/parser.c DESTINATION ${binary_dir}/src)
+  file(COPY ${source_dir}/src/parser.h DESTINATION ${binary_dir}/src)
+endif()
+
+set_source_files_properties(${binary_dir}/src/parser.c ${binary_dir}/src/parser.h PROPERTIES GENERATED TRUE)
+
+set(headers
+  include/idl/expression.h
+  include/idl/file.h
+  include/idl/print.h
+  include/idl/processor.h
+  include/idl/retcode.h
+  include/idl/scope.h
+  include/idl/stream.h
+  include/idl/string.h
+  include/idl/symbol.h
+  include/idl/tree.h
+  include/idl/visit.h
+  ${binary_dir}/include/idl/version.h)
+
+set(sources
+  src/symbol.c
+  src/directive.c
+  src/expression.c
+  src/file.c
+  src/processor.c
+  src/scanner.c
+  src/string.c
+  src/annotation.c
+  src/scope.c
+  src/string.c
+  src/tree.c
+  src/visit.c
+  src/print.c
+  src/keylist.c
+  src/hashid.c
+  src/parser.c
+  src/annotation.h
+  src/directive.h
+  src/expression.h
+  src/file.h
+  src/hashid.h
+  src/parser.h
+  src/scanner.h
+  src/scope.h
+  src/symbol.h
+  src/tree.h
+  src/keylist.h)
+
+# import generic utility sources from ddsrt to avoid duplication
+# NOTE: an additional INTERFACE library defined in ddsrt would be ideal, but
+#       the GENERATED property is not propagated before 3.20. using an OBJECT
+#       library and propagating the object files through an INTERFACE library
+#       can be done, but a proper export header can only be generated from the
+#       final library.
+#       see: https://gitlab.kitware.com/cmake/cmake/-/issues/18399
+set(script "${PROJECT_SOURCE_DIR}/src/ddsrt/rename.cmake")
+set(templates
+  include/dds/ddsrt/misc.h
+  include/dds/ddsrt/attributes.h
+  include/dds/ddsrt/endian.h
+  include/dds/ddsrt/md5.h
+  src/md5.c)
+# FIXME: move general functionality to ddsrt
+
+foreach(source ${templates})
+  set(input "${PROJECT_SOURCE_DIR}/src/ddsrt/${source}")
+  # map include path. i.e. map include/dds/ddsrt to include/idl
+  string(REGEX REPLACE "(/dds(rt)?)+" "/idl" source "${source}")
+  set(output "${binary_dir}/${source}")
+  # process source file. i.e. replace dds and ddsrt with idl
+  add_custom_command(
+    OUTPUT "${output}"
+    COMMAND "${CMAKE_COMMAND}" -DNAMESPACE=idl
+                               -DINPUT_FILE="${input}"
+                               -DOUTPUT_DIRECTORY="${binary_dir}"
+                               -DOUTPUT_FILE="${output}"
+                               -P "${script}"
+    DEPENDS "${input}" "${script}")
+  if(source MATCHES "^include/.*\\.h")
+    list(APPEND headers ${output})
+  else()
+    list(APPEND sources ${output})
+  endif()
+endforeach()
+
+add_library(idl SHARED ${headers} ${sources})
+
+set_target_properties(
+  idl PROPERTIES
+  OUTPUT_NAME "cycloneddsidl"
+  VERSION ${PROJECT_VERSION}
+  SOVERSION ${PROJECT_VERSION_MAJOR})
+
+generate_export_header(idl EXPORT_FILE_NAME include/idl/export.h)
+
+
+target_include_directories(
+  idl
+  PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>"
+  INTERFACE
+    "$<INSTALL_INTERFACE:include>")
+
+target_link_libraries(idl PRIVATE Threads::Threads)
+
+install(
+  DIRECTORY
+    "${source_dir}/include/idl"
+    "${binary_dir}/include/idl"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+  COMPONENT dev
+  FILES_MATCHING PATTERN "*.h")
+
+install(
+  TARGETS idl
+  EXPORT "${CMAKE_PROJECT_NAME}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT lib
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib)
+
+if (INSTALL_PDB)
+  install(FILES $<TARGET_PDB_FILE:idl>
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+    OPTIONAL)
+endif()
+
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
+
+
+===== FILE: ./cyclonedds/src/idl/tests/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+
+add_cunit_executable(cunit_idl
+  file.c
+  scanner.c
+  annotation.c
+  expression.c
+  inheritance.c
+  parser.c
+  typedef.c
+  union.c
+  enum.c
+  pragma.c
+  module.c
+  forward.c)
+
+target_link_libraries(cunit_idl PRIVATE idl)
+
+
+===== FILE: ./cyclonedds/src/security/api/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+set(headers
+  dds_security_api.h
+  dds_security_api_access_control.h
+  dds_security_api_authentication.h
+  dds_security_api_cryptography.h
+  dds_security_api_defs.h
+  dds_security_api_err.h
+  dds_security_api_types.h)
+prepend(headers "${CMAKE_CURRENT_LIST_DIR}/include/dds/security" ${headers})
+
+add_library(security_api INTERFACE)
+target_sources(security_api INTERFACE ${headers})
+
+target_include_directories(
+  security_api INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/include>"
+)
+
+install(
+  DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/include/"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+  COMPONENT dev)
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/access_control/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(GenerateExportHeader)
+
+set(sources
+  src/access_control_objects.c
+  src/access_control_parser.c
+  src/access_control_utils.c
+  src/access_control.c)
+set(private_headers
+  src/access_control_objects.h
+  src/access_control_parser.h
+  src/access_control_utils.h
+  src/access_control.h
+  ../include/ac_tokens.h)
+
+add_library(dds_security_ac SHARED ${sources} ${private_headers})
+
+generate_export_header(
+    dds_security_ac
+        BASE_NAME SECURITY
+        EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/include/dds/security/export.h"
+)
+
+target_link_libraries(dds_security_ac PRIVATE security_openssl)
+target_link_libraries(dds_security_ac PUBLIC ddsc)
+target_link_libraries(dds_security_ac PUBLIC OpenSSL::SSL)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+  set_target_properties(dds_security_ac PROPERTIES LINK_FLAGS "/ignore:4099")
+endif()
+add_coverage(dds_security_ac)
+target_include_directories(dds_security_ac
+    PUBLIC
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_api,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_core,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_openssl,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+)
+
+install(
+  TARGETS dds_security_ac
+  EXPORT "${PROJECT_NAME}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT lib
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+)
+if (INSTALL_PDB)
+  install(FILES $<TARGET_PDB_FILE:dds_security_ac>
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+    OPTIONAL
+  )
+endif()
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/authentication/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(GenerateExportHeader)
+
+set(sources
+  src/authentication.c
+  src/auth_utils.c
+  ../include/auth_tokens.h
+  ../include/ac_tokens.h)
+
+set(private_headers
+  src/authentication.h
+  src/auth_utils.h)
+
+add_library(dds_security_auth SHARED ${sources} ${private_headers})
+
+generate_export_header(
+        dds_security_auth
+        BASE_NAME SECURITY
+        EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/include/dds/security/export.h"
+)
+
+target_link_libraries(dds_security_auth PRIVATE security_openssl)
+target_link_libraries(dds_security_auth PUBLIC ddsc)
+target_link_libraries(dds_security_auth PUBLIC OpenSSL::SSL)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+  set_target_properties(dds_security_auth PROPERTIES LINK_FLAGS "/ignore:4099")
+endif()
+
+add_coverage(dds_security_auth)
+target_include_directories(dds_security_auth
+    PUBLIC
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_api,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_core,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_openssl,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../../../core/ddsi/include>"
+)
+
+install(
+  TARGETS dds_security_auth
+  EXPORT "${PROJECT_NAME}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT lib
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib)
+if (INSTALL_PDB)
+  install(FILES $<TARGET_PDB_FILE:dds_security_auth>
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+    OPTIONAL
+  )
+endif()
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/access_control")
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/authentication")
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/cryptographic")
+
+# TODO: improve test inclusion.
+if((BUILD_TESTING) AND ((NOT DEFINED MSVC_VERSION) OR (MSVC_VERSION GREATER "1800")))
+  add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/tests")
+endif()
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/cryptographic/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include (GenerateExportHeader)
+
+set(sources
+  src/crypto_cipher.c
+  src/crypto_key_exchange.c
+  src/crypto_key_factory.c
+  src/crypto_objects.c
+  src/crypto_transform.c
+  src/crypto_utils.c
+  src/cryptography.c)
+set(private_headers
+  src/crypto_cipher.h
+  src/crypto_key_exchange.h
+  src/crypto_key_factory.h
+  src/crypto_objects.h
+  src/crypto_transform.h
+  src/crypto_utils.h
+  src/cryptography.h
+  ../include/crypto_tokens.h)
+
+add_library(dds_security_crypto SHARED ${sources} ${private_headers})
+
+generate_export_header(
+    dds_security_crypto
+        BASE_NAME SECURITY
+        EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/include/dds/security/export.h"
+)
+
+target_link_libraries(dds_security_crypto PRIVATE security_openssl)
+target_link_libraries(dds_security_crypto PUBLIC ddsc)
+target_link_libraries(dds_security_crypto PUBLIC OpenSSL::SSL)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+  set_target_properties(dds_security_crypto PROPERTIES LINK_FLAGS "/ignore:4099")
+endif()
+
+target_include_directories(dds_security_crypto
+    PUBLIC
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_api,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_core,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_openssl,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../../../core/ddsi/include>"
+)
+
+install(
+  TARGETS dds_security_crypto
+  EXPORT "${PROJECT_NAME}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT lib
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+)
+if (INSTALL_PDB)
+  install(FILES $<TARGET_PDB_FILE:dds_security_crypto>
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+    OPTIONAL
+  )
+endif()
+
+add_coverage(dds_security_crypto)
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/tests/CMakeLists.txt =====
+ #
+# Copyright(c) 2006 to 2020 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+
+set(security_auth_test_sources
+    "common/src/loader.c"
+    "common/src/handshake_helper.c"
+    "get_authenticated_peer_credential_token/src/get_authenticated_peer_credential_token_utests.c"
+    "process_handshake/src/process_handshake_utests.c"
+    "validate_begin_handshake_reply/src/validate_begin_handshake_reply_utests.c"
+    "validate_begin_handshake_request/src/validate_begin_handshake_request_utests.c"
+    "validate_local_identity/src/validate_local_identity_utests.c"
+    "validate_remote_identity/src/validate_remote_identity_utests.c"
+    "listeners_authentication/src/listeners_authentication_utests.c"
+    "listeners_access_control/src/listeners_access_control_utests.c"
+)
+
+set(security_ac_test_sources
+    "access_control_fnmatch/src/access_control_fnmatch_utests.c"
+    "get_permissions_credential_token/src/get_permissions_credential_token_utests.c"
+    "get_permissions_token/src/get_permissions_token_utests.c"
+    "get_xxx_sec_attributes/src/get_xxx_sec_attributes_utests.c"
+    # "listeners_access_control/src/listeners_access_control_utests.c"
+    "validate_local_permissions/src/validate_local_permissions_utests.c"
+    "validate_remote_permissions/src/validate_remote_permissions_utests.c"
+)
+
+set(security_crypto_test_sources
+    "common/src/crypto_helper.c"
+    "create_local_datareader_crypto_tokens/src/create_local_datareader_crypto_tokens_utests.c"
+    "create_local_datawriter_crypto_tokens/src/create_local_datawriter_crypto_tokens_utests.c"
+    "create_local_participant_crypto_tokens/src/create_local_participant_crypto_tokens_utests.c"
+    "decode_datareader_submessage/src/decode_datareader_submessage_utests.c"
+    "decode_datawriter_submessage/src/decode_datawriter_submessage_utests.c"
+    "decode_rtps_message/src/decode_rtps_message_utests.c"
+    "decode_serialized_payload/src/decode_serialized_payload_utests.c"
+    "encode_datareader_submessage/src/encode_datareader_submessage_utests.c"
+    "encode_datawriter_submessage/src/encode_datawriter_submessage_utests.c"
+    "encode_rtps_message/src/encode_rtps_message_utests.c"
+    "encode_serialized_payload/src/encode_serialized_payload_utests.c"
+    "preprocess_secure_submsg/src/preprocess_secure_submsg_utests.c"
+    "register_local_datareader/src/register_local_datareader_utests.c"
+    "register_local_datawriter/src/register_local_datawriter_utests.c"
+    "register_local_participant/src/register_local_participant_utests.c"
+    "register_matched_remote_datareader/src/register_matched_remote_datareader_utests.c"
+    "register_matched_remote_datawriter/src/register_matched_remote_datawriter_utests.c"
+    "register_matched_remote_participant/src/register_matched_remote_participant_utests.c"
+    "set_remote_datareader_crypto_tokens/src/set_remote_datareader_crypto_tokens_utests.c"
+    "set_remote_datawriter_crypto_tokens/src/set_remote_datawriter_crypto_tokens_utests.c"
+    "set_remote_participant_crypto_tokens/src/set_remote_participant_crypto_tokens_utests.c"
+)
+
+add_cunit_executable(cunit_security_plugins
+  ${security_auth_test_sources}
+  ${security_ac_test_sources}
+  ${security_crypto_test_sources}
+  ${CYCLONEDDS_OPENSSL_APPLINK})
+add_coverage(cunit_security_plugins)
+
+# applink.c triggers the dreaded This function or variable may be unsafe
+if(NOT "${CYCLONEDDS_OPENSSL_APPLINK}" STREQUAL "")
+  set_source_files_properties("${CYCLONEDDS_OPENSSL_APPLINK}" PROPERTIES COMPILE_FLAGS "-D_CRT_SECURE_NO_WARNINGS")
+endif()
+
+target_include_directories(
+  cunit_security_plugins PRIVATE
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../access_control/src/>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../cryptographic/src/>"
+  "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src/include/>"
+  "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_api,INTERFACE_INCLUDE_DIRECTORIES>>"
+  "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_core,INTERFACE_INCLUDE_DIRECTORIES>>"
+  "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_openssl,INTERFACE_INCLUDE_DIRECTORIES>>"
+  "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>"
+)
+target_link_libraries(cunit_security_plugins PRIVATE ddsc security_api dds_security_ac dds_security_crypto)
+target_link_libraries(cunit_security_plugins PRIVATE security_openssl)
+target_link_libraries(cunit_security_plugins PRIVATE OpenSSL::SSL)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+  set_target_properties(cunit_security_plugins PROPERTIES LINK_FLAGS "/ignore:4099")
+endif()
+
+set(CUnit_builtin_plugins_tests_dir "${CMAKE_CURRENT_LIST_DIR}")
+set(CUnit_build_dir "${CMAKE_CURRENT_BINARY_DIR}")
+configure_file("config_env.h.in" "config_env.h")
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/tests/process_handshake/etc/index.txt =====
+R	22210430143832Z	210617143916Z	0EB691BADD096B44D81AB3F39A1729606F4E3117	unknown	/C=NL/ST=Some-State/O=Internet Widgits Pty Ltd/CN=CHAM500 cert
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/tests/validate_local_identity/etc/index.txt =====
+R	22210422205601Z	210609220527Z	2C578F440B7291C0E7DEDBDD08037F4277B67435	unknown	/C=NL/ST=Some-State/O=Internet Widgits Pty Ltd/CN=CHAM501 cert
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/tests/validate_local_identity/etc/README.md =====
+Self-signed CA for tests
+========================
+
+The keys that live in this directory are all part of a self-signed Certificate Authority (CA) that is used during the tests.
+
+Generating the self-signed CA
+-----------------------------
+
+The self-signed CA private key (identity_ca_private_key) and public certificate (identity_ca) can be generated with OpenSSL 1.1.1f by doing the following:
+
+```
+$ openssl genrsa -out identity_ca_private_key 2048
+$ openssl req -key identity_ca_private_key -new -x509 -days 73000 -sha256 -extensions v3_ca -subj "/C=NL/ST=Some-State/O=Internet Widgits Pty Ltd/CN=CHAM500 root ca" -out identity_ca
+```
+
+Generating the valid RSA identity
+---------------------------------
+
+The valid RSA identity private key (private_key) and public certificate (identity_certificate) can be generated with OpenSSL 1.1.1f by doing the following:
+
+```
+$ openssl genrsa -out private_key 2048
+$ openssl req -new -sha256 -key private_key -subj "/C=NL/ST=Some-State/O=Internet Widgits Pty Ltd/CN=CHAM500 cert" -out identity.csr
+$ openssl x509 -req -in identity.csr -CA identity_ca -CAkey identity_ca_private_key -CAcreateserial -out identity_certificate -days 73000 -sha256
+```
+
+Generating the password-protected identity private key
+------------------------------------------------------
+
+The valid RSA identity private key, protected by a password (private_key_w_password) can be generated with OpenSSL 1.1.1f by doing the following:
+
+```
+$ openssl rsa -in private_key.pem -out private_key_w_password.pem -aes256 -passout pass:CHAM569
+```
+
+Creating a revoked certificate and CRL file
+-------------------------------------------
+
+The valid RSA private key (revoked_private_key) and public certificate (revoked_identity_certificate) can be generated with OpenSSL 1.1.1f by doing the following:
+
+```
+$ openssl genrsa -out revoked_private_key 2048
+$ openssl req -new -sha256 -key revoked_private_key -subj "/C=NL/ST=Some-State/O=Internet Widgits Pty Ltd/CN=CHAM500 cert" -out revoked_identity.csr
+$ openssl x509 -req -in revoked_identity.csr -CA identity_ca -CAkey identity_ca_private_key -CAcreateserial -out revoked_identity_certificate -days 73000 -sha256
+```
+
+Now the certificate can be revoked with:
+
+```
+$ openssl ca -revoke revoked_identity_certificate -keyfile identity_ca_private_key -cert identity_ca -config crl_openssl.conf
+$ openssl ca -gencrl -keyfile identity_ca_private_key -cert identity_ca -out crl -config crl_openssl.conf
+```
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/tests/validate_local_permissions/etc/Test_File_empty.txt =====
+
+
+===== FILE: ./cyclonedds/src/security/builtin_plugins/tests/validate_local_permissions/etc/Test_File_text.txt =====
+This is just a file to see how the Security Plugin
+reacts when it receives a file that doesn't contain
+expected content, but just some text.
+
+
+===== FILE: ./cyclonedds/src/security/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+if(ENABLE_SECURITY)
+  add_subdirectory(api)
+  add_subdirectory(core)
+
+  if(ENABLE_SSL AND OPENSSL_FOUND)
+    add_subdirectory(openssl)
+    add_subdirectory(builtin_plugins)
+  endif()
+endif()
+
+
+===== FILE: ./cyclonedds/src/security/core/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+set(sources
+  dds_security_serialize.c
+  dds_security_utils.c
+  dds_security_plugins.c
+  shared_secret.c
+  dds_security_fsm.c
+  dds_security_timed_cb.c)
+prepend(sources "${CMAKE_CURRENT_LIST_DIR}/src" ${sources})
+
+set(headers
+  dds_security_fsm.h
+  dds_security_plugins.h
+  dds_security_serialize.h
+  dds_security_timed_cb.h
+  dds_security_types.h
+  dds_security_utils.h
+  shared_secret.h)
+prepend(headers "${CMAKE_CURRENT_LIST_DIR}/include/dds/security/core" ${headers})
+
+if(NOT WIN32)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC")
+endif()
+
+add_library(security_core INTERFACE)
+
+target_sources(security_core INTERFACE ${sources} ${headers})
+
+target_include_directories(security_core
+    INTERFACE
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../api/include>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsc,INTERFACE_INCLUDE_DIRECTORIES>>"
+)
+
+if(BUILD_TESTING AND BUILD_IDLC)
+  add_subdirectory(tests)
+endif()
+
+install(
+  DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/include/dds/security/core/"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/dds/security/core/"
+  COMPONENT dev)
+
+
+===== FILE: ./cyclonedds/src/security/core/tests/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include (GenerateExportHeader)
+include (CUnit)
+
+idlc_generate(TARGET SecurityCoreTests FILES SecurityCoreTests.idl WARNINGS no-implicit-extensibility)
+
+function(add_wrapper libname linklibs)
+  set(srcs_wrapper
+    "${CMAKE_CURRENT_LIST_DIR}/common/${libname}_wrapper.c"
+    "${CMAKE_CURRENT_LIST_DIR}/common/plugin_wrapper_msg_q.c")
+  add_library("dds_security_${libname}_wrapper" SHARED "")
+  if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    set_target_properties("dds_security_${libname}_wrapper" PROPERTIES LINK_FLAGS "/ignore:4099")
+  endif()
+
+  generate_export_header(
+    "dds_security_${libname}_wrapper"
+    BASE_NAME SECURITY
+    EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/include/dds/security/${libname}_wrapper_export.h")
+
+  set_target_properties(
+    "dds_security_${libname}_wrapper"
+    PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY                ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG          ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE        ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO ${CMAKE_CURRENT_BINARY_DIR}
+    RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL     ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY                ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_DEBUG          ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_RELEASE        ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO ${CMAKE_CURRENT_BINARY_DIR}
+    LIBRARY_OUTPUT_DIRECTORY_MINSIZEREL     ${CMAKE_CURRENT_BINARY_DIR})
+
+  if(APPLE)
+    set_target_properties("dds_security_${libname}_wrapper" PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
+  endif()
+
+  target_link_libraries("dds_security_${libname}_wrapper" PRIVATE CycloneDDS::ucunit)
+  target_include_directories("dds_security_${libname}_wrapper" PRIVATE "${CUNIT_DIR}/include")
+
+  target_link_libraries("dds_security_${libname}_wrapper" PUBLIC ddsc ${linklibs})
+  target_sources("dds_security_${libname}_wrapper" PRIVATE ${srcs_wrapper})
+  target_include_directories("dds_security_${libname}_wrapper"
+    PUBLIC
+      "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_api,INTERFACE_INCLUDE_DIRECTORIES>>"
+      "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_core,INTERFACE_INCLUDE_DIRECTORIES>>"
+      "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+      "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+      "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../core/ddsi/include>"
+      "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../core/ddsc/src>")
+endfunction()
+
+set(security_core_test_sources
+    "fsm.c"
+    "timed_cb.c"
+    "security_utils.c"
+)
+
+if(ENABLE_SSL AND OPENSSL_FOUND)
+  add_wrapper(access_control dds_security_ac)
+  add_wrapper(authentication dds_security_auth)
+  add_wrapper(cryptography dds_security_crypto)
+
+  list(APPEND security_core_test_sources
+    "common/security_config_test_utils.c"
+    "common/test_utils.c"
+    "common/cert_utils.c"
+    "authentication.c"
+    "access_control.c"
+    "builtintopic.c"
+    "config.c"
+    "crypto.c"
+    "deserialize.c"
+    "handshake.c"
+    "plugin_loading.c"
+    "secure_communication.c"
+    ${CYCLONEDDS_OPENSSL_APPLINK})
+  # applink.c triggers the dreaded This function or variable may be unsafe
+  if(NOT "${CYCLONEDDS_OPENSSL_APPLINK}" STREQUAL "")
+    set_source_files_properties("${CYCLONEDDS_OPENSSL_APPLINK}" PROPERTIES COMPILE_FLAGS "-D_CRT_SECURE_NO_WARNINGS")
+  endif()
+endif()
+
+add_cunit_executable(cunit_security_core ${security_core_test_sources})
+add_coverage(cunit_security_core)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+  set_target_properties(cunit_security_core PROPERTIES LINK_FLAGS "/ignore:4099")
+endif()
+
+target_include_directories(
+  cunit_security_core PRIVATE
+        "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src/include/>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsc,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_core,INTERFACE_INCLUDE_DIRECTORIES>>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../core/ddsi/include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../core/ddsc/src>"
+ )
+if(ENABLE_SSL AND OPENSSL_FOUND)
+  target_include_directories(
+    cunit_security_core PRIVATE
+      "$<BUILD_INTERFACE:$<TARGET_PROPERTY:security_openssl,INTERFACE_INCLUDE_DIRECTORIES>>"
+  )
+endif()
+if(ENABLE_SHM)
+  target_include_directories(
+    cunit_security_core PRIVATE
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+endif()
+
+set(common_etc_dir "${CMAKE_CURRENT_SOURCE_DIR}/common/etc")
+set(plugin_wrapper_lib_dir "${CMAKE_CURRENT_BINARY_DIR}")
+configure_file("common/config_env.h.in" "common/config_env.h")
+
+target_link_libraries(cunit_security_core PRIVATE ddsc security_api SecurityCoreTests)
+if(ENABLE_SSL AND OPENSSL_FOUND)
+  target_link_libraries(cunit_security_core PRIVATE dds_security_auth dds_security_ac dds_security_crypto dds_security_access_control_wrapper dds_security_authentication_wrapper dds_security_cryptography_wrapper)
+  target_link_libraries(cunit_security_core PRIVATE OpenSSL::SSL)
+  target_link_libraries(cunit_security_core PRIVATE security_openssl)
+endif()
+target_include_directories(cunit_security_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+
+
+===== FILE: ./cyclonedds/src/security/openssl/CMakeLists.txt =====
+#
+# Copyright(c) 2020 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+add_library(security_openssl INTERFACE)
+
+target_sources(security_openssl INTERFACE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/openssl_support.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/dds/security/openssl_support.h")
+
+target_include_directories(
+  security_openssl INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+)
+
+
+===== FILE: ./cyclonedds/src/tools/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+set(CMAKE_INSTALL_TOOLSDIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/tools")
+
+add_subdirectory(_confgen)
+if(BUILD_IDLC)
+  add_subdirectory(idlpp)
+  add_subdirectory(idlc)
+endif()
+add_subdirectory(ddsperf)
+
+
+===== FILE: ./cyclonedds/src/tools/_confgen/CMakeLists.txt =====
+#
+# Copyright(c) 2020 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+include(HashUtilities)
+
+set(confgen_hash_files
+  ${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/include/dds/ddsi/ddsi_config.h
+  ${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/include/dds/ddsi/ddsi_cfgunits.h
+  ${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/include/dds/ddsi/ddsi_cfgelems.h
+  ${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/src/ddsi_config.c
+  _confgen.h _confgen.c generate_rnc.c generate_md.c generate_xsd.c generate_defconfig.c
+)
+
+check_hashes(
+  _confgen_hash_correct
+  HASH_FILES
+    ${confgen_hash_files}
+  APPEND_FILES
+    "${generated_defconfig_src}"
+)
+
+if (NOT ${_confgen_hash_correct})
+  if (CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR
+      "You are crosscompiling but files related to DDS config generation/parsing have been edited."
+      "Please rerun CMake in host mode to regenerate the files before attempting a crossbuild"
+    )
+  else()
+    message(STATUS "Building _confgen and regenerating defconfig.c, options.md, cyclonedds.rnc and cyclonedds.xsd.")
+  endif()
+
+  add_executable(_confgen-exe
+    _confgen.c generate_rnc.c generate_md.c generate_xsd.c generate_defconfig.c
+    ${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/src/ddsi_config.c
+  )
+
+  get_cmake_property(_variableNames VARIABLES)
+  foreach (_variableName ${_variableNames})
+    if(_variableName MATCHES "^ENABLE_([A-Za-z0-9_]+)$")
+      target_compile_definitions(_confgen-exe PUBLIC "DDS_HAS_${CMAKE_MATCH_1}=1")
+    endif()
+  endforeach()
+
+  target_link_libraries(_confgen-exe PRIVATE ddsrt-internal compat)
+  target_include_directories(_confgen-exe
+    PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/include"
+    "${CMAKE_CURRENT_LIST_DIR}/../../core/ddsi/include")
+
+  list(JOIN confgen_hash_files "\;" out_confgen_hash_files)
+
+  add_custom_target(
+    _confgen
+    COMMAND _confgen-exe -f defconfig -o "${generated_defconfig_src}"
+    COMMAND _confgen-exe -f rnc -o "${generated_cyclonedds_rnc}"
+    COMMAND _confgen-exe -f xsd -o "${generated_cyclonedds_xsd}"
+    COMMAND _confgen-exe -f md -o "${generated_options_md}"
+    # Append hashes to defconfig.c
+    COMMAND ${CMAKE_COMMAND}
+      "-DPREFIX=/*"
+      "-DPOSTFIX=*/"
+      -DHASH_FILES=${out_confgen_hash_files}
+      -DAPPEND_FILES=${generated_defconfig_src}
+      -P ${CMAKE_SOURCE_DIR}/cmake/AppendHashScript.cmake
+    # Append hashes to rnc
+    COMMAND ${CMAKE_COMMAND}
+      "-DPREFIX=#"
+      "-DPOSTFIX="
+      -DHASH_FILES=${out_confgen_hash_files}
+      -DAPPEND_FILES=${generated_cyclonedds_rnc}
+      -P ${CMAKE_SOURCE_DIR}/cmake/AppendHashScript.cmake
+    # Append hashes to xsd
+    COMMAND ${CMAKE_COMMAND}
+      "-DPREFIX=<!---"
+      "-DPOSTFIX=-->"
+      -DHASH_FILES=${out_confgen_hash_files}
+      -DAPPEND_FILES=${generated_cyclonedds_xsd}
+      -P ${CMAKE_SOURCE_DIR}/cmake/AppendHashScript.cmake
+    # Append hashes to md
+    COMMAND ${CMAKE_COMMAND}
+      "-DPREFIX=<!---"
+      "-DPOSTFIX=-->"
+      -DHASH_FILES=${out_confgen_hash_files}
+      -DAPPEND_FILES=${generated_options_md}
+      -P ${CMAKE_SOURCE_DIR}/cmake/AppendHashScript.cmake
+    DEPENDS _confgen
+    SOURCES ${confgen_hash_files}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    VERBATIM
+  )
+else()
+  add_custom_target(
+    _confgen
+  )
+endif()
+
+
+===== FILE: ./cyclonedds/src/tools/ddsperf/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+if (BUILD_DDSPERF)
+  include(Generate)
+
+  idlc_generate(TARGET ddsperf_types FILES ddsperf_types.idl WARNINGS no-implicit-extensibility)
+  add_executable(ddsperf
+    ddsperf.c
+    cputime.c cputime.h
+    netload.c netload.h
+    async_listener.c async_listener.h)
+  target_link_libraries(ddsperf ddsperf_types ddsc compat)
+
+  if(WIN32)
+    target_compile_definitions(ddsperf PRIVATE _CRT_SECURE_NO_WARNINGS)
+  endif()
+
+  install(
+    TARGETS ddsperf
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+  )
+  if (INSTALL_PDB)
+    install(FILES $<TARGET_PDB_FILE:ddsperf>
+      DESTINATION "${CMAKE_INSTALL_BINDIR}"
+      COMPONENT dev
+      OPTIONAL
+    )
+  endif()
+endif ()
+
+
+===== FILE: ./cyclonedds/src/tools/idlc/CMakeLists.txt =====
+#
+# Copyright(c) 2018 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+configure_file(src/config.h.in config.h)
+
+set(headers
+  src/descriptor.h
+  src/generator.h
+  src/options.h
+  src/plugin.h
+  include/idlc/generator.h
+  ${CMAKE_CURRENT_BINARY_DIR}/config.h)
+set(sources
+  src/idlc.c
+  src/plugin.c
+  src/options.c
+  src/generator.c
+  src/descriptor.c
+  src/types.c)
+
+if(ENABLE_TYPE_DISCOVERY)
+  list(APPEND headers src/descriptor_type_meta.h)
+  list(APPEND sources src/descriptor_type_meta.c)
+endif()
+
+add_executable(idlc ${sources} ${headers})
+
+if(MSVC)
+  # ignore warnings C6255 and 6263 about _alloca
+  target_compile_options(idlc PRIVATE /wd6255 /wd6263)
+endif()
+target_link_libraries(idlc PRIVATE compat idl idlpp ddsc ${CMAKE_DL_LIBS})
+target_include_directories(
+  idlc PRIVATE
+    include
+    ${CMAKE_CURRENT_BINARY_DIR}
+    $<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsc,INTERFACE_INCLUDE_DIRECTORIES>>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../core/ddsi/include>)
+
+add_executable(${PROJECT_NAME}::idlc ALIAS idlc)
+
+install(
+  DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/idlc"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+  COMPONENT dev
+  FILES_MATCHING PATTERN "*.h")
+
+install(
+  TARGETS idlc
+  EXPORT "${CMAKE_PROJECT_NAME}"
+  DESTINATION "${CMAKE_INSTALL_BINDIR}"
+  COMPONENT dev)
+
+if (INSTALL_PDB)
+  install(FILES $<TARGET_PDB_FILE:idlc>
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+    OPTIONAL
+  )
+endif()
+
+install(
+  FILES "${CycloneDDS_SOURCE_DIR}/cmake/Modules/Generate.cmake"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}/idlc"
+  COMPONENT dev)
+
+include("${CycloneDDS_SOURCE_DIR}/cmake/Modules/Generate.cmake")
+
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
+
+if(BUILD_IDLC_TESTING)
+  add_subdirectory(xtests)
+endif()
+
+
+===== FILE: ./cyclonedds/src/tools/idlc/tests/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+
+set(sources
+  ../src/plugin.c
+  ../src/generator.c
+  ../src/descriptor.c
+  ../src/types.c
+  test_common.c
+  descriptor.c)
+
+if(ENABLE_TYPE_DISCOVERY)
+  list(APPEND sources
+    ../src/descriptor_type_meta.c
+    type_meta.c)
+endif()
+
+add_cunit_executable(cunit_idlc ${sources})
+
+target_include_directories(
+  cunit_idlc PRIVATE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../src>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../core/ddsi/include>")
+
+if(MSVC)
+  # ignore warnings C6255 and 6263 about _alloca
+  target_compile_options(cunit_idlc PRIVATE /wd6255 /wd6263)
+endif()
+
+target_link_libraries(cunit_idlc PRIVATE idl ddsc ${CMAKE_DL_LIBS})
+
+
+===== FILE: ./cyclonedds/src/tools/idlc/xtests/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+set(_sources
+  test_alias.idl
+  test_basic.idl
+  test_union.idl
+  test_typedef_member.idl
+  test_struct_inherit.idl
+  test_struct_inherit_appendable.idl
+  test_struct_inherit_mutable.idl
+  test_struct_external.idl
+  test_union_external.idl
+  test_optional.idl
+  test_optional_mutable.idl
+  test_struct_alignment.idl
+  test_struct_r.idl
+  test_union_member_types_r.idl
+  test_union_r.idl
+  test_bounded_seq.idl
+  test_enum.idl
+  test_bool.idl
+  test_bitmask.idl
+  test_struct_keys.idl
+  test_struct_inherit_mutable_keys.idl
+)
+
+set(_includes "${_includes}\\;${CMAKE_SOURCE_DIR}/src/core/ddsc/include")
+set(_includes "${_includes}\\;${CMAKE_SOURCE_DIR}/src/core/ddsi/include")
+set(_includes "${_includes}\\;${CMAKE_SOURCE_DIR}/src/ddsrt/include")
+set(_includes "${_includes}\\;${CMAKE_BINARY_DIR}/src/ddsrt/include")
+set(_includes "${_includes}\\;${CMAKE_BINARY_DIR}/src/core/include")
+set(_includes "${_includes}\\;${CMAKE_CURRENT_SOURCE_DIR}")
+
+set(CMAKE_VERBOSE_MAKEFILE ON)
+
+if(MSVC)
+  if(CMAKE_CL_64)
+    if(MSVC_VERSION GREATER 1599)
+      # VS 10 and later:
+      set(CMAKE_MSVC_ARCH x64)
+    else()
+      # VS 9 and earlier:
+      set(CMAKE_MSVC_ARCH amd64)
+    endif()
+  else()
+    set(CMAKE_MSVC_ARCH x86)
+  endif()
+
+  # Add the include dir from the Windows Kits directory
+  # code from https://gitlab.kitware.com/cmake/cmake/-/blob/v3.17.3/Modules/InstallRequiredSystemLibraries.cmake
+  get_filename_component(windows_kits_dir
+    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows Kits\\Installed Roots;KitsRoot10]" ABSOLUTE)
+  set(programfilesx86 "ProgramFiles(x86)")
+  if(";${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION};$ENV{UCRTVersion};$ENV{WindowsSDKVersion};" MATCHES [=[;(10\.[0-9.]+)[;\]]=])
+    set(__ucrt_version "${CMAKE_MATCH_1}/")
+  else()
+    set(__ucrt_version "")
+  endif()
+  find_path(WINDOWS_KITS_DIR
+    NAMES
+      Redist/${__ucrt_version}ucrt/DLLs/${CMAKE_MSVC_ARCH}/ucrtbase.dll
+      Redist/ucrt/DLLs/${CMAKE_MSVC_ARCH}/ucrtbase.dll
+    PATHS
+      $ENV{CMAKE_WINDOWS_KITS_10_DIR}
+      "${windows_kits_dir}"
+      "$ENV{ProgramFiles}/Windows Kits/10"
+      "$ENV{${programfilesx86}}/Windows Kits/10"
+    )
+  set(_windows_kit_includes "${WINDOWS_KITS_DIR}/include/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}")
+  set(_windows_kit_libs "${WINDOWS_KITS_DIR}/lib/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}")
+
+  # get msvc root
+  get_filename_component(_msvc_dir ${CMAKE_C_COMPILER} DIRECTORY)
+  set(_msvc_dir "${_msvc_dir}/../../..")
+
+  # Add include directory VC/Tools/MSVC/[version]/include
+  set(_includes "${_includes}\\;${_msvc_dir}/include")
+  set(_includes "${_includes}\\;${_windows_kit_includes}/ucrt")
+  set(_includes "${_includes}\\;${_windows_kit_includes}/um")
+  set(_includes "${_includes}\\;${_windows_kit_includes}/shared")
+
+  # Add library paths
+  set(_libs "${_msvc_dir}/lib/${CMAKE_MSVC_ARCH}")
+  set(_libs "${_libs}\\;${_windows_kit_libs}/ucrt/${CMAKE_MSVC_ARCH}")
+  set(_libs "${_libs}\\;${_windows_kit_libs}/um/${CMAKE_MSVC_ARCH}")
+endif()
+
+if(ENABLE_TYPE_DISCOVERY)
+  set(_type_meta 1)
+endif()
+
+set(_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+foreach(_source ${_sources})
+  set(_source "${_dir}/${_source}")
+  get_filename_component(_base "${_source}" NAME_WE)
+  add_test(
+    NAME "idlc_${_base}"
+    COMMAND ${CMAKE_COMMAND} -P "${_dir}/Compile.cmake" ${_source})
+  set_property(
+      TEST "idlc_${_base}"
+      APPEND PROPERTY ENVIRONMENT
+        "CC=${CMAKE_C_COMPILER}"
+        "IDLC=$<TARGET_FILE:CycloneDDS::idlc>"
+        "MAINC=${CMAKE_CURRENT_SOURCE_DIR}/main.c"
+        "TEST_INCLUDE_PATHS=${_includes}"
+        "TEST_LIB_PATHS=${_libs}"
+        "CDDS_LIB_PATH=$<TARGET_LINKER_FILE_DIR:CycloneDDS::ddsc>"
+        "CDDS_BIN_PATH=$<TARGET_FILE_DIR:CycloneDDS::ddsc>"
+        "SANITIZER=${SANITIZER}"
+        "HAS_TYPE_META=${_type_meta}")
+  if(APPLE)
+    set_property(
+        TEST "idlc_${_base}"
+        APPEND PROPERTY ENVIRONMENT
+          "OSX_SYSROOT=${CMAKE_OSX_SYSROOT}")
+  endif()
+endforeach()
+
+
+===== FILE: ./cyclonedds/src/tools/idlpp/CMakeLists.txt =====
+#
+# Copyright(c) 2019 Jeroen Koekkoek <jeroen@koekkoek.nl>
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+if (NOT BUILD_IDLC)
+  return()
+endif()
+
+include(CheckIncludeFile)
+include(CheckSymbolExists)
+include(CheckTypeSize)
+include(GenerateExportHeader)
+
+function(idlpp_system_type _name _var)
+  string(TOLOWER ${_name} _name)
+  if("${_name}" MATCHES "^windows")
+    set(${_var} "SYS_WIN32" PARENT_SCOPE)
+  elseif("${_name}" MATCHES "^linux")
+    set(${_var} "SYS_LINUX" PARENT_SCOPE)
+  elseif("${_name}" MATCHES "^freebsd")
+    set(${_var} "SYS_FREEBSD" PARENT_SCOPE)
+  elseif("${_name}" MATCHES "^darwin")
+    set(${_var} "SYS_MAC" PARENT_SCOPE)
+  elseif("${_name}" MATCHES "^cygwin")
+    set(${_var} "SYS_CYGWIN" PARENT_SCOPE)
+  elseif("${_name}" MATCHES "^mingw")
+    set(${_var} "SYS_MINGW" PARENT_SCOPE)
+  else()
+    set(${_var} "SYS_UNIX" PARENT_SCOPE)
+  endif()
+endfunction()
+
+function(have_type _type _var)
+  check_type_size(${_type} _size ${ARGN})
+  if(_size)
+    set(${_var} 1 PARENT_SCOPE)
+  else()
+    set(${_var} 0 PARENT_SCOPE)
+  endif()
+endfunction()
+
+macro(have_symbol _symbol _header _var)
+  check_symbol_exists("${_symbol}" "${_header}" ${_var})
+  if(${${_var}})
+    set(${_var} 1)
+  else()
+    set(${_var} 0)
+  endif()
+endmacro()
+
+set(idlpp_gcc_major_version_define "#undef GCC_MAJOR_VERSION")
+set(idlpp_gcc_minor_version_define "#undef GCC_MINOR_VERSION")
+if(CMAKE_C_COMPILER_ID MATCHES "MSVC")
+  set(idlpp_host_compiler "MSC")
+  set(idlpp_host_cmp_name "Visual C++")
+elseif(CMAKE_C_COMPILER_ID MATCHES "GNU")
+  set(idlpp_host_compiler "GNUC")
+  set(idlpp_host_cmp_name "GCC")
+  if(CMAKE_C_COMPILER_VERSION MATCHES "([0-9]+)\.([0-9]+)")
+    set(idlpp_gcc_major_version_define "#define GCC_MAJOR_VERSION \"${CMAKE_MATCH_1}\"")
+    set(idlpp_gcc_minor_version_define "#define GCC_MINOR_VERSION \"${CMAKE_MATCH_2}\"")
+  else()
+    message(FATAL "Cannot parse GCC version number")
+  endif()
+elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  set(idlpp_host_compiler "GNUC")
+  set(idlpp_host_cmp_name "Clang")
+  if(CMAKE_C_COMPILER_VERSION MATCHES "([0-9]+)\.([0-9]+)")
+    set(idlpp_gcc_major_version_define "#define GCC_MAJOR_VERSION \"${CMAKE_MATCH_1}\"")
+    set(idlpp_gcc_minor_version_define "#define GCC_MINOR_VERSION \"${CMAKE_MATCH_2}\"")
+  else()
+    message(FATAL "Cannot parse Clang version number")
+  endif()
+endif()
+
+# Generate __CYCLONEDDS__ macro value XXYYZZ. Version number as an integer
+# constant so that it may be used in mathmatical equations.
+#  XX: Major version
+#  YY: Minor version
+#  ZZ: Patch version
+foreach(var MAJOR MINOR PATCH)
+  if("00${PROJECT_VERSION_${var}}" MATCHES "([0-9][0-9])$")
+    set(idlpp_version "${idlpp_version}${CMAKE_MATCH_1}")
+  endif()
+endforeach()
+
+set(idlpp_include_dir "/path/to/cyclonedds/idl/includes")
+
+idlpp_system_type("${CMAKE_HOST_SYSTEM_NAME}" idlpp_host_system)
+idlpp_system_type("${CMAKE_SYSTEM_NAME}" idlpp_system)
+set(idlpp_system_version "ignored")
+if(idlpp_system STREQUAL "SYS_FREEBSD")
+  if("${CMAKE_SYSTEM_VERSION}" MATCHES "^([0-9]+)")
+    set(idlpp_system_version "${CMAKE_MATCH_1}")
+  endif()
+endif()
+
+check_include_file(stdint.h idlpp_have_stdint_h)
+check_include_file(inttypes.h idlpp_have_inttypes_h)
+have_type("intmax_t" idlpp_have_intmax_t)
+have_type("long long" idlpp_have_long_long)
+have_symbol("stpcpy" "string.h" idlpp_have_stpcpy)
+have_symbol("strlcpy" "string.h" idlpp_have_strlcpy)
+have_symbol("strlcat" "string.h" idlpp_have_strlcat)
+
+if(idlpp_have_intmax_t)
+  set(idlpp_ll_form "j")
+elseif(idlpp_have_long_long)
+  set(idlpp_ll_form "ll")
+else()
+  set(idlpp_ll_form "l")
+endif()
+
+set(configed_H "${CMAKE_CURRENT_BINARY_DIR}/src/configed.H")
+configure_file("src/configed.H.in" "${configed_H}" @ONLY)
+
+set(headers
+    "src/internal.H"
+    "src/system.H"
+    "src/mcpp_lib.h"
+    "src/mcpp_out.h"
+    "${configed_H}")
+
+set(sources
+    "src/directive.c"
+    "src/eval.c"
+    "src/expand.c"
+    "src/main.c"
+    "src/mbchar.c"
+    "src/support.c"
+    "src/system.c")
+
+# idlpp (mcpp) must not be exported as a library by itself and is therefore
+# defined as a static library, to be used by idlc only.
+add_library(idlpp STATIC ${sources} ${headers})
+target_include_directories(
+  idlpp PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/src>
+               $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
+target_compile_definitions(
+  idlpp PRIVATE HAVE_CONFIG_H=1)
+if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+  target_compile_definitions(idlpp PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+set_target_properties(idlpp PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+set_target_properties(idlpp PROPERTIES OUTPUT_NAME idlpp)
+
+generate_export_header(
+  idlpp
+  BASE_NAME mcpp
+  EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/src/mcpp_export.h"
+)
+
+
+
+===== FILE: ./cyclonedds/src/ucunit/CMakeLists.txt =====
+#
+# Copyright(c) 2023 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include (GenerateExportHeader)
+
+if (BUILD_SHARED_LIBS OR NOT DEFINED BUILD_SHARED_LIBS)
+  add_library(ucunit SHARED "")
+else()
+  add_library(ucunit)
+endif()
+add_library(${PROJECT_NAME}::ucunit ALIAS ucunit)
+
+set(srcs_ucunit
+  "${CMAKE_CURRENT_LIST_DIR}/src/ucunit.c")
+set(hdrs_ucunit
+  "${CMAKE_CURRENT_LIST_DIR}/include/ucunit/ucunit.h")
+
+target_sources(ucunit PRIVATE ${srcs_ucunit} ${hdrs_ucunit})
+
+target_include_directories(ucunit
+  PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/include>"
+  PRIVATE
+    "${CMAKE_CURRENT_LIST_DIR}/src"
+  INTERFACE
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+
+generate_export_header(
+  ucunit BASE_NAME UCUNIT EXPORT_FILE_NAME include/ucunit/export.h)
+
+add_executable(test_ucunit)
+target_sources(test_ucunit PRIVATE tests/test_ucunit.c)
+target_link_libraries(test_ucunit CycloneDDS::ucunit)
+
+add_test(NAME ucunit COMMAND $<TARGET_FILE_DIR:test_ucunit>/test_ucunit)
+
+
+===== FILE: ./cyclonedds/.travis.yml =====
+language: c
+
+# Coverity Scan can be configured through Travis addons, but this allows for
+# more control over the build instructions and does not require the addition
+# of a coverity_scan branch in the repository. travisci_build_coverity_scan.sh
+# does more checks before it decides to download Coverity (around 500M), but
+# these instructions assume Coverity Scan is not installed if the directory
+# does not exist and expects the download to fail if the token is incorrect.
+# Coverity Scan quota are not checked as the Coverity enabled build must only
+# run from cron.
+install_coverity: &install_coverity
+  - if [ "${COVERITY_SCAN}" = "true" ]; then
+      COV_DIR="/tmp/coverity-scan-analysis";
+      COV_ARC="/tmp/cov-analysis-${COV_PLATFORM}.tgz";
+      test ! -d "${COV_DIR}" &&
+        mkdir -p "${COV_DIR}" &&
+        curl -s -S -F project="${TRAVIS_REPO_SLUG}"
+                   -F token="${COVERITY_SCAN_TOKEN}"
+                   -o "${COV_ARC}"
+                   "https://scan.coverity.com/download/cxx/${COV_PLATFORM}" &&
+        tar -xzf "${COV_ARC}" -C "${COV_DIR}";
+      COV_ANALYSIS=$(find "${COV_DIR}" -type d -name "cov-analysis*");
+      eval "export PATH=\"${PATH}:${COV_ANALYSIS}/bin\"";
+      eval "export SCAN_BUILD=\"cov-build --dir cov-int\"";
+      cov-configure --comptype ${COV_COMPTYPE} --compiler ${CC} --template;
+    fi
+
+submit_to_coverity_scan: &submit_to_coverity_scan
+  - if [ "${COVERITY_SCAN}" = "true" ]; then
+      tar -czf analysis-results.tgz cov-int &&
+      curl -s -S -F project="${TRAVIS_REPO_SLUG}"
+                 -F token="${COVERITY_SCAN_TOKEN}"
+                 -F file=@analysis-results.tgz
+                 -F version=$(git rev-parse --short HEAD)
+                 -F description="Travis CI build"
+                 -F email="${COVERITY_SCAN_EMAIL:=cyclonedds-inbox@eclipse.org}"
+                 "https://scan.coverity.com/builds";
+    fi
+
+submit_to_codecov: &submit_to_codecov
+  - |
+    if [ "${CODECOV}" = "true" ]; then
+      query=$(curl -Gso /dev/null -w "%{url_effective}" "" \
+        --data-urlencode "package=cmake-codecov.io" \
+        --data-urlencode "token=${CODECOV_TOKEN}" \
+        --data-urlencode "branch=${TRAVIS_BRANCH}" \
+        --data-urlencode "commit=${TRAVIS_PULL_REQUEST_SHA:-$TRAVIS_COMMIT}" \
+        --data-urlencode "build=${TRAVIS_JOB_NUMBER}" \
+        --data-urlencode "tag=${TRAVIS_TAG}" \
+        --data-urlencode "slug=${TRAVIS_REPO_SLUG}" \
+        --data-urlencode "service=travis" \
+        --data-urlencode "flags=" \
+        --data-urlencode "pr=${TRAVIS_PULL_REQUEST}" \
+        --data-urlencode "job=${TRAVIS_JOB_ID}" 2>/dev/null | cut -c 3- | sed -e 's/%0A//');
+      cmake --build . --target codecov &&
+      curl -X POST \
+        --data-binary @"codecov.tar.gz" \
+        --retry 5 --retry-delay 2 --connect-timeout 2 \
+        -H 'Content-Type: text/plain' \
+        -H 'Content-Encoding: gzip' \
+        -H 'X-Content-Encoding: gzip' \
+        -H 'Accept: text/plain' \
+        "https://codecov.io/upload/v2?$query";
+    fi
+
+# Coverity doesn't support gcc 10 yet
+ubuntu1804_gcc7: &ubuntu1804_gcc7
+  os: linux
+  dist: bionic
+  compiler: gcc
+  before_install:
+    - eval "export CC=gcc CXX=g++"
+    - eval "export COV_COMPTYPE=gcc COV_PLATFORM=linux64"
+    - eval "export BUILD_TOOL_OPTIONS='-j 4'"
+    - eval "export GENERATOR='Unix Makefiles'"
+  install:
+    - *install_coverity
+    - pip install conan --upgrade --user
+
+ubuntu1804_gcc10: &ubuntu1804_gcc10
+  os: linux
+  dist: bionic
+  compiler: gcc
+  addons:
+    apt:
+      update: true
+      sources:
+        - sourceline: 'ppa:ubuntu-toolchain-r/test'
+      packages: [ gcc-10 g++-10 ]
+  before_install:
+    - eval "export CC=gcc-10 CXX=g++-10"
+    - eval "export COV_COMPTYPE=gcc COV_PLATFORM=linux64"
+    - eval "export BUILD_TOOL_OPTIONS='-j 4'"
+    - eval "export GENERATOR='Unix Makefiles'"
+  install:
+    - pip install conan --upgrade --user
+
+ubuntu1804_clang10: &ubuntu1804_clang10
+  os: linux
+  dist: bionic
+  compiler: clang
+  addons:
+    apt:
+      update: true
+      sources:
+        - sourceline: 'deb https://apt.llvm.org/bionic llvm-toolchain-bionic-10 main'
+          key_url: 'https://apt.llvm.org/llvm-snapshot.gpg.key'
+      packages: [ clang-10 clang++-10 ]
+  before_install:
+    - eval "export CC=clang-10 CXX=clang++-10"
+    - eval "export COV_COMPTYPE=clang COV_PLATFORM=linux64"
+    - eval "export BUILD_TOOL_OPTIONS='-j 4'"
+    - eval "export GENERATOR='Unix Makefiles'"
+  install:
+    - pip install conan --upgrade --user
+
+macos1015_xcode11_5: &macos1015_xcode11_5
+  os: osx
+  osx_image: xcode11.5
+  compiler: clang
+  addons:
+    homebrew:
+      packages: [ python3, bison, flex ]
+  before_install:
+    - eval "export CC=clang CXX=clang++"
+    - eval "export COV_COMPTYPE=clang COV_PLATFORM=macOSX"
+    - eval "export BUILD_TOOL_OPTIONS='-j 4'"
+    - eval "export GENERATOR='Unix Makefiles'"
+    - eval "export PATH=\"${PATH}:$(python3 -m site --user-base)/bin\""
+    - eval "export PATH=\"/usr/local/opt/flex/bin:/usr/local/opt/bison/bin:${PATH}\""
+  install:
+    - python3 -m pip install conan --upgrade --user
+
+freebsd12_clang8: &freebsd12_clang8
+  os: freebsd
+  compiler: clang
+  addons:
+    pkg:
+      packages: [ py37-pip ]
+  before_install:
+    - eval "export BUILD_TOOL_OPTIONS='-j 4'"
+    - eval "export GENERATOR='Unix Makefiles'"
+  install:
+    - pip install conan --upgrade --user
+
+windows1809_vs2017: &windows1809_vs2017
+  os: windows
+  # Conan will automatically determine the best compiler for a given platform
+  # based on educated guesses. The first check is based on the CC and CXX
+  # environment variables, the second (on Windows) is to check if Microsoft
+  # Visual Studio is installed. On Travis CC and CXX are set to gcc on
+  # Microsoft Windows targets as well, this has the undesired effect that MSVC
+  # is not detected, unsetting CC and CXX solves that problem.
+  #
+  #
+  # !!! IMPORTANT !!!
+  #
+  # Microsoft Windows instances freeze at "install:" if secure environment
+  # variables are used. There is no option to export secrets only for
+  # specified platforms. The "filter_secrets: false" option is used to disable
+  # the filter for Microsoft Windows instances. This is not an issue if the
+  # secret is removed from the environment at the earliest opportunity, before
+  # risk of exposure, as secrets are always removed from the environment for
+  # pull requests and are still filtered when exported to the environment. The
+  # secret of course will not be available for Microsoft Windows builds, but
+  # for Coverity Scan, that is fine.
+  filter_secrets: false
+  before_install:
+    - eval "unset COVERITY_SCAN_TOKEN"
+    - eval "unset COVERITY_SCAN_EMAIL"
+    - eval "unset CC CXX"
+    - eval "export COV_COMPTYPE=msvc COV_PLATFORM=win64"
+    - eval "export BUILD_TOOL_OPTIONS='-nologo -verbosity:minimal -maxcpucount -p:CL_MPCount=2'"
+    - |
+      if [ "${ARCH}" = "x86_64" ]; then
+        eval "export GENERATOR='Visual Studio 15 2017 Win64'"
+      else
+        eval "export GENERATOR='Visual Studio 15 2017'"
+      fi
+  # Windows targets in Travis are still very much in beta and Python is not yet
+  # available and installation of Python through Chocolaty does not work well.
+  # The real fix is to wait until Python and pip are both available on the
+  # target. Until then download Conan from the official website and simply add
+  # the extracted folder to the path.
+  install:
+    - choco install innoextract
+    - choco install winflexbison3
+    - wget -q https://dl.bintray.com/conan/installers/conan-win-64_1_34_0.exe
+    - innoextract conan-win-64_1_34_0.exe
+    - eval "export PATH=\"$(pwd)/app/conan:${PATH}\""
+
+jobs:
+  include:
+    - <<: *ubuntu1804_gcc7
+      env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES, COVERITY_SCAN=true ]
+      if: type = cron
+    - <<: *ubuntu1804_gcc7
+      env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES, CODECOV=true ]
+      if: type = cron
+    - <<: *ubuntu1804_gcc10
+      env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *ubuntu1804_gcc7
+      env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=NO, CONANFILE=conanfile102.txt ]
+    - <<: *ubuntu1804_gcc10
+      env: [ ARCH=x86_64, BUILD_TYPE=Release, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *ubuntu1804_gcc10
+      env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=NO, SECURITY=YES, LIFESPAN=NO, DEADLINE=NO, TYPE_DISCOVERY=NO, TOPIC_DISCOVERY=NO ]
+    - <<: *ubuntu1804_clang10
+      env: [ ARCH=x86_64, SANITIZER=address, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *ubuntu1804_clang10
+      env: [ ARCH=x86_64, SANITIZER=address, BUILD_TYPE=Debug, SSL=YES, SECURITY=NO, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *ubuntu1804_clang10
+      env: [ ARCH=x86_64, BUILD_TYPE=Release, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *macos1015_xcode11_5
+      env: [ ARCH=x86_64, BUILD_TYPE=Release, SSL=NO, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES, MACOSX_DEPLOYMENT_TARGET=10.12 ]
+    - <<: *macos1015_xcode11_5
+      env: [ ARCH=x86_64, SANITIZER=address, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *macos1015_xcode11_5
+      env: [ ARCH=x86_64, BUILD_TYPE=Release, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    # CUnit package in ConanCenter does not build on 32-bit Windows
+    #- <<: *windows1809_vs2017
+    #  env: [ ARCH=x86, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES, CONANFILE=conanfile102.txt ]
+    - <<: *windows1809_vs2017
+      env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    - <<: *windows1809_vs2017
+      env: [ ARCH=x86_64, BUILD_TYPE=Release, SSL=YES, SECURITY=YES, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+    # CUnit package in ConanCenter does not build on FreeBSD
+    #- <<: *freebsd12_clang8
+    #  env: [ ARCH=x86_64, BUILD_TYPE=Debug, SSL=NO, SECURITY=NO, LIFESPAN=YES, DEADLINE=YES, TYPE_DISCOVERY=YES, TOPIC_DISCOVERY=YES ]
+
+before_script:
+  - conan profile new default --detect
+  - conan remote add bincrafters https://api.bintray.com/conan/bincrafters/public-conan
+
+# Notes on test settings:
+# - CYCLONEDDS_URI:
+#   - EnableExpensiveChecks: for the few horrendously expensive (but pretty thorough)
+#     integrity checks, in particular on the WHC and the RHC, but there may be more
+#   - config to stderr: gives the configuration used when running the test in conjunction
+#     with "--output-on-failure" (sadly that still doesn't output the failed
+#     assertions ...)
+# - -j 4: run 4 tests in parallel, this saves quite a bit of time because the VMs are
+#   all dual-core
+# - --output-on-failed: print whatever output the test generated when it failed, which
+#   can obviously be quite helpful for debugging
+# - -E ...: regex of tests to exclude:
+#     CUnit_ddsrt_random_default_random: performs a Chi-square test on the output of
+#     the random generator, but this does produce the odd failure (it should!).  The
+#     code has been vetted, the test has been run a great many times (with the odd
+#     failure), and so we now simply skip the test to avoid the spurious failures.
+script:
+  - INSTALLPREFIX="$(pwd)/install"
+  - mkdir build
+  - cd build
+  - conan install -b missing -s arch=${ARCH} -s build_type=${BUILD_TYPE} ../${CONANFILE:-conanfile.txt}
+  - cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
+          -DCMAKE_INSTALL_PREFIX=${INSTALLPREFIX}
+          -DSANITIZER=${SANITIZER}
+          -DENABLE_SSL=${SSL}
+          -DENABLE_SECURITY=${SECURITY}
+          -DENABLE_LIFESPAN=${LIFESPAN}
+          -DENABLE_DEADLINE_MISSED=${DEADLINE}
+          -DENABLE_TYPE_DISCOVERY=${TYPE_DISCOVERY}
+          -DENABLE_TOPIC_DISCOVERY=${TOPIC_DISCOVERY}
+          -DENABLE_COVERAGE=${CODECOV}
+          -DBUILD_TESTING=on
+          -DBUILD_IDLC_TESTING=on
+          -DBUILD_EXAMPLES=on
+          -DWERROR=on
+          -G "${GENERATOR}" ..
+  - ${SCAN_BUILD} cmake --build . --config ${BUILD_TYPE} --target install -- ${BUILD_TOOL_OPTIONS}
+  - CYCLONEDDS_URI='<CycloneDDS><Domain><Internal><EnableExpensiveChecks>rhc,whc</EnableExpensiveChecks><LivelinessMonitoring>true</LivelinessMonitoring></Internal><Tracing><Verbosity>config</Verbosity><OutputFile>stderr</OutputFile></Tracing></Domain></CycloneDDS>' ctest -j 4 --output-on-failure -T test -E '^CUnit_ddsrt_random_default_random$' -C ${BUILD_TYPE}
+  - |
+    if [ -z "${SANITIZER}" ]; then
+      ${SHELL} ../src/tools/ddsperf/sanity.bash;
+    fi
+  - |
+    if [ -n "${SANITIZER}" ]; then
+      CMAKE_LINKER_FLAGS="-DCMAKE_LINKER_FLAGS=-fsanitize=${SANITIZER}";
+      CMAKE_C_FLAGS="-DCMAKE_C_FLAGS=-fsanitize=${SANITIZER}";
+    fi
+  - |
+    if [ "${SSL}" = "YES" ] && [ "${SECURITY}" = "YES" ]; then
+      diff --strip-trailing-cr ../etc/cyclonedds.rnc docs/cyclonedds.rnc && \
+      diff --strip-trailing-cr ../etc/cyclonedds.xsd docs/cyclonedds.xsd && \
+      diff --strip-trailing-cr ../docs/manual/options.md docs/manual/options.md
+    fi
+  - cd ..
+  - mkdir helloworld_build
+  - cd helloworld_build
+  - cmake -DCMAKE_PREFIX_PATH=${INSTALLPREFIX}
+          -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
+          ${CMAKE_C_FLAGS}
+          ${CMAKE_LINKER_FLAGS}
+          -G "${GENERATOR}"
+          ${INSTALLPREFIX}/share/CycloneDDS/examples/helloworld
+  - cmake --build . --config ${BUILD_TYPE}
+  - cd "${TRAVIS_BUILD_DIR}/build"
+
+after_success:
+  - *submit_to_coverity_scan
+  - *submit_to_codecov
+
+
+===== FILE: ./deploy_scripts/deploy_g1.py =====
+#!/usr/bin/env python3
+"""
+G1 Robot ONNX Policy Deployment Controller
+==========================================
+
+This script deploys trained RL policies from Isaac Lab to the Unitree G1 robot
+using the unitree_sdk2_python library.
+
+Usage:
+    # On Jetson Orin (PC2) connected to robot
+    python deploy_g1.py --model policy.onnx --interface eth0
+
+    # In simulation (MuJoCo)
+    python deploy_g1.py --model policy.onnx --interface lo --domain_id 1
+
+Controls:
+    - L2 (hold): Dead Man's Switch - enables motor control
+    - L1 + B: Activate AI policy
+    - L1 + A: Return to damping mode
+    - Left Stick: Linear velocity (X/Y)
+    - Right Stick X: Angular velocity (yaw)
+
+Safety Features:
+    - Dead Man's Switch: Robot enters damping mode when L2 released
+    - Joint limits clipping: Prevents exceeding physical limits
+    - NaN detection: Emergency stop on invalid model output
+    - Graceful shutdown on Ctrl+C
+
+Author: Generated by Claude Code
+Date: 2025
+"""
+
+import argparse
+import collections
+import signal
+import struct
+import sys
+import time
+from typing import Optional
+
+import numpy as np
+
+# ONNX Runtime for policy inference
+try:
+    import onnxruntime as ort
+except ImportError:
+    print("ERROR: onnxruntime not found. Install with: pip install onnxruntime-gpu")
+    sys.exit(1)
+
+# Unitree SDK2 Python
+try:
+    from unitree_sdk2py.core.channel import (
+        ChannelPublisher,
+        ChannelSubscriber,
+        ChannelFactoryInitialize,
+    )
+    from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_, LowState_
+    from unitree_sdk2py.utils.crc import CRC
+except ImportError:
+    print("ERROR: unitree_sdk2py not found. Install from unitree_sdk2_python/")
+    sys.exit(1)
+
+# Local config
+from g1_config import G1Config29DOF, G1Config23DOF, RemoteButtonBits
+
+
+# ============================================================================
+# REMOTE CONTROLLER PARSER
+# ============================================================================
+class RemoteController:
+    """Parses wireless controller data from LowState message."""
+
+    def __init__(self):
+        # Analog sticks (normalized -1.0 to 1.0)
+        self.lx = 0.0  # Left stick X
+        self.ly = 0.0  # Left stick Y (forward/back)
+        self.rx = 0.0  # Right stick X (yaw)
+        self.ry = 0.0  # Right stick Y
+
+        # Buttons (0 or 1)
+        self.l1 = 0
+        self.l2 = 0
+        self.r1 = 0
+        self.r2 = 0
+        self.a = 0
+        self.b = 0
+        self.x = 0
+        self.y = 0
+        self.up = 0
+        self.down = 0
+        self.left = 0
+        self.right = 0
+        self.start = 0
+        self.select = 0
+
+    def parse(self, wireless_remote: bytes) -> None:
+        """Parse raw wireless_remote bytes from LowState."""
+        if len(wireless_remote) < 24:
+            return
+
+        # Parse buttons from bytes 2 and 3
+        data1 = wireless_remote[2]
+        data2 = wireless_remote[3]
+
+        self.r1 = (data1 >> RemoteButtonBits.R1) & 1
+        self.l1 = (data1 >> RemoteButtonBits.L1) & 1
+        self.start = (data1 >> RemoteButtonBits.START) & 1
+        self.select = (data1 >> RemoteButtonBits.SELECT) & 1
+        self.r2 = (data1 >> RemoteButtonBits.R2) & 1
+        self.l2 = (data1 >> RemoteButtonBits.L2) & 1
+
+        self.a = (data2 >> RemoteButtonBits.A) & 1
+        self.b = (data2 >> RemoteButtonBits.B) & 1
+        self.x = (data2 >> RemoteButtonBits.X) & 1
+        self.y = (data2 >> RemoteButtonBits.Y) & 1
+        self.up = (data2 >> RemoteButtonBits.UP) & 1
+        self.right = (data2 >> RemoteButtonBits.RIGHT) & 1
+        self.down = (data2 >> RemoteButtonBits.DOWN) & 1
+        self.left = (data2 >> RemoteButtonBits.LEFT) & 1
+
+        # Parse analog sticks (floats at specific offsets)
+        self.lx = struct.unpack('<f', wireless_remote[4:8])[0]
+        self.rx = struct.unpack('<f', wireless_remote[8:12])[0]
+        self.ry = struct.unpack('<f', wireless_remote[12:16])[0]
+        self.ly = struct.unpack('<f', wireless_remote[20:24])[0]
+
+
+# ============================================================================
+# POLICY RUNNER (ONNX)
+# ============================================================================
+class PolicyRunner:
+    """Runs ONNX policy model for inference."""
+
+    def __init__(self, model_path: str, use_gpu: bool = True):
+        """
+        Load ONNX model.
+
+        Args:
+            model_path: Path to .onnx file
+            use_gpu: Try GPU first, fallback to CPU
+        """
+        self.model_path = model_path
+
+        # Select execution provider
+        if use_gpu:
+            providers = ['CUDAExecutionProvider', 'CPUExecutionProvider']
+        else:
+            providers = ['CPUExecutionProvider']
+
+        try:
+            self.session = ort.InferenceSession(model_path, providers=providers)
+            active_provider = self.session.get_providers()[0]
+            print(f"[PolicyRunner] Loaded model: {model_path}")
+            print(f"[PolicyRunner] Using provider: {active_provider}")
+        except Exception as e:
+            print(f"[PolicyRunner] ERROR loading model: {e}")
+            raise
+
+        # Get input/output info
+        self.input_name = self.session.get_inputs()[0].name
+        self.input_shape = self.session.get_inputs()[0].shape
+        self.output_name = self.session.get_outputs()[0].name
+        self.output_shape = self.session.get_outputs()[0].shape
+
+        print(f"[PolicyRunner] Input: {self.input_name} {self.input_shape}")
+        print(f"[PolicyRunner] Output: {self.output_name} {self.output_shape}")
+
+    def infer(self, observation: np.ndarray) -> np.ndarray:
+        """
+        Run inference on observation vector.
+
+        Args:
+            observation: Flattened observation array, shape (1, N)
+
+        Returns:
+            Action array, shape (num_joints,)
+        """
+        if observation.ndim == 1:
+            observation = observation.reshape(1, -1)
+
+        observation = observation.astype(np.float32)
+
+        outputs = self.session.run(
+            [self.output_name],
+            {self.input_name: observation}
+        )
+
+        return outputs[0][0]  # Return flattened action
+
+
+# ============================================================================
+# OBSERVATION BUILDER
+# ============================================================================
+class ObservationBuilder:
+    """Builds observation vectors for the policy from robot state."""
+
+    def __init__(self, config):
+        """
+        Initialize observation builder.
+
+        Args:
+            config: G1Config29DOF or G1Config23DOF
+        """
+        self.config = config
+        self.num_joints = config.NUM_JOINTS
+        self.history_length = config.HISTORY_LENGTH
+
+        # History buffer for temporal stacking
+        # Each observation frame contains:
+        # - base_ang_vel (3)
+        # - projected_gravity (3)
+        # - velocity_commands (3)
+        # - joint_pos_rel (num_joints)
+        # - joint_vel_rel (num_joints)
+        # - last_action (num_joints)
+        self.obs_dim_per_frame = 3 + 3 + 3 + self.num_joints * 3
+        self.total_obs_dim = self.obs_dim_per_frame * self.history_length
+
+        # Initialize history with zeros
+        self.history = collections.deque(maxlen=self.history_length)
+        for _ in range(self.history_length):
+            self.history.append(np.zeros(self.obs_dim_per_frame, dtype=np.float32))
+
+        # Last action for feedback
+        self.last_action = np.zeros(self.num_joints, dtype=np.float32)
+
+    def quaternion_to_gravity(self, quat: tuple) -> np.ndarray:
+        """
+        Convert quaternion to projected gravity vector.
+
+        Args:
+            quat: (w, x, y, z) quaternion from IMU
+
+        Returns:
+            Gravity vector in body frame (3,)
+        """
+        w, x, y, z = quat
+
+        # Gravity in world frame is [0, 0, -1]
+        # Rotate to body frame using quaternion
+        gx = 2 * (x * z - w * y)
+        gy = 2 * (y * z + w * x)
+        gz = 1 - 2 * (x * x + y * y)
+
+        return np.array([gx, gy, -gz], dtype=np.float32)
+
+    def build(
+        self,
+        low_state: LowState_,
+        velocity_commands: np.ndarray
+    ) -> np.ndarray:
+        """
+        Build observation vector from robot state.
+
+        Args:
+            low_state: LowState message from DDS
+            velocity_commands: [vx, vy, wz] velocity commands from remote
+
+        Returns:
+            Full observation vector (total_obs_dim,)
+        """
+        scales = self.config.OBS_SCALES
+
+        # 1. Base angular velocity (from gyroscope)
+        gyro = low_state.imu_state.gyroscope
+        base_ang_vel = np.array([gyro[0], gyro[1], gyro[2]], dtype=np.float32)
+        base_ang_vel *= scales['base_ang_vel']
+
+        # 2. Projected gravity (from quaternion)

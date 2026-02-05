@@ -1,0 +1,3000 @@
+===== FILE: ./autonomous_deploy/deploy_g1_multi.py =====
+#!/usr/bin/env python3
+"""
+MULTI-POLICY КОНТРОЛЛЕР G1 EDU 23DOF
+=====================================
+Поддержка нескольких ONNX-политик с переключением по кнопкам.
+Конфигурация через policies.yaml - просто добавляй новые модели!
+
+Использование:
+    python deploy_g1_multi.py                    # Реальный робот
+    python deploy_g1_multi.py --sim              # MuJoCo симуляция
+    python deploy_g1_multi.py --config my.yaml   # Свой конфиг
+
+Автор: Claude + Akylbek
+"""
+
+import sys
+import time
+import argparse
+import signal
+import numpy as np
+from collections import deque
+from pathlib import Path
+from typing import Optional, Dict, Any
+import yaml
+
+# ========== IMPORTS ==========
+try:
+    import onnxruntime as ort
+except ImportError:
+    print("\033[91mERROR: onnxruntime не установлен!")
+    print("  pip install onnxruntime-gpu\033[0m")
+    sys.exit(1)
+
+try:
+    from unitree_sdk2py.core.channel import (
+        ChannelSubscriber, ChannelPublisher, ChannelFactoryInitialize
+    )
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_, LowCmd_
+    from unitree_sdk2py.idl.unitree_go.msg.dds_ import WirelessController_
+except ImportError:
+    print("\033[91mERROR: unitree_sdk2py не установлен!\033[0m")
+    sys.exit(1)
+
+
+# ========== КОНФИГУРАЦИЯ G1-23DOF ==========
+
+class G1Config:
+    """Все параметры для G1 EDU 23DOF"""
+
+    JOINT_IDS_MAP = [0, 6, 12, 1, 7, 15, 22, 2, 8, 16, 23, 3, 9, 17, 24, 4, 10, 18, 25, 5, 11, 19, 26]
+    ACTIVE_SDK_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26]
+    INACTIVE_SDK_INDICES = [13, 14, 20, 21]
+
+    NUM_JOINTS_POLICY = 23
+    NUM_JOINTS_SDK = 27
+    CONTROL_DT = 0.02
+
+    DEFAULT_JOINT_POS_ISAACLAB = np.array([
+        -0.1, -0.1, 0.0, 0.0, 0.0, 0.3, 0.3, 0.0, 0.0, 0.25, -0.25, 0.3, 0.3,
+        0.0, 0.0, -0.2, -0.2, 0.97, 0.97, 0.0, 0.0, 0.15, -0.15
+    ], dtype=np.float32)
+
+    ACTION_SCALE = np.array([0.25] * 23, dtype=np.float32)
+
+    KP_SDK = np.array([
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,
+        200.0, 0.0, 0.0,
+        40.0, 40.0, 40.0, 40.0, 40.0, 0.0, 0.0,
+        40.0, 40.0, 40.0, 40.0, 40.0,
+    ], dtype=np.float32)
+
+    KD_SDK = np.array([
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,
+        5.0, 0.0, 0.0,
+        1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0,
+        1.0, 1.0, 1.0, 1.0, 1.0,
+    ], dtype=np.float32)
+
+    KD_DAMP = np.array([
+        3.0, 3.0, 3.0, 3.0, 3.0, 3.0,
+        3.0, 3.0, 3.0, 3.0, 3.0, 3.0,
+        3.0, 0.0, 0.0,
+        3.0, 3.0, 3.0, 3.0, 3.0, 0.0, 0.0,
+        3.0, 3.0, 3.0, 3.0, 3.0,
+    ], dtype=np.float32)
+
+    FIXSTAND_POSE_SDK = np.array([
+        -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+        -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+        0.0, 0.0, 0.0,
+        0.0, 0.25, 0.0, 0.97, 0.0, 0.0, 0.0,
+        0.0, -0.25, 0.0, 0.97, 0.0,
+    ], dtype=np.float32)
+
+    OBS_SCALES = {
+        'base_ang_vel': np.array([0.2, 0.2, 0.2], dtype=np.float32),
+        'projected_gravity': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'velocity_commands': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'joint_pos_rel': np.ones(23, dtype=np.float32),
+        'joint_vel_rel': np.full(23, 0.05, dtype=np.float32),
+        'last_action': np.ones(23, dtype=np.float32),
+    }
+
+    HISTORY_LENGTH = 5
+    MAX_ROLL = 0.5
+    MAX_PITCH = 0.5
+
+
+# ========== OBSERVATION BUFFER ==========
+
+class ObservationBuffer:
+    def __init__(self, history_length: int = 5):
+        self.history_length = history_length
+        self.obs_size_per_frame = 78
+        self.total_obs_size = self.obs_size_per_frame * history_length
+        self.history = deque(maxlen=history_length)
+        self.last_action = np.zeros(23, dtype=np.float32)
+        self.velocity_commands = np.zeros(3, dtype=np.float32)
+        self.reset()
+
+    def reset(self):
+        self.history.clear()
+        for _ in range(self.history_length):
+            self.history.append(np.zeros(self.obs_size_per_frame, dtype=np.float32))
+        self.last_action = np.zeros(23, dtype=np.float32)
+
+    def update(self, low_state: LowState_, config: G1Config) -> np.ndarray:
+        gyro = np.array(low_state.imu_state.gyroscope, dtype=np.float32)
+        base_ang_vel = gyro * config.OBS_SCALES['base_ang_vel']
+
+        rpy = np.array(low_state.imu_state.rpy, dtype=np.float32)
+        roll, pitch = rpy[0], rpy[1]
+        proj_grav = np.array([
+            -np.sin(pitch),
+            np.sin(roll) * np.cos(pitch),
+            np.cos(roll) * np.cos(pitch)
+        ], dtype=np.float32)
+
+        vel_cmd = self.velocity_commands * config.OBS_SCALES['velocity_commands']
+
+        joint_pos_sdk = np.array([low_state.motor_state[i].q for i in range(27)], dtype=np.float32)
+        joint_pos_isaaclab = np.zeros(23, dtype=np.float32)
+        for isaac_idx, sdk_idx in enumerate(config.JOINT_IDS_MAP):
+            joint_pos_isaaclab[isaac_idx] = joint_pos_sdk[sdk_idx]
+        joint_pos_rel = joint_pos_isaaclab - config.DEFAULT_JOINT_POS_ISAACLAB
+
+        joint_vel_sdk = np.array([low_state.motor_state[i].dq for i in range(27)], dtype=np.float32)
+        joint_vel_isaaclab = np.zeros(23, dtype=np.float32)
+        for isaac_idx, sdk_idx in enumerate(config.JOINT_IDS_MAP):
+            joint_vel_isaaclab[isaac_idx] = joint_vel_sdk[sdk_idx]
+        joint_vel_rel = joint_vel_isaaclab * config.OBS_SCALES['joint_vel_rel']
+
+        frame = np.concatenate([
+            base_ang_vel, proj_grav, vel_cmd,
+            joint_pos_rel, joint_vel_rel, self.last_action
+        ])
+        self.history.append(frame)
+        return np.concatenate(list(self.history)).reshape(1, -1).astype(np.float32)
+
+    def set_velocity_command(self, vx: float, vy: float, vyaw: float):
+        self.velocity_commands = np.array([vx, vy, vyaw], dtype=np.float32)
+
+    def set_last_action(self, action: np.ndarray):
+        self.last_action = action.copy()
+
+
+# ========== POLICY MANAGER ==========
+
+class PolicyManager:
+    """Управление несколькими ONNX политиками"""
+
+    def __init__(self, config_path: str, policy_base: str):
+        self.policies: Dict[str, Dict[str, Any]] = {}
+        self.sessions: Dict[str, ort.InferenceSession] = {}
+        self.button_map: Dict[str, str] = {}  # button_combo -> policy_name
+        self.current_policy: Optional[str] = None
+        self.policy_base = Path(policy_base)
+
+        self._load_config(config_path)
+
+    def _load_config(self, config_path: str):
+        """Загрузить конфигурацию из YAML"""
+        with open(config_path, 'r') as f:
+            config = yaml.safe_load(f)
+
+        # Загрузить пути
+        paths = config.get('paths', {})
+        if 'policy_base' in paths:
+            self.policy_base = Path(paths['policy_base'])
+
+        # Загрузить политики
+        policies = config.get('policies', {})
+        for name, pol_config in policies.items():
+            button = pol_config.get('button', '')
+            policy_path = pol_config.get('policy', '')
+            pol_type = pol_config.get('type', 'velocity')
+            desc = pol_config.get('description', '')
+
+            # Найти файл политики
+            full_path = self._find_policy(policy_path)
+            if full_path:
+                self.policies[name] = {
+                    'path': full_path,
+                    'type': pol_type,
+                    'description': desc,
+                    'button': button
+                }
+                self.button_map[button] = name
+                print(f"  [{button:10}] → {name}: {desc}")
+            else:
+                print(f"  \033[93m[SKIP] {name}: файл не найден ({policy_path})\033[0m")
+
+    def _find_policy(self, policy_path: str) -> Optional[str]:
+        """Найти файл политики"""
+        # Прямой путь
+        if Path(policy_path).exists():
+            return str(Path(policy_path).resolve())
+
+        # Относительно policy_base
+        full = self.policy_base / policy_path
+        if full.exists():
+            return str(full)
+
+        # Попробовать dev путь
+        dev_base = Path("/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/config/policy")
+        full = dev_base / policy_path
+        if full.exists():
+            return str(full)
+
+        return None
+
+    def load_policy(self, name: str) -> bool:
+        """Загрузить политику в память"""
+        if name not in self.policies:
+            return False
+
+        if name in self.sessions:
+            return True  # Уже загружена
+
+        path = self.policies[name]['path']
+        print(f"[POLICY] Загрузка: {name} ({path})")
+
+        providers = ['CUDAExecutionProvider', 'CPUExecutionProvider']
+        self.sessions[name] = ort.InferenceSession(path, providers=providers)
+        return True
+
+    def run(self, name: str, obs: np.ndarray) -> np.ndarray:
+        """Запустить инференс"""
+        if name not in self.sessions:
+            if not self.load_policy(name):
+                return np.zeros(23, dtype=np.float32)
+
+        session = self.sessions[name]
+        input_name = session.get_inputs()[0].name
+        output_name = session.get_outputs()[0].name
+        actions = session.run([output_name], {input_name: obs})[0]
+        return actions.flatten()[:23]
+
+    def get_policy_for_button(self, button_combo: str) -> Optional[str]:
+        """Получить имя политики для комбинации кнопок"""
+        return self.button_map.get(button_combo)
+
+
+# ========== BUTTON PARSER ==========
+
+class ButtonParser:
+    """Парсер кнопок геймпада"""
+
+    BUTTON_MASKS = {
+        'L1': 0x01, 'L2': 0x02, 'R1': 0x04, 'R2': 0x08,
+        'A': 0x10, 'B': 0x20, 'X': 0x40, 'Y': 0x80,
+        'up': 0x100, 'down': 0x200, 'left': 0x400, 'right': 0x800,
+        'start': 0x1000, 'select': 0x2000,
+    }
+
+    def __init__(self):
+        self.prev_keys = 0
+        self.prev_combo = ""
+
+    def parse(self, keys: int) -> Dict[str, Any]:
+        """Парсинг кнопок"""
+        buttons = {}
+        for name, mask in self.BUTTON_MASKS.items():
+            buttons[name] = bool(keys & mask)
+
+        # Определить текущую комбинацию
+        pressed = [name for name, is_pressed in buttons.items() if is_pressed]
+        combo = "+".join(sorted(pressed, key=lambda x: list(self.BUTTON_MASKS.keys()).index(x)))
+
+        # Определить только что нажатую комбинацию
+        new_press = combo if combo != self.prev_combo else ""
+
+        self.prev_keys = keys
+        self.prev_combo = combo
+
+        return {
+            'buttons': buttons,
+            'combo': combo,
+            'new_press': new_press,
+            'l2_held': buttons.get('L2', False)
+        }
+
+
+# ========== MAIN CONTROLLER ==========
+
+class G1MultiController:
+    """Контроллер с поддержкой нескольких политик"""
+
+    def __init__(self, config_path: str, network: str = "eth0", sim_mode: bool = False):
+        self.config = G1Config()
+        self.network = network
+        self.sim_mode = sim_mode
+        self.domain_id = 1 if sim_mode else 0
+
+        # Components
+        self.obs_buffer = ObservationBuffer(self.config.HISTORY_LENGTH)
+        self.button_parser = ButtonParser()
+
+        # State
+        self.low_state: Optional[LowState_] = None
+        self.wireless_state: Optional[WirelessController_] = None
+        self.running = False
+        self.current_mode = "PASSIVE"  # PASSIVE, FIXSTAND, AI_ACTIVE
+        self.current_policy: Optional[str] = None
+        self.l2_held = False
+
+        # Load policies
+        print("\n[CONFIG] Загрузка политик из", config_path)
+        policy_base = "/home/unitree/policies" if not sim_mode else \
+            "/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/config/policy"
+        self.policy_manager = PolicyManager(config_path, policy_base)
+
+        # Timing
+        self.loop_count = 0
+
+    def init_dds(self):
+        print(f"[DDS] Инициализация: {self.network}, domain_id={self.domain_id}")
+        ChannelFactoryInitialize(self.domain_id, self.network)
+
+        self.sub_lowstate = ChannelSubscriber("rt/lowstate", LowState_)
+        self.sub_lowstate.Init(lambda msg: setattr(self, 'low_state', msg), 10)
+
+        self.sub_wireless = ChannelSubscriber("rt/wirelesscontroller", WirelessController_)
+        self.sub_wireless.Init(lambda msg: setattr(self, 'wireless_state', msg), 10)
+
+        self.pub_lowcmd = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.pub_lowcmd.Init()
+
+        mode = "SIMULATION" if self.sim_mode else "REAL ROBOT"
+        print(f"[DDS] \033[92m✓ Готово ({mode})\033[0m")
+
+    def wait_for_robot(self, timeout: float = 10.0) -> bool:
+        print("[WAIT] Ожидание робота...")
+        start = time.time()
+        while time.time() - start < timeout:
+            if self.low_state is not None:
+                print(f"[WAIT] \033[92m✓ Подключено!\033[0m mode_machine={self.low_state.mode_machine}")
+                return True
+            time.sleep(0.1)
+        print("\033[91m[ERROR] Таймаут!\033[0m")
+        return False
+
+    def check_safety(self) -> bool:
+        if self.low_state is None:
+            return False
+        rpy = self.low_state.imu_state.rpy
+        return abs(rpy[0]) < self.config.MAX_ROLL and abs(rpy[1]) < self.config.MAX_PITCH
+
+    def process_gamepad(self):
+        if self.wireless_state is None:
+            return
+
+        parsed = self.button_parser.parse(self.wireless_state.keys)
+        self.l2_held = parsed['l2_held']
+        combo = parsed['combo']
+        new_press = parsed['new_press']
+
+        # FSM переходы
+        if self.current_mode == "PASSIVE":
+            if new_press == "L1+up":
+                print("\n[FSM] PASSIVE → FIXSTAND")
+                self.current_mode = "FIXSTAND"
+
+        elif self.current_mode == "FIXSTAND":
+            if new_press == "L1+down":
+                print("\n[FSM] FIXSTAND → PASSIVE")
+                self.current_mode = "PASSIVE"
+
+            # Проверить все комбинации политик
+            elif new_press:
+                policy_name = self.policy_manager.get_policy_for_button(new_press)
+                if policy_name:
+                    print(f"\n[FSM] FIXSTAND → AI_ACTIVE ({policy_name})")
+                    self.current_mode = "AI_ACTIVE"
+                    self.current_policy = policy_name
+                    self.obs_buffer.reset()
+
+        elif self.current_mode == "AI_ACTIVE":
+            # Выход из AI режима
+            if new_press == "L1+down" or not self.l2_held:
+                reason = "кнопка" if new_press == "L1+down" else "L2 отпущен"
+                print(f"\n[FSM] AI_ACTIVE → PASSIVE ({reason})")
+                self.current_mode = "PASSIVE"
+                self.current_policy = None
+
+            # Переключение между политиками
+            elif new_press:
+                policy_name = self.policy_manager.get_policy_for_button(new_press)
+                if policy_name and policy_name != self.current_policy:
+                    print(f"\n[SWITCH] {self.current_policy} → {policy_name}")
+                    self.current_policy = policy_name
+                    self.obs_buffer.reset()
+
+            # Команды скорости
+            if self.current_policy:
+                pol_type = self.policy_manager.policies.get(self.current_policy, {}).get('type', 'velocity')
+                if pol_type == 'velocity':
+                    vx = self.wireless_state.ly * 0.5
+                    vy = self.wireless_state.lx * 0.3
+                    vyaw = self.wireless_state.rx * 0.3
+                    self.obs_buffer.set_velocity_command(vx, vy, vyaw)
+
+    def actions_to_sdk(self, actions: np.ndarray) -> np.ndarray:
+        target_isaaclab = self.config.DEFAULT_JOINT_POS_ISAACLAB + actions * self.config.ACTION_SCALE
+        target_sdk = np.zeros(27, dtype=np.float32)
+        for isaac_idx, sdk_idx in enumerate(self.config.JOINT_IDS_MAP):
+            target_sdk[sdk_idx] = target_isaaclab[isaac_idx]
+        return target_sdk
+
+    def send_command(self, mode: str, target_pos: Optional[np.ndarray] = None):
+        cmd = LowCmd_()
+        cmd.mode_pr = 0
+        cmd.mode_machine = 4
+
+        if mode == 'damp':
+            for i in range(27):
+                cmd.motor_cmd[i].mode = 1 if i not in self.config.INACTIVE_SDK_INDICES else 0
+                cmd.motor_cmd[i].q = 0.0
+                cmd.motor_cmd[i].dq = 0.0
+                cmd.motor_cmd[i].tau = 0.0
+                cmd.motor_cmd[i].kp = 0.0
+                cmd.motor_cmd[i].kd = self.config.KD_DAMP[i]
+
+        elif mode == 'fixstand':
+            for i in range(27):
+                cmd.motor_cmd[i].mode = 1 if i not in self.config.INACTIVE_SDK_INDICES else 0
+                cmd.motor_cmd[i].q = self.config.FIXSTAND_POSE_SDK[i]
+                cmd.motor_cmd[i].dq = 0.0
+                cmd.motor_cmd[i].tau = 0.0
+                cmd.motor_cmd[i].kp = self.config.KP_SDK[i]
+                cmd.motor_cmd[i].kd = self.config.KD_SDK[i]
+
+        elif mode == 'position' and target_pos is not None:
+            for i in range(27):
+                cmd.motor_cmd[i].mode = 1 if i not in self.config.INACTIVE_SDK_INDICES else 0
+                cmd.motor_cmd[i].q = target_pos[i]
+                cmd.motor_cmd[i].dq = 0.0
+                cmd.motor_cmd[i].tau = 0.0
+                cmd.motor_cmd[i].kp = self.config.KP_SDK[i]
+                cmd.motor_cmd[i].kd = self.config.KD_SDK[i]
+
+        self.pub_lowcmd.Write(cmd)
+
+    def control_loop(self):
+        self.running = True
+
+        print("\n" + "="*60)
+        print("  G1 MULTI-POLICY CONTROLLER")
+        print("="*60)
+        mode_str = "SIMULATION" if self.sim_mode else "REAL ROBOT"
+        print(f"  Mode: {mode_str}")
+        print(f"  Network: {self.network}")
+        print("="*60)
+        print("\nУправление:")
+        print("  L1 + ↑       : Встать")
+        print("  L1 + ↓       : Сесть (PASSIVE)")
+        print("  L2 (держать) : Dead Man's Switch")
+        print("  [Кнопки]     : Активация политик (см. policies.yaml)")
+        print("="*60 + "\n")
+
+        while self.running:
+            loop_start = time.time()
+
+            if not self.check_safety():
+                if self.current_mode == "AI_ACTIVE":
+                    print("\n\033[91m[SAFETY] Аварийная остановка!\033[0m")
+                    self.current_mode = "PASSIVE"
+                    self.current_policy = None
+
+            self.process_gamepad()
+
+            if self.current_mode == "PASSIVE":
+                self.send_command('damp')
+            elif self.current_mode == "FIXSTAND":
+                self.send_command('fixstand')
+            elif self.current_mode == "AI_ACTIVE" and self.current_policy:
+                obs = self.obs_buffer.update(self.low_state, self.config)
+                actions = self.policy_manager.run(self.current_policy, obs)
+                self.obs_buffer.set_last_action(actions)
+                target = self.actions_to_sdk(actions)
+                self.send_command('position', target)
+
+            # Status
+            self.loop_count += 1
+            if self.loop_count % 50 == 0:
+                rpy = self.low_state.imu_state.rpy if self.low_state else [0, 0, 0]
+                policy_str = self.current_policy or "-"
+                print(f"\r[{self.current_mode:10}] Policy: {policy_str:15} "
+                      f"Roll={rpy[0]:+.2f} Pitch={rpy[1]:+.2f} "
+                      f"L2={'Y' if self.l2_held else 'N'}    ", end='', flush=True)
+
+            # Timing
+            elapsed = time.time() - loop_start
+            if elapsed < self.config.CONTROL_DT:
+                time.sleep(self.config.CONTROL_DT - elapsed)
+
+    def stop(self):
+        print("\n[STOP] Остановка...")
+        self.running = False
+        self.send_command('damp')
+        print("[STOP] \033[92m✓ Безопасно\033[0m")
+
+
+# ========== ENTRY POINT ==========
+
+def main():
+    parser = argparse.ArgumentParser(description="G1 Multi-Policy Controller")
+    parser.add_argument("--config", "-c", default="policies.yaml",
+                        help="Путь к конфигу политик")
+    parser.add_argument("--network", "-n", default="eth0",
+                        help="Сетевой интерфейс")
+    parser.add_argument("--sim", action="store_true",
+                        help="Режим симуляции (MuJoCo)")
+    args = parser.parse_args()
+
+    # Найти конфиг
+    config_path = Path(args.config)
+    if not config_path.exists():
+        config_path = Path(__file__).parent / args.config
+    if not config_path.exists():
+        print(f"\033[91mКонфиг не найден: {args.config}\033[0m")
+        sys.exit(1)
+
+    network = "lo" if args.sim else args.network
+
+    controller = G1MultiController(str(config_path), network, args.sim)
+
+    def signal_handler(sig, frame):
+        controller.stop()
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+    try:
+        controller.init_dds()
+        if not controller.wait_for_robot():
+            sys.exit(1)
+        controller.control_loop()
+    except Exception as e:
+        print(f"\033[91m[ERROR] {e}\033[0m")
+        controller.stop()
+        raise
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./autonomous_deploy/deploy_g1.py =====
+#!/usr/bin/env python3
+"""
+АВТОНОМНЫЙ КОНТРОЛЛЕР G1 EDU 23DOF
+===================================
+Запускает ONNX политику напрямую на PC2 (Jetson Orin).
+Управляется ТОЛЬКО с беспроводного пульта Unitree.
+
+Архитектура:
+  rt/lowstate          → Observation Buffer → ONNX Policy → rt/lowcmd
+  rt/wireless_controller → State Machine (PASSIVE / AI_ACTIVE)
+
+Безопасность:
+  - L2 = Dead Man's Switch (отпустил = DAMP)
+  - L1 + B = переключение AI_ACTIVE ↔ PASSIVE
+  - Любая ошибка = мгновенный DAMP
+
+Использование:
+    python deploy_g1.py --policy velocity
+    python deploy_g1.py --policy mimic/bata_dias
+    python deploy_g1.py --policy /path/to/custom/policy.onnx
+
+Автор: Claude + Akylbek
+Дата: 2025-01
+"""
+
+import sys
+import time
+import argparse
+import signal
+import numpy as np
+from collections import deque
+from pathlib import Path
+from typing import Optional
+
+# ========== IMPORTS ==========
+try:
+    import onnxruntime as ort
+except ImportError:
+    print("\033[91mERROR: onnxruntime не установлен!")
+    print("  pip install onnxruntime-gpu\033[0m")
+    sys.exit(1)
+
+try:
+    from unitree_sdk2py.core.channel import (
+        ChannelSubscriber, ChannelPublisher, ChannelFactoryInitialize
+    )
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_, LowCmd_
+    from unitree_sdk2py.idl.unitree_go.msg.dds_ import WirelessController_
+except ImportError:
+    print("\033[91mERROR: unitree_sdk2py не установлен!")
+    print("  cd unitree_sdk2_python && pip install -e .\033[0m")
+    sys.exit(1)
+
+
+# ========== КОНФИГУРАЦИЯ G1-23DOF ==========
+
+class G1Config:
+    """Все параметры для G1 EDU 23DOF из deploy.yaml и config.yaml"""
+
+    # Маппинг Isaac Lab (23) → SDK (27)
+    # Isaac Lab порядок: [L_hip_pitch, R_hip_pitch, waist_yaw, L_hip_roll, R_hip_roll, ...]
+    # SDK порядок: [L_leg(0-5), R_leg(6-11), waist(12), skip(13,14), L_arm(15-19), skip(20,21), R_arm(22-26)]
+    JOINT_IDS_MAP = [0, 6, 12, 1, 7, 15, 22, 2, 8, 16, 23, 3, 9, 17, 24, 4, 10, 18, 25, 5, 11, 19, 26]
+
+    # Активные суставы в SDK порядке (23 из 27)
+    # Индексы 13, 14, 20, 21 - отсутствуют в 23DOF модели
+    ACTIVE_SDK_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26]
+    INACTIVE_SDK_INDICES = [13, 14, 20, 21]
+
+    # Количество суставов
+    NUM_JOINTS_POLICY = 23   # Политика выдаёт 23 действия
+    NUM_JOINTS_SDK = 27      # SDK ожидает 27 моторов
+
+    # Частота управления
+    CONTROL_DT = 0.02  # 50 Hz (step_dt из deploy.yaml)
+
+    # Default joint positions (Isaac Lab порядок, 23 элемента)
+    # Это же action offset из deploy.yaml
+    DEFAULT_JOINT_POS_ISAACLAB = np.array([
+        -0.1, -0.1, 0.0, 0.0, 0.0, 0.3, 0.3, 0.0, 0.0, 0.25, -0.25, 0.3, 0.3,
+        0.0, 0.0, -0.2, -0.2, 0.97, 0.97, 0.0, 0.0, 0.15, -0.15
+    ], dtype=np.float32)
+
+    # Action scale (из deploy.yaml)
+    ACTION_SCALE = np.array([0.25] * 23, dtype=np.float32)
+
+    # Stiffness (Kp) в SDK порядке (27 элементов)
+    KP_SDK = np.array([
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,  # SDK 0-5: left leg
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,  # SDK 6-11: right leg
+        200.0,                                    # SDK 12: waist_yaw
+        0.0, 0.0,                                 # SDK 13-14: skip
+        40.0, 40.0, 40.0, 40.0, 40.0,            # SDK 15-19: left arm
+        0.0, 0.0,                                 # SDK 20-21: skip
+        40.0, 40.0, 40.0, 40.0, 40.0,            # SDK 22-26: right arm
+    ], dtype=np.float32)
+
+    # Damping (Kd) в SDK порядке (27 элементов)
+    KD_SDK = np.array([
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,  # SDK 0-5: left leg
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,  # SDK 6-11: right leg
+        5.0,                            # SDK 12: waist_yaw
+        0.0, 0.0,                       # SDK 13-14: skip
+        1.0, 1.0, 1.0, 1.0, 1.0,       # SDK 15-19: left arm
+        0.0, 0.0,                       # SDK 20-21: skip
+        1.0, 1.0, 1.0, 1.0, 1.0,       # SDK 22-26: right arm
+    ], dtype=np.float32)
+
+    # DAMP mode Kd (мягче, для безопасности)
+    KD_DAMP = np.array([
+        3.0, 3.0, 3.0, 3.0, 3.0, 3.0,  # SDK 0-5: left leg
+        3.0, 3.0, 3.0, 3.0, 3.0, 3.0,  # SDK 6-11: right leg
+        3.0,                            # SDK 12: waist_yaw
+        0.0, 0.0,                       # SDK 13-14: skip
+        3.0, 3.0, 3.0, 3.0, 3.0,       # SDK 15-19: left arm
+        0.0, 0.0,                       # SDK 20-21: skip
+        3.0, 3.0, 3.0, 3.0, 3.0,       # SDK 22-26: right arm
+    ], dtype=np.float32)
+
+    # FixStand pose в SDK порядке (27 элементов)
+    FIXSTAND_POSE_SDK = np.array([
+        -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,   # SDK 0-5: left leg
+        -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,   # SDK 6-11: right leg
+        0.0,                               # SDK 12: waist_yaw
+        0.0, 0.0,                          # SDK 13-14: skip
+        0.0, 0.25, 0.0, 0.97, 0.0,        # SDK 15-19: left arm
+        0.0, 0.0,                          # SDK 20-21: skip
+        0.0, -0.25, 0.0, 0.97, 0.0,       # SDK 22-26: right arm
+    ], dtype=np.float32)
+
+    # Observation scales (из deploy.yaml)
+    OBS_SCALES = {
+        'base_ang_vel': np.array([0.2, 0.2, 0.2], dtype=np.float32),
+        'projected_gravity': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'velocity_commands': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'joint_pos_rel': np.ones(23, dtype=np.float32),
+        'joint_vel_rel': np.full(23, 0.05, dtype=np.float32),
+        'last_action': np.ones(23, dtype=np.float32),
+    }
+
+    # История для observations
+    HISTORY_LENGTH = 5
+
+    # Лимиты безопасности
+    MAX_ROLL = 0.5   # радианы (~28°)
+    MAX_PITCH = 0.5  # радианы (~28°)
+    MAX_JOINT_VEL = 10.0  # рад/сек
+
+
+# ========== OBSERVATION BUFFER ==========
+
+class ObservationBuffer:
+    """
+    Буфер наблюдений с историей.
+
+    Формат входа для политики (390 элементов = 78 * 5):
+      [base_ang_vel(3) + proj_gravity(3) + vel_cmd(3) + joint_pos_rel(23) + joint_vel_rel(23) + last_action(23)] * 5
+    """
+
+    def __init__(self, history_length: int = 5):
+        self.history_length = history_length
+        self.obs_size_per_frame = 3 + 3 + 3 + 23 + 23 + 23  # = 78
+        self.total_obs_size = self.obs_size_per_frame * history_length  # = 390
+
+        # История как deque
+        self.history = deque(maxlen=history_length)
+
+        # Последнее действие (для obs)
+        self.last_action = np.zeros(23, dtype=np.float32)
+
+        # Команды скорости (по умолчанию стоять)
+        self.velocity_commands = np.zeros(3, dtype=np.float32)
+
+        # Инициализация пустой историей
+        zero_frame = np.zeros(self.obs_size_per_frame, dtype=np.float32)
+        for _ in range(history_length):
+            self.history.append(zero_frame.copy())
+
+    def update(self, low_state: LowState_, config: G1Config) -> np.ndarray:
+        """
+        Обновляет буфер и возвращает observation tensor [1, 390].
+        """
+        # 1. Base angular velocity (из IMU)
+        gyro = np.array(low_state.imu_state.gyroscope, dtype=np.float32)
+        base_ang_vel = gyro * config.OBS_SCALES['base_ang_vel']
+
+        # 2. Projected gravity (из RPY → gravity vector)
+        rpy = np.array(low_state.imu_state.rpy, dtype=np.float32)
+        roll, pitch = rpy[0], rpy[1]
+        # Упрощённый projected gravity (без полного quaternion)
+        proj_grav = np.array([
+            -np.sin(pitch),
+            np.sin(roll) * np.cos(pitch),
+            np.cos(roll) * np.cos(pitch)
+        ], dtype=np.float32)
+        proj_grav *= config.OBS_SCALES['projected_gravity']
+
+        # 3. Velocity commands (из gamepad или фиксированные)
+        vel_cmd = self.velocity_commands * config.OBS_SCALES['velocity_commands']
+
+        # 4. Joint positions relative (SDK → Isaac Lab порядок)
+        joint_pos_sdk = np.array([
+            low_state.motor_state[i].q for i in range(27)
+        ], dtype=np.float32)
+
+        # Извлечь 23 активных сустава и переставить в Isaac Lab порядок
+        joint_pos_isaaclab = np.zeros(23, dtype=np.float32)
+        for isaac_idx, sdk_idx in enumerate(config.JOINT_IDS_MAP):
+            joint_pos_isaaclab[isaac_idx] = joint_pos_sdk[sdk_idx]
+
+        # Relative = current - default
+        joint_pos_rel = (joint_pos_isaaclab - config.DEFAULT_JOINT_POS_ISAACLAB)
+        joint_pos_rel *= config.OBS_SCALES['joint_pos_rel']
+
+        # 5. Joint velocities relative
+        joint_vel_sdk = np.array([
+            low_state.motor_state[i].dq for i in range(27)
+        ], dtype=np.float32)
+
+        joint_vel_isaaclab = np.zeros(23, dtype=np.float32)
+        for isaac_idx, sdk_idx in enumerate(config.JOINT_IDS_MAP):
+            joint_vel_isaaclab[isaac_idx] = joint_vel_sdk[sdk_idx]
+
+        joint_vel_rel = joint_vel_isaaclab * config.OBS_SCALES['joint_vel_rel']
+
+        # 6. Last action
+        last_action_scaled = self.last_action * config.OBS_SCALES['last_action']
+
+        # Собрать frame
+        frame = np.concatenate([
+            base_ang_vel,      # 3
+            proj_grav,         # 3
+            vel_cmd,           # 3
+            joint_pos_rel,     # 23
+            joint_vel_rel,     # 23
+            last_action_scaled # 23
+        ])  # = 78
+
+        # Добавить в историю
+        self.history.append(frame)
+
+        # Собрать полный observation (от старого к новому)
+        obs = np.concatenate(list(self.history))  # 78 * 5 = 390
+
+        return obs.reshape(1, -1).astype(np.float32)
+
+    def set_velocity_command(self, vx: float, vy: float, vyaw: float):
+        """Установить команды скорости от gamepad."""
+        self.velocity_commands = np.array([vx, vy, vyaw], dtype=np.float32)
+
+    def set_last_action(self, action: np.ndarray):
+        """Сохранить последнее действие."""
+        self.last_action = action.copy()
+
+    def reset(self):
+        """Сбросить буфер."""
+        zero_frame = np.zeros(self.obs_size_per_frame, dtype=np.float32)
+        self.history.clear()
+        for _ in range(self.history_length):
+            self.history.append(zero_frame.copy())
+        self.last_action = np.zeros(23, dtype=np.float32)
+
+
+# ========== STATE MACHINE ==========
+
+class RobotState:
+    PASSIVE = 0      # Моторы в DAMP, AI выключен
+    FIXSTAND = 1     # Робот стоит, готов к AI
+    AI_ACTIVE = 2    # Политика управляет
+
+
+class StateMachine:
+    """
+    Простая FSM для управления режимами.
+
+    Переходы (с беспроводного пульта):
+      PASSIVE → FIXSTAND:  L1 + ↑
+      FIXSTAND → AI_ACTIVE: L1 + B
+      AI_ACTIVE → PASSIVE:  L1 + B или отпустить L2
+      Любое → PASSIVE:      Ошибка/падение
+    """
+
+    def __init__(self):
+        self.state = RobotState.PASSIVE
+        self.prev_buttons = {}
+        self.transition_time = 0.0
+
+    def on_button_pressed(self, button: str) -> bool:
+        """Возвращает True если кнопка только что нажата."""
+        was_pressed = self.prev_buttons.get(button, False)
+        return not was_pressed  # True если раньше не была нажата
+
+    def update_buttons(self, buttons: dict):
+        """Обновить состояние кнопок."""
+        self.prev_buttons = buttons.copy()
+
+    def get_state_name(self) -> str:
+        names = {
+            RobotState.PASSIVE: "PASSIVE",
+            RobotState.FIXSTAND: "FIXSTAND",
+            RobotState.AI_ACTIVE: "AI_ACTIVE"
+        }
+        return names.get(self.state, "UNKNOWN")
+
+
+# ========== MAIN CONTROLLER ==========
+
+class G1Controller:
+    """Главный контроллер для автономной работы на PC2."""
+
+    def __init__(self, policy_path: str, network: str = "eth0"):
+        self.config = G1Config()
+        self.network = network
+        self.policy_path = policy_path
+
+        # State
+        self.low_state: Optional[LowState_] = None
+        self.wireless_state: Optional[WirelessController_] = None
+        self.running = False
+
+        # Components
+        self.obs_buffer = ObservationBuffer(self.config.HISTORY_LENGTH)
+        self.fsm = StateMachine()
+        self.session: Optional[ort.InferenceSession] = None
+
+        # Timing
+        self.last_control_time = 0.0
+        self.loop_count = 0
+
+        # Safety
+        self.l2_held = False
+        self.emergency = False
+
+    def load_policy(self):
+        """Загрузить ONNX модель."""
+        print(f"[POLICY] Загрузка: {self.policy_path}")
+
+        if not Path(self.policy_path).exists():
+            raise FileNotFoundError(f"Политика не найдена: {self.policy_path}")
+
+        # Предпочитаем GPU если доступен
+        providers = ['CUDAExecutionProvider', 'CPUExecutionProvider']
+        self.session = ort.InferenceSession(self.policy_path, providers=providers)
+
+        # Проверить размерность входа
+        input_shape = self.session.get_inputs()[0].shape
+        print(f"[POLICY] Input shape: {input_shape}")
+
+        output_shape = self.session.get_outputs()[0].shape
+        print(f"[POLICY] Output shape: {output_shape}")
+
+        expected_input = self.obs_buffer.total_obs_size
+        if input_shape[1] != expected_input:
+            print(f"\033[93m[WARNING] Ожидался вход {expected_input}, получено {input_shape[1]}\033[0m")
+
+    def init_dds(self):
+        """Инициализация DDS каналов."""
+        print(f"[DDS] Инициализация на {self.network}...")
+        ChannelFactoryInitialize(0, self.network)  # Domain 0 = real robot
+
+        # Subscribers
+        self.sub_lowstate = ChannelSubscriber("rt/lowstate", LowState_)
+        self.sub_lowstate.Init(self._on_lowstate, 10)
+
+        self.sub_wireless = ChannelSubscriber("rt/wirelesscontroller", WirelessController_)
+        self.sub_wireless.Init(self._on_wireless, 10)
+
+        # Publisher
+        self.pub_lowcmd = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.pub_lowcmd.Init()
+
+        print("[DDS] \033[92m✓ Каналы инициализированы\033[0m")
+
+    def _on_lowstate(self, msg: LowState_):
+        """Callback для rt/lowstate."""
+        self.low_state = msg
+
+    def _on_wireless(self, msg: WirelessController_):
+        """Callback для rt/wirelesscontroller."""
+        self.wireless_state = msg
+
+    def wait_for_robot(self, timeout: float = 10.0) -> bool:
+        """Ждать подключения робота."""
+        print("[WAIT] Ожидание данных от робота...")
+        start = time.time()
+
+        while time.time() - start < timeout:
+            if self.low_state is not None:
+                mode = self.low_state.mode_machine
+                print(f"[WAIT] \033[92m✓ Подключено!\033[0m mode_machine={mode}")
+
+                if mode != 4:
+                    print(f"\033[93m[WARNING] Ожидался mode_machine=4 (23dof), получен {mode}\033[0m")
+
+                return True
+            time.sleep(0.1)
+
+        print("\033[91m[ERROR] Таймаут подключения!\033[0m")
+        return False
+
+    def check_safety(self) -> bool:
+        """Проверка безопасности."""
+        if self.low_state is None:
+            return False
+
+        rpy = self.low_state.imu_state.rpy
+        roll, pitch = abs(rpy[0]), abs(rpy[1])
+
+        if roll > self.config.MAX_ROLL or pitch > self.config.MAX_PITCH:
+            print(f"\033[91m[SAFETY] Критический наклон! Roll={roll:.2f}, Pitch={pitch:.2f}\033[0m")
+            return False
+
+        return True
+
+    def parse_gamepad(self) -> dict:
+        """Парсинг состояния геймпада."""
+        if self.wireless_state is None:
+            return {}
+
+        keys = self.wireless_state.keys
+
+        # Битовые маски для кнопок (из unitree SDK)
+        buttons = {
+            'L1': bool(keys & 0x01),
+            'L2': bool(keys & 0x02),
+            'R1': bool(keys & 0x04),
+            'R2': bool(keys & 0x08),
+            'A': bool(keys & 0x10),
+            'B': bool(keys & 0x20),
+            'X': bool(keys & 0x40),
+            'Y': bool(keys & 0x80),
+            'up': bool(keys & 0x100),
+            'down': bool(keys & 0x200),
+            'left': bool(keys & 0x400),
+            'right': bool(keys & 0x800),
+            'start': bool(keys & 0x1000),
+            'select': bool(keys & 0x2000),
+        }
+
+        # Стики
+        lx = self.wireless_state.lx  # -1 to 1
+        ly = self.wireless_state.ly
+        rx = self.wireless_state.rx
+        ry = self.wireless_state.ry
+
+        return {
+            'buttons': buttons,
+            'lx': lx, 'ly': ly,
+            'rx': rx, 'ry': ry
+        }
+
+    def process_gamepad(self, gamepad: dict):
+        """Обработка команд геймпада."""
+        if not gamepad:
+            return
+
+        buttons = gamepad.get('buttons', {})
+
+        # Dead Man's Switch - L2
+        self.l2_held = buttons.get('L2', False)
+
+        # FSM переходы
+        l1 = buttons.get('L1', False)
+
+        if self.fsm.state == RobotState.PASSIVE:
+            # PASSIVE → FIXSTAND: L1 + ↑
+            if l1 and buttons.get('up', False):
+                if self.fsm.on_button_pressed('up'):
+                    print("[FSM] PASSIVE → FIXSTAND")
+                    self.fsm.state = RobotState.FIXSTAND
+                    self.fsm.transition_time = time.time()
+
+        elif self.fsm.state == RobotState.FIXSTAND:
+            # FIXSTAND → AI_ACTIVE: L1 + B
+            if l1 and buttons.get('B', False):
+                if self.fsm.on_button_pressed('B'):
+                    print("[FSM] FIXSTAND → AI_ACTIVE")
+                    self.fsm.state = RobotState.AI_ACTIVE
+                    self.obs_buffer.reset()
+
+            # FIXSTAND → PASSIVE: L1 + A
+            if l1 and buttons.get('A', False):
+                if self.fsm.on_button_pressed('A'):
+                    print("[FSM] FIXSTAND → PASSIVE")
+                    self.fsm.state = RobotState.PASSIVE
+
+        elif self.fsm.state == RobotState.AI_ACTIVE:
+            # AI_ACTIVE → PASSIVE: L1 + B или отпустить L2
+            if l1 and buttons.get('B', False):
+                if self.fsm.on_button_pressed('B'):
+                    print("[FSM] AI_ACTIVE → PASSIVE (кнопка)")
+                    self.fsm.state = RobotState.PASSIVE
+
+            if not self.l2_held:
+                print("[FSM] AI_ACTIVE → PASSIVE (L2 отпущен)")
+                self.fsm.state = RobotState.PASSIVE
+
+            # Команды скорости из стиков
+            vx = gamepad.get('ly', 0.0) * 0.5   # вперёд/назад
+            vy = gamepad.get('lx', 0.0) * 0.3   # влево/вправо
+            vyaw = gamepad.get('rx', 0.0) * 0.2  # поворот
+            self.obs_buffer.set_velocity_command(vx, vy, vyaw)
+
+        self.fsm.update_buttons(buttons)
+
+    def run_policy(self) -> np.ndarray:
+        """Запустить политику и получить действия."""
+        # Собрать observation
+        obs = self.obs_buffer.update(self.low_state, self.config)
+
+        # Inference
+        input_name = self.session.get_inputs()[0].name
+        output_name = self.session.get_outputs()[0].name
+
+        actions = self.session.run([output_name], {input_name: obs})[0]
+        actions = actions.flatten()[:23]  # 23 действия
+
+        # Сохранить для следующего observation
+        self.obs_buffer.set_last_action(actions)
+
+        return actions
+
+    def actions_to_sdk(self, actions: np.ndarray) -> np.ndarray:
+        """
+        Преобразовать действия Isaac Lab (23) → позиции SDK (27).
+
+        Формула: target_pos = offset + action * scale
+        """
+        # Целевые позиции в Isaac Lab порядке
+        target_isaaclab = self.config.DEFAULT_JOINT_POS_ISAACLAB + actions * self.config.ACTION_SCALE
+
+        # Преобразовать в SDK порядок (27 элементов)
+        target_sdk = np.zeros(27, dtype=np.float32)
+
+        for isaac_idx, sdk_idx in enumerate(self.config.JOINT_IDS_MAP):
+            target_sdk[sdk_idx] = target_isaaclab[isaac_idx]
+
+        return target_sdk
+
+    def send_command(self, mode: str, target_pos: Optional[np.ndarray] = None):
+        """
+        Отправить команду роботу.
+
+        mode:
+          'damp' - мягкое демпфирование (безопасно)
+          'position' - позиционный контроль с target_pos
+          'fixstand' - встать в стандартную позу
+        """
+        cmd = LowCmd_()
+        cmd.mode_pr = 0
+        cmd.mode_machine = 4  # 23dof mode
+
+        if mode == 'damp':
+            # DAMP mode: Kp=0, Kd=мягкий, без target
+            for i in range(27):
+                cmd.motor_cmd[i].mode = 1 if i not in self.config.INACTIVE_SDK_INDICES else 0
+                cmd.motor_cmd[i].q = 0.0
+                cmd.motor_cmd[i].dq = 0.0
+                cmd.motor_cmd[i].tau = 0.0
+                cmd.motor_cmd[i].kp = 0.0
+                cmd.motor_cmd[i].kd = self.config.KD_DAMP[i]
+
+        elif mode == 'fixstand':
+            # FixStand: плавный переход к стандартной позе
+            for i in range(27):
+                cmd.motor_cmd[i].mode = 1 if i not in self.config.INACTIVE_SDK_INDICES else 0
+                cmd.motor_cmd[i].q = self.config.FIXSTAND_POSE_SDK[i]
+                cmd.motor_cmd[i].dq = 0.0
+                cmd.motor_cmd[i].tau = 0.0
+                cmd.motor_cmd[i].kp = self.config.KP_SDK[i]
+                cmd.motor_cmd[i].kd = self.config.KD_SDK[i]
+
+        elif mode == 'position' and target_pos is not None:
+            # Position control с выходом политики
+            for i in range(27):
+                cmd.motor_cmd[i].mode = 1 if i not in self.config.INACTIVE_SDK_INDICES else 0
+                cmd.motor_cmd[i].q = target_pos[i]
+                cmd.motor_cmd[i].dq = 0.0
+                cmd.motor_cmd[i].tau = 0.0
+                cmd.motor_cmd[i].kp = self.config.KP_SDK[i]
+                cmd.motor_cmd[i].kd = self.config.KD_SDK[i]
+
+        # CRC (если требуется)
+        cmd.crc = 0  # SDK может автоматически рассчитать
+
+        self.pub_lowcmd.Write(cmd)
+
+    def control_loop(self):
+        """Главный цикл управления."""
+        self.running = True
+
+        print("\n" + "="*50)
+        print("  G1 AUTONOMOUS CONTROLLER")
+        print("="*50)
+        print(f"  Policy: {self.policy_path}")
+        print(f"  Network: {self.network}")
+        print(f"  Control Hz: {1/self.config.CONTROL_DT:.0f}")
+        print("="*50)
+        print("\nКоманды геймпада:")
+        print("  L1 + ↑  : Встать (FIXSTAND)")
+        print("  L1 + B  : Включить/выключить AI")
+        print("  L1 + A  : PASSIVE (из FIXSTAND)")
+        print("  L2 удерживать: Dead Man's Switch (AI работает только с L2)")
+        print("  Левый стик: Движение")
+        print("  Правый стик X: Поворот")
+        print("="*50 + "\n")
+
+        while self.running:
+            loop_start = time.time()
+
+            # Проверка безопасности
+            if not self.check_safety():
+                print("\033[91m[EMERGENCY] Переход в DAMP!\033[0m")
+                self.fsm.state = RobotState.PASSIVE
+                self.emergency = True
+
+            # Парсинг геймпада
+            gamepad = self.parse_gamepad()
+            self.process_gamepad(gamepad)
+
+            # Выполнение в зависимости от состояния
+            if self.fsm.state == RobotState.PASSIVE:
+                self.send_command('damp')
+
+            elif self.fsm.state == RobotState.FIXSTAND:
+                self.send_command('fixstand')
+
+            elif self.fsm.state == RobotState.AI_ACTIVE:
+                # Запустить политику
+                actions = self.run_policy()
+                target_pos = self.actions_to_sdk(actions)
+                self.send_command('position', target_pos)
+
+            # Отладочный вывод
+            self.loop_count += 1
+            if self.loop_count % 50 == 0:  # каждую секунду
+                rpy = self.low_state.imu_state.rpy if self.low_state else [0, 0, 0]
+                print(f"\r[{self.fsm.get_state_name():10}] "
+                      f"Roll={rpy[0]:+.2f} Pitch={rpy[1]:+.2f} "
+                      f"L2={'✓' if self.l2_held else '✗'} "
+                      f"Loop={self.loop_count}    ", end='', flush=True)
+
+            # Timing
+            elapsed = time.time() - loop_start
+            sleep_time = self.config.CONTROL_DT - elapsed
+            if sleep_time > 0:
+                time.sleep(sleep_time)
+
+    def stop(self):
+        """Остановка контроллера."""
+        print("\n[STOP] Остановка контроллера...")
+        self.running = False
+        self.send_command('damp')
+        time.sleep(0.1)
+        print("[STOP] \033[92m✓ Робот в безопасном режиме\033[0m")
+
+
+# ========== ENTRY POINT ==========
+
+def find_policy(policy_arg: str) -> str:
+    """Найти файл политики по имени или пути."""
+    # Прямой путь
+    if Path(policy_arg).exists():
+        return str(Path(policy_arg).resolve())
+
+    # Относительно deploy/robots/g1_23dof/config/policy/
+    base_paths = [
+        Path("/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/config/policy"),
+        Path("./policy"),
+    ]
+
+    for base in base_paths:
+        # velocity
+        if policy_arg == "velocity":
+            p = base / "velocity" / "exported" / "policy.onnx"
+            if p.exists():
+                return str(p)
+
+        # mimic/name
+        if policy_arg.startswith("mimic/"):
+            name = policy_arg.split("/")[1]
+            p = base / "mimic" / name / "exported" / "policy.onnx"
+            if p.exists():
+                return str(p)
+
+        # Direct subpath
+        p = base / policy_arg / "exported" / "policy.onnx"
+        if p.exists():
+            return str(p)
+
+    raise FileNotFoundError(f"Политика не найдена: {policy_arg}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="G1 Autonomous Controller")
+    parser.add_argument("--policy", "-p", required=True,
+                        help="Политика: velocity, mimic/bata_dias, или путь к .onnx")
+    parser.add_argument("--network", "-n", default="eth0",
+                        help="Сетевой интерфейс (default: eth0)")
+    args = parser.parse_args()
+
+    # Найти политику
+    try:
+        policy_path = find_policy(args.policy)
+    except FileNotFoundError as e:
+        print(f"\033[91m{e}\033[0m")
+        sys.exit(1)
+
+    # Создать контроллер
+    controller = G1Controller(policy_path, args.network)
+
+    # Обработчик сигналов
+    def signal_handler(sig, frame):
+        print("\n\033[93m[SIGNAL] Получен сигнал остановки\033[0m")
+        controller.stop()
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+    try:
+        # Загрузить политику
+        controller.load_policy()
+
+        # Инициализировать DDS
+        controller.init_dds()
+
+        # Ждать робота
+        if not controller.wait_for_robot():
+            sys.exit(1)
+
+        # Запустить главный цикл
+        controller.control_loop()
+
+    except Exception as e:
+        print(f"\033[91m[ERROR] {e}\033[0m")
+        controller.stop()
+        raise
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./autonomous_deploy/g1-brain.service =====
+# =====================================================
+# SYSTEMD SERVICE ДЛЯ АВТОЗАПУСКА G1 КОНТРОЛЛЕРА
+# =====================================================
+#
+# Установка на PC2 (Jetson Orin):
+#
+#   1. Скопировать файлы на робота:
+#      scp -r autonomous_deploy/ unitree@192.168.123.164:/home/unitree/
+#
+#   2. Скопировать service файл:
+#      sudo cp /home/unitree/autonomous_deploy/g1-brain.service /etc/systemd/system/
+#
+#   3. Включить автозапуск:
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable g1-brain
+#
+#   4. Запустить сейчас:
+#      sudo systemctl start g1-brain
+#
+#   5. Проверить статус:
+#      sudo systemctl status g1-brain
+#
+#   6. Смотреть логи:
+#      journalctl -u g1-brain -f
+#
+# =====================================================
+
+[Unit]
+Description=G1 Brain - Autonomous Neural Controller
+After=network.target
+
+[Service]
+Type=simple
+User=unitree
+Group=unitree
+
+# Рабочая директория
+WorkingDirectory=/home/unitree/autonomous_deploy
+
+# Переменные окружения
+Environment="PATH=/home/unitree/.local/bin:/usr/local/bin:/usr/bin"
+Environment="PYTHONUNBUFFERED=1"
+
+# Команда запуска
+ExecStart=/usr/bin/python3 /home/unitree/autonomous_deploy/deploy_g1_multi.py --config /home/unitree/autonomous_deploy/policies.yaml --network eth0
+
+# Перезапуск при падении
+Restart=on-failure
+RestartSec=5
+
+# Таймаут остановки (даём время на DAMP)
+TimeoutStopSec=10
+
+# Логирование
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+
+
+===== FILE: ./autonomous_deploy/install_on_robot.sh =====
+#!/bin/bash
+# =====================================================
+# УСТАНОВКА G1 BRAIN НА РОБОТА (PC2 / Jetson Orin)
+# =====================================================
+#
+# Запуск с твоего компа:
+#   ./install_on_robot.sh
+#
+# Или вручную:
+#   bash install_on_robot.sh 192.168.123.164
+#
+# =====================================================
+
+set -e
+
+# Цвета
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+ROBOT_IP="${1:-192.168.123.164}"
+ROBOT_USER="unitree"
+REMOTE_DIR="/home/unitree/autonomous_deploy"
+POLICY_DIR="/home/unitree/policies"
+
+echo -e "${GREEN}"
+echo "╔════════════════════════════════════════════════════════════╗"
+echo "║          G1 BRAIN - УСТАНОВКА НА РОБОТА                    ║"
+echo "╚════════════════════════════════════════════════════════════╝"
+echo -e "${NC}"
+
+echo -e "${YELLOW}[1/6] Проверка подключения к роботу...${NC}"
+if ! ping -c 1 $ROBOT_IP > /dev/null 2>&1; then
+    echo -e "${RED}ОШИБКА: Робот не отвечает на $ROBOT_IP${NC}"
+    echo "Проверь:"
+    echo "  1. Робот включен"
+    echo "  2. Ethernet подключен"
+    echo "  3. IP настроен: sudo ip addr add 192.168.123.99/24 dev enp56s0"
+    exit 1
+fi
+echo -e "${GREEN}✓ Робот доступен${NC}"
+
+echo -e "${YELLOW}[2/6] Создание директорий на роботе...${NC}"
+ssh ${ROBOT_USER}@${ROBOT_IP} "mkdir -p ${REMOTE_DIR} ${POLICY_DIR}"
+echo -e "${GREEN}✓ Директории созданы${NC}"
+
+echo -e "${YELLOW}[3/6] Копирование скриптов...${NC}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+scp -r ${SCRIPT_DIR}/*.py ${ROBOT_USER}@${ROBOT_IP}:${REMOTE_DIR}/
+scp -r ${SCRIPT_DIR}/*.yaml ${ROBOT_USER}@${ROBOT_IP}:${REMOTE_DIR}/
+echo -e "${GREEN}✓ Скрипты скопированы${NC}"
+
+echo -e "${YELLOW}[4/6] Копирование политик...${NC}"
+POLICY_SRC="/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/config/policy"
+
+# Velocity
+if [ -f "${POLICY_SRC}/velocity/exported/policy.onnx" ]; then
+    ssh ${ROBOT_USER}@${ROBOT_IP} "mkdir -p ${POLICY_DIR}/velocity/exported"
+    scp ${POLICY_SRC}/velocity/exported/policy.onnx ${ROBOT_USER}@${ROBOT_IP}:${POLICY_DIR}/velocity/exported/
+    echo "  ✓ velocity/policy.onnx"
+fi
+
+# Mimic policies
+for dance in bata_dias gangnam_style dance_102; do
+    if [ -f "${POLICY_SRC}/mimic/${dance}/exported/policy.onnx" ]; then
+        ssh ${ROBOT_USER}@${ROBOT_IP} "mkdir -p ${POLICY_DIR}/mimic/${dance}/exported"
+        scp ${POLICY_SRC}/mimic/${dance}/exported/policy.onnx ${ROBOT_USER}@${ROBOT_IP}:${POLICY_DIR}/mimic/${dance}/exported/
+        echo "  ✓ mimic/${dance}/policy.onnx"
+    fi
+done
+echo -e "${GREEN}✓ Политики скопированы${NC}"
+
+echo -e "${YELLOW}[5/6] Установка systemd service...${NC}"
+scp ${SCRIPT_DIR}/g1-brain.service ${ROBOT_USER}@${ROBOT_IP}:/tmp/
+ssh ${ROBOT_USER}@${ROBOT_IP} "sudo cp /tmp/g1-brain.service /etc/systemd/system/ && sudo systemctl daemon-reload"
+echo -e "${GREEN}✓ Service установлен${NC}"
+
+echo -e "${YELLOW}[6/6] Обновление policies.yaml с правильными путями...${NC}"
+ssh ${ROBOT_USER}@${ROBOT_IP} "sed -i 's|policy_dev:.*|policy_base: \"${POLICY_DIR}\"|' ${REMOTE_DIR}/policies.yaml"
+echo -e "${GREEN}✓ Пути обновлены${NC}"
+
+echo ""
+echo -e "${GREEN}"
+echo "╔════════════════════════════════════════════════════════════╗"
+echo "║                    УСТАНОВКА ЗАВЕРШЕНА!                    ║"
+echo "╚════════════════════════════════════════════════════════════╝"
+echo -e "${NC}"
+
+echo "Следующие шаги:"
+echo ""
+echo "  1. Включить автозапуск:"
+echo "     ssh ${ROBOT_USER}@${ROBOT_IP} 'sudo systemctl enable g1-brain'"
+echo ""
+echo "  2. Запустить сейчас:"
+echo "     ssh ${ROBOT_USER}@${ROBOT_IP} 'sudo systemctl start g1-brain'"
+echo ""
+echo "  3. Проверить статус:"
+echo "     ssh ${ROBOT_USER}@${ROBOT_IP} 'sudo systemctl status g1-brain'"
+echo ""
+echo "  4. Смотреть логи:"
+echo "     ssh ${ROBOT_USER}@${ROBOT_IP} 'journalctl -u g1-brain -f'"
+echo ""
+echo "  5. Ручной запуск (для отладки):"
+echo "     ssh ${ROBOT_USER}@${ROBOT_IP}"
+echo "     cd ${REMOTE_DIR}"
+echo "     python3 deploy_g1_multi.py"
+echo ""
+echo -e "${YELLOW}Управление с пульта:${NC}"
+echo "  L1 + ↑  : Встать"
+echo "  L1 + B  : Включить AI (ходьба)"
+echo "  L1 + A  : Танец Bata Dias"
+echo "  L2      : Dead Man's Switch (держи!)"
+echo "  L1 + ↓  : Выключить AI"
+echo ""
+
+
+===== FILE: ./autonomous_deploy/policies.yaml =====
+# =====================================================
+# КОНФИГ ПОЛИТИК G1 - РЕДАКТИРУЙ КАК ХОЧЕШЬ!
+# =====================================================
+#
+# Формат:
+#   название:
+#     button: "комбинация кнопок"
+#     policy: "путь к .onnx"
+#     type: velocity/mimic
+#
+# Доступные кнопки:
+#   L1, L2, R1, R2, A, B, X, Y, up, down, left, right
+#
+# Примеры комбинаций:
+#   "L1+B"      - L1 и B одновременно
+#   "L1+X"      - L1 и X одновременно
+#   "R1+A"      - R1 и A одновременно
+#
+# =====================================================
+
+# Системные состояния (НЕ ТРОГАЙ)
+system:
+  standup: "L1+up"      # Встать в дефолтную позу
+  shutdown: "L1+down"   # Сесть и выключить AI
+  emergency: "L2"       # Dead Man's Switch (отпустил = стоп)
+
+# =====================================================
+# ТВОИ ПОЛИТИКИ - ДОБАВЛЯЙ СЮДА!
+# =====================================================
+
+policies:
+  # Ходьба (velocity control)
+  walk:
+    button: "L1+B"
+    policy: "velocity/exported/policy.onnx"
+    type: velocity
+    description: "Базовая ходьба со стиками"
+
+  # Танец Bata Dias
+  bata_dias:
+    button: "L1+A"
+    policy: "mimic/bata_dias/exported/policy.onnx"
+    type: mimic
+    description: "Танец Bata Dias"
+
+  # Gangnam Style
+  gangnam:
+    button: "L1+left"
+    policy: "mimic/gangnam_style/exported/policy.onnx"
+    type: mimic
+    description: "Gangnam Style dance"
+
+  # Dance 102
+  dance102:
+    button: "L1+right"
+    policy: "mimic/dance_102/exported/policy.onnx"
+    type: mimic
+    description: "Dance 102"
+
+  # =====================================================
+  # ТВОИ КАСТОМНЫЕ ПОЛИТИКИ (раскомментируй и добавь)
+  # =====================================================
+
+  # backflip:
+  #   button: "L1+X"
+  #   policy: "custom/backflip/policy.onnx"
+  #   type: mimic
+  #   description: "Сальто назад"
+
+  # crab_walk:
+  #   button: "L1+Y"
+  #   policy: "custom/crab_walk/policy.onnx"
+  #   type: velocity
+  #   description: "Походка краба"
+
+  # wave_hand:
+  #   button: "R1+A"
+  #   policy: "custom/wave/policy.onnx"
+  #   type: mimic
+  #   description: "Помахать рукой"
+
+# =====================================================
+# ПУТИ К ПАПКАМ (можно менять)
+# =====================================================
+
+paths:
+  # Базовая папка с политиками
+  policy_base: "/home/unitree/policies"
+  # Альтернативный путь (для разработки)
+  policy_dev: "/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/config/policy"
+
+# =====================================================
+# ПАРАМЕТРЫ УПРАВЛЕНИЯ
+# =====================================================
+
+control:
+  # Скорости для velocity mode
+  max_vx: 0.5       # м/с вперёд
+  max_vy: 0.3       # м/с вбок
+  max_vyaw: 0.3     # рад/с поворот
+
+  # Частота управления
+  control_hz: 50
+
+  # Безопасность
+  max_roll_deg: 30
+  max_pitch_deg: 30
+
+
+===== FILE: ./autonomous_deploy/README.md =====
+# Autonomous G1 Controller ("Пересадка Мозга")
+
+Запуск ONNX-политики напрямую на PC2 (Jetson Orin) внутри робота.
+Управление ТОЛЬКО с беспроводного пульта Unitree.
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    АРХИТЕКТУРА                               │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│   rt/lowstate ──────────┐                                    │
+│                         ▼                                    │
+│                 ┌───────────────┐                            │
+│                 │  Observation  │                            │
+│                 │    Buffer     │                            │
+│                 │   (deque=5)   │                            │
+│                 └───────┬───────┘                            │
+│                         │ [1, 390]                           │
+│                         ▼                                    │
+│                 ┌───────────────┐                            │
+│                 │  ONNX Policy  │                            │
+│                 │  (GPU/CPU)    │                            │
+│                 └───────┬───────┘                            │
+│                         │ [23] actions                       │
+│                         ▼                                    │
+│                 ┌───────────────┐                            │
+│                 │  Joint Map    │                            │
+│                 │  Isaac→SDK    │                            │
+│                 └───────┬───────┘                            │
+│                         │ [27] motor_cmd                     │
+│                         ▼                                    │
+│   rt/lowcmd ◄───────────┘                                    │
+│                                                              │
+│   rt/wirelesscontroller ─────► FSM + Dead Man's Switch       │
+│                                                              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Установка на Jetson Orin (PC2)
+
+```bash
+# 1. SSH на PC2
+ssh unitree@192.168.123.164
+
+# 2. Установить зависимости
+pip install onnxruntime-gpu
+
+# 3. Скопировать скрипт
+scp deploy_g1.py unitree@192.168.123.164:/home/unitree/
+
+# 4. Скопировать политику
+scp -r /path/to/policy.onnx unitree@192.168.123.164:/home/unitree/policy/
+```
+
+---
+
+## Использование
+
+### Базовый запуск
+```bash
+# Velocity (ходьба)
+python deploy_g1.py --policy velocity --network eth0
+
+# Mimic (танец)
+python deploy_g1.py --policy mimic/bata_dias --network eth0
+
+# Кастомная политика
+python deploy_g1.py --policy /path/to/my_policy.onnx --network eth0
+```
+
+### Команды геймпада
+
+```
+╔═══════════════════════════════════════════════════════════════╗
+║                    УПРАВЛЕНИЕ ГЕЙМПАДОМ                        ║
+╠═══════════════════════════════════════════════════════════════╣
+║                                                                ║
+║   L1 + ↑     →  Встать (PASSIVE → FIXSTAND)                   ║
+║   L1 + B     →  Включить/выключить AI                         ║
+║   L1 + A     →  Вернуться в PASSIVE                           ║
+║                                                                ║
+║   L2 (удерживать)  →  Dead Man's Switch                       ║
+║                       AI работает ТОЛЬКО пока держишь L2       ║
+║                                                                ║
+║   Левый стик      →  Движение (вперёд/назад/вбок)             ║
+║   Правый стик X   →  Поворот                                  ║
+║                                                                ║
+╚═══════════════════════════════════════════════════════════════╝
+```
+
+### Состояния FSM
+
+```
+  PASSIVE ──────L1+↑──────► FIXSTAND ─────L1+B─────► AI_ACTIVE
+     ▲                          │                        │
+     │                          │                        │
+     └────────L1+A──────────────┘                        │
+     │                                                   │
+     └───────────────L1+B или отпустить L2───────────────┘
+```
+
+---
+
+## Безопасность
+
+### Dead Man's Switch (L2)
+
+**КРИТИЧЕСКИ ВАЖНО:**
+- AI_ACTIVE режим работает ТОЛЬКО пока удерживаешь L2
+- Отпустил L2 → мгновенный переход в PASSIVE (DAMP)
+- Это защита от падения/убегания робота
+
+### Автоматические проверки
+
+Контроллер автоматически переходит в PASSIVE при:
+- Roll > 28° или Pitch > 28°
+- Потеря связи с роботом
+- Любая критическая ошибка
+
+### Ручная остановка
+
+Если что-то пошло не так:
+1. **Отпусти L2** — мгновенный DAMP
+2. **L1 + B** — переключение в PASSIVE
+3. **Ctrl+C** в терминале — остановка скрипта
+4. **Физически** — поддержи робота руками
+
+---
+
+## Технические параметры
+
+### Observation Space (390 элементов)
+
+| Компонент | Размер | Scale | x History | Итого |
+|-----------|--------|-------|-----------|-------|
+| base_ang_vel | 3 | 0.2 | x5 | 15 |
+| projected_gravity | 3 | 1.0 | x5 | 15 |
+| velocity_commands | 3 | 1.0 | x5 | 15 |
+| joint_pos_rel | 23 | 1.0 | x5 | 115 |
+| joint_vel_rel | 23 | 0.05 | x5 | 115 |
+| last_action | 23 | 1.0 | x5 | 115 |
+| **TOTAL** | | | | **390** |
+
+### Action Space (23 элемента)
+
+```
+Target_Position[i] = Default_Pos[i] + Action[i] * 0.25
+```
+
+### Joint Mapping (Isaac Lab → SDK)
+
+```
+Isaac Lab [23]  →  SDK [27]
+
+ 0  L_HipPitch      →  0
+ 1  R_HipPitch      →  6
+ 2  WaistYaw        → 12
+ 3  L_HipRoll       →  1
+ 4  R_HipRoll       →  7
+ 5  L_ShoulderPitch → 15
+ 6  R_ShoulderPitch → 22
+ 7  L_HipYaw        →  2
+ 8  R_HipYaw        →  8
+ 9  L_ShoulderRoll  → 16
+10  R_ShoulderRoll  → 23
+11  L_Knee          →  3
+12  R_Knee          →  9
+13  L_ShoulderYaw   → 17
+14  R_ShoulderYaw   → 24
+15  L_AnkleB        →  4
+16  R_AnkleB        → 10
+17  L_Elbow         → 18
+18  R_Elbow         → 25
+19  L_AnkleA        →  5
+20  R_AnkleA        → 11
+21  L_WristRoll     → 19
+22  R_WristRoll     → 26
+
+SDK indices 13, 14, 20, 21 = отсутствуют в 23DOF (waist roll/pitch, wrist pitch/yaw)
+```
+
+---
+
+## Тестирование
+
+### Шаг 1: MuJoCo Симуляция (ОБЯЗАТЕЛЬНО!)
+
+```bash
+# Терминал 1: MuJoCo
+cd unitree_mujoco/simulate/build
+./unitree_mujoco -r g1 -s scene_23dof.xml -i 1 -n lo
+
+# Терминал 2: Контроллер (замени eth0 на lo для симуляции)
+python deploy_g1.py --policy velocity --network lo
+```
+
+### Шаг 2: Проверка подключения
+
+```bash
+# Из папки safe_testing
+python 02_check_connection.py eth0
+```
+
+### Шаг 3: Запуск на реальном роботе
+
+```bash
+# Мониторинг (отдельный терминал)
+python 01_monitor_robot.py eth0 session.log
+
+# Контроллер
+python deploy_g1.py --policy velocity --network eth0
+```
+
+---
+
+## Структура файлов
+
+```
+autonomous_deploy/
+├── deploy_g1.py          # Главный контроллер
+├── README.md             # Этот файл
+└── policy/               # Политики (опционально)
+    ├── velocity/
+    │   └── policy.onnx
+    └── mimic/
+        └── bata_dias/
+            └── policy.onnx
+```
+
+---
+
+## Systemd Service (автозапуск)
+
+Для автоматического запуска при включении робота:
+
+```bash
+# Создать service файл
+sudo nano /etc/systemd/system/g1-controller.service
+```
+
+```ini
+[Unit]
+Description=G1 Autonomous Controller
+After=network.target
+
+[Service]
+Type=simple
+User=unitree
+WorkingDirectory=/home/unitree
+ExecStart=/usr/bin/python3 /home/unitree/deploy_g1.py --policy velocity --network eth0
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+# Включить
+sudo systemctl enable g1-controller
+sudo systemctl start g1-controller
+
+# Проверить статус
+sudo systemctl status g1-controller
+
+# Логи
+journalctl -u g1-controller -f
+```
+
+---
+
+## Troubleshooting
+
+### "Политика не найдена"
+```bash
+# Проверь путь к policy.onnx
+ls -la /path/to/policy.onnx
+
+# Или укажи полный путь
+python deploy_g1.py --policy /home/unitree/policy.onnx
+```
+
+### "Нет связи с роботом"
+```bash
+# Проверь сеть
+ping 192.168.123.161
+
+# Проверь интерфейс
+ip addr show eth0
+
+# Проверь DDS
+cyclonedds ps
+```
+
+### "ONNX input shape mismatch"
+```bash
+# Политика обучена на другой observation space
+# Проверь что политика для G1-23dof, не G1-29dof
+```
+
+### Робот дёргается
+- Уменьши Kp в конфиге
+- Проверь что частота 50Hz
+- Проверь порядок суставов (joint_ids_map)
+
+---
+
+## Контакты
+
+- GitHub: https://github.com/unitreerobotics/unitree_sdk2/issues
+- Unitree Support: support@unitree.com
+
+
+===== FILE: ./autonomous_deploy/test_in_mujoco.py =====
+#!/usr/bin/env python3
+"""
+ТЕСТ КОНТРОЛЛЕРА В MUJOCO
+=========================
+Проверяет работу deploy_g1.py в симуляции перед запуском на реальном роботе.
+
+Требования:
+  1. Запущен MuJoCo симулятор:
+     cd unitree_mujoco/simulate/build
+     ./unitree_mujoco -r g1 -s scene_23dof.xml -i 1 -n lo
+
+  2. Запущен этот скрипт:
+     python test_in_mujoco.py --policy velocity
+
+Использование:
+    python test_in_mujoco.py --policy velocity
+    python test_in_mujoco.py --policy mimic/bata_dias
+"""
+
+import sys
+import argparse
+from pathlib import Path
+
+# Добавляем путь к deploy_g1.py
+sys.path.insert(0, str(Path(__file__).parent))
+
+from deploy_g1 import G1Controller, find_policy
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Test G1 Controller in MuJoCo")
+    parser.add_argument("--policy", "-p", required=True,
+                        help="Политика: velocity, mimic/bata_dias, или путь к .onnx")
+    args = parser.parse_args()
+
+    print("\n" + "="*60)
+    print("  ТЕСТ КОНТРОЛЛЕРА В MUJOCO")
+    print("="*60)
+
+    print("""
+ПЕРЕД ЗАПУСКОМ УБЕДИСЬ:
+
+  1. MuJoCo запущен в отдельном терминале:
+     cd unitree_mujoco/simulate/build
+     ./unitree_mujoco -r g1 -s scene_23dof.xml -i 1 -n lo
+
+  2. Геймпад подключен (или используй клавиатуру в MuJoCo)
+
+УПРАВЛЕНИЕ:
+  - Клавиша 9 в MuJoCo: включить elastic band (робот не упадёт)
+  - L1 + ↑: Встать
+  - L1 + B: Включить AI
+  - L2 удерживать: Dead Man's Switch
+  - Ctrl+C: Остановить
+
+""")
+
+    input("Нажми ENTER когда MuJoCo запущен...")
+
+    # Найти политику
+    try:
+        policy_path = find_policy(args.policy)
+        print(f"[POLICY] Найдена: {policy_path}")
+    except FileNotFoundError as e:
+        print(f"\033[91m{e}\033[0m")
+        sys.exit(1)
+
+    # Создать контроллер с domain_id=1 для симуляции
+    # Но у нас в deploy_g1.py hardcoded domain_id=0
+    # Нужно модифицировать или использовать lo интерфейс
+
+    print("\n\033[93m[INFO] Запуск с network=lo (localhost для MuJoCo)\033[0m\n")
+
+    # Патчим domain_id (для MuJoCo нужен domain_id=1)
+    import deploy_g1
+    original_init_dds = deploy_g1.G1Controller.init_dds
+
+    def patched_init_dds(self):
+        from unitree_sdk2py.core.channel import (
+            ChannelSubscriber, ChannelPublisher, ChannelFactoryInitialize
+        )
+        from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_, LowCmd_
+        from unitree_sdk2py.idl.unitree_go.msg.dds_ import WirelessController_
+
+        print(f"[DDS] Инициализация на {self.network} (domain_id=1 для MuJoCo)...")
+        ChannelFactoryInitialize(1, self.network)  # Domain 1 = simulation!
+
+        self.sub_lowstate = ChannelSubscriber("rt/lowstate", LowState_)
+        self.sub_lowstate.Init(self._on_lowstate, 10)
+
+        self.sub_wireless = ChannelSubscriber("rt/wirelesscontroller", WirelessController_)
+        self.sub_wireless.Init(self._on_wireless, 10)
+
+        self.pub_lowcmd = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.pub_lowcmd.Init()
+
+        print("[DDS] \033[92m✓ Каналы инициализированы (simulation mode)\033[0m")
+
+    deploy_g1.G1Controller.init_dds = patched_init_dds
+
+    # Запуск
+    controller = G1Controller(policy_path, "lo")
+
+    import signal
+
+    def signal_handler(sig, frame):
+        print("\n\033[93m[SIGNAL] Остановка...\033[0m")
+        controller.stop()
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+    try:
+        controller.load_policy()
+        controller.init_dds()
+
+        if not controller.wait_for_robot():
+            print("\033[91m[ERROR] MuJoCo не отвечает. Проверь что симулятор запущен.\033[0m")
+            sys.exit(1)
+
+        controller.control_loop()
+
+    except Exception as e:
+        print(f"\033[91m[ERROR] {e}\033[0m")
+        controller.stop()
+        raise
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./CLAUDE.md =====
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Unitree robotics development workspace with 5 interconnected projects for simulation, training, and deployment of humanoid/quadruped robots.
+
+| Project | Purpose | Stack |
+|---------|---------|-------|
+| **unitree_sdk2** | C++ robot control SDK | C++17, CMake, CycloneDDS |
+| **unitree_sdk2_python** | Python bindings | Python 3.8+, cyclonedds==0.10.2 |
+| **unitree_mujoco** | Lightweight simulation | C++/Python, MuJoCo 3.2.6+ |
+| **cyclonedds** | DDS middleware | C, v0.10.5 |
+| **unitree_rl_lab** | RL training & deployment | Python, Isaac Lab 2.3.0, ONNX Runtime |
+
+## Architecture
+
+```
+┌─────────────────┐     DDS Topics      ┌─────────────────┐
+│  User Code      │◄───────────────────►│  Robot/Sim      │
+│  (SDK2/Python)  │   rt/lowcmd         │  (Real/MuJoCo)  │
+└────────┬────────┘   rt/lowstate       └─────────────────┘
+         │
+    ┌────┴────┐
+    │ Domain  │  0 = Real robot
+    │   ID    │  1 = Simulation
+    └─────────┘
+```
+
+## Build Commands
+
+### CycloneDDS (build first)
+```bash
+cd cyclonedds
+mkdir build && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
+```
+
+### unitree_sdk2 (C++)
+```bash
+cd unitree_sdk2
+mkdir build && cd build
+cmake .. && make -j$(nproc)
+sudo make install  # Optional: system-wide
+```
+
+### unitree_sdk2_python
+```bash
+cd unitree_sdk2_python
+export CYCLONEDDS_HOME="/home/dias/unitree/cyclonedds/install"
+pip install -e .
+```
+
+### unitree_mujoco (C++ simulator)
+```bash
+cd unitree_mujoco/simulate
+ln -sf ~/.mujoco/mujoco-3.3.6 mujoco  # Symlink MuJoCo
+mkdir build && cd build
+cmake .. && make -j4
+```
+
+### unitree_rl_lab (deployment controller)
+```bash
+cd unitree_rl_lab/deploy/robots/g1_29dof
+mkdir build && cd build
+cmake .. && make -j4
+
+# Note: On aarch64, edit CMakeLists.txt to use onnxruntime-linux-aarch64-1.22.0
+```
+
+## Running Simulation
+
+### Terminal 1: MuJoCo Simulator
+```bash
+cd unitree_mujoco/simulate/build
+./unitree_mujoco
+```
+
+Config: `unitree_mujoco/simulate/config.yaml`
+- `robot`: g1, g1_23dof, g1_29dof, go2, h1, h1_2, b2
+- `domain_id`: 1 (simulation)
+- `interface`: lo (localhost)
+- `joystick_type`: xbox, switch, ds4
+
+### Terminal 2: Controller with Policy
+```bash
+cd unitree_rl_lab/deploy/robots/g1_29dof/build
+./g1_ctrl --network lo
+```
+
+### Gamepad Controls (g1_29dof)
+| Combo | Action |
+|-------|--------|
+| LT + D-pad ↑ | Stand (FixStand) |
+| RB + X | Walk (Velocity) |
+| LT + A | Bata Dias dance |
+| LT + D-pad ← | Gangnam Style |
+| LT + D-pad ↓ | Dance 102 |
+| LT + B | Stop (Passive) |
+
+## Pre-trained Policies
+
+Located in `unitree_rl_lab/deploy/robots/*/config/policy/`:
+
+| Robot | Policy | File |
+|-------|--------|------|
+| G1-29dof | Walking | `velocity/v0/exported/policy.onnx` |
+| G1-29dof | Gangnam Style | `mimic/gangnam_style/exported/policy.onnx` |
+| G1-29dof | Dance 102 | `mimic/dance_102/exported/policy.onnx` |
+| G1-29dof | Bata Dias | `mimic/bata_dias/exported/policy.onnx` |
+| G1-23dof | Walking | `velocity/exported/policy.onnx` |
+| G1-23dof | Dances | `mimic/*/exported/policy.onnx` |
+
+## RL Training (Isaac Lab)
+
+```bash
+conda activate env_isaaclab
+cd unitree_rl_lab
+
+# Train walking
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --headless --num_envs 4096
+
+# Train dance (mimic)
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Mimic-Gangnanm-Style --headless
+
+# Run trained policy
+./unitree_rl_lab.sh -p --task Unitree-G1-29dof-Velocity
+
+# Monitor training
+tensorboard --logdir logs/rsl_rl/
+```
+
+## Key Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `unitree_mujoco/simulate/config.yaml` | Simulator settings |
+| `unitree_rl_lab/deploy/robots/*/config/config.yaml` | FSM states, gamepad mapping |
+| `unitree_rl_lab/deploy/robots/*/config/policy/*/params/deploy.yaml` | Policy parameters |
+
+## Supported Robots
+
+| Robot | DOF | IDL Type | Scene Files |
+|-------|-----|----------|-------------|
+| G1 | 29/23 | unitree_hg | scene.xml, scene_23dof.xml, scene_29dof.xml |
+| H1 | - | unitree_hg | scene.xml |
+| H1-2 | - | unitree_hg | scene.xml |
+| Go2 | - | unitree_go | scene.xml, scene_terrain.xml |
+| B2 | - | unitree_go | scene.xml |
+
+## System Requirements
+
+- Ubuntu 22.04 (GLIBC 2.35+ for Isaac Sim 5.x)
+- NVIDIA GPU with driver 535.129+
+- Python 3.10+ (Isaac Lab) or 3.8+ (SDK only)
+- MuJoCo 3.2.6+ (for unitree_mujoco)
+
+## G1 Real Robot Connection
+
+### Network Setup
+
+| Device | IP Address |
+|--------|------------|
+| PC1 (RockChip) - controller | 192.168.123.161 |
+| PC2 (Orin) - dev computer | 192.168.123.164 |
+| LIDAR | 192.168.123.120 |
+| Your computer | 192.168.123.x (e.g., 192.168.123.99) |
+
+```bash
+# Configure IP
+sudo ip addr add 192.168.123.99/24 dev enp56s0
+sudo ip link set enp56s0 up
+
+# Verify connection
+ping 192.168.123.161
+```
+
+### G1 FSM States
+
+| FSM ID | State | SDK Method |
+|--------|-------|------------|
+| 0 | ZeroTorque | `ZeroTorque()` |
+| 1 | Damp | `Damp()` |
+| 2 | Squat | `Squat()` |
+| 3 | Sit | `Sit()` |
+| 4 | StandUp | `StandUp()` |
+| 500 | Start | `Start()` |
+
+### G1 SDK Examples
+
+| Example | Level | Description |
+|---------|-------|-------------|
+| g1_loco_client | High | Walking, poses, FSM control |
+| g1_ankle_swing_example | Low | Direct ankle motor control |
+| g1_dual_arm_example | Low | Arm control, trajectories |
+| g1_arm_action_example | High | Predefined arm gestures |
+| g1_arm5_sdk_dds_example | High | 5-DOF arms via arm_sdk |
+| g1_arm7_sdk_dds_example | High | 7-DOF arms via arm_sdk |
+| g1_dex3_example | High | Dex3 grippers |
+| g1_audio_client_example | High | Audio, TTS, LED |
+| g1_termination | Utility | Safety monitoring |
+
+### Known Issue: C++ SDK Connection
+
+C++ SDK may show "Lost connection!" while `cyclonedds ps` sees topics. This is due to bundled CycloneDDS incompatibility.
+
+**Solution:** Use Python SDK instead:
+
+```python
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+
+ChannelFactoryInitialize(0, "enp56s0")
+sub = ChannelSubscriber("rt/lowstate", LowState_)
+sub.Init()
+msg = sub.Read()  # Works!
+```
+
+## Detailed Documentation
+
+See `G1_SDK_DOCUMENTATION.md` for comprehensive G1 SDK guide.
+
+See `unitree_rl_lab/CLAUDE.md` for comprehensive guides on:
+- Motion capture pipelines (Rokoko, 4D-Humans)
+- G1-23DOF conversion from 29DOF
+- xr_teleoperate VR control
+- unitree_sim_isaaclab manipulation tasks
+- Troubleshooting common issues
+
+
+===== FILE: ./cyclonedds/.azure/coverity-scan.yml =====
+#
+# Copyright(c) 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+#
+# Azure Pipeline specifically for building and submitting to Coverity Scan
+#
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: "0 12 * * *"
+    branches:
+      include: [ master ]
+    always: false
+
+strategy:
+  matrix:
+    'Ubuntu 20.04 LTS with Clang 10 (Debug, x86_64)':
+      image: ubuntu-20.04
+      cc: clang
+      cxx: clang++
+
+pool:
+  vmImage: $(image)
+
+steps:
+  ## Fetch version number to ensure up-to-date cache
+  - bash: |
+      set -e
+      slug=$(echo "${BUILD_REPOSITORY_URI}" | sed -nE 's#.*/([^/]+/[^\]+)#\1#p')
+      headers=$(basename $(mktemp "$(pwd)/curl.XXXXXXXX"))
+      code=$(curl -X HEAD -s -S -F project="${slug}" \
+                                -F token="${token}" \
+                                -o /dev/null -D ${headers} -w '%{http_code}' \
+                                "https://scan.coverity.com/download/cxx/linux64")
+      [ "${code}" != "200" ] && echo "cURL exited with ${code}" 1>&2 && exit 1
+      file=$(sed -n -E 's/.*filename="([^"]+)".*/\1/p' ${headers})
+      echo "###vso[task.setvariable variable=cov_archive;]${file}"
+      echo "###vso[task.setvariable variable=cov_analysis;]$(pwd)/cov-analysis"
+      echo "###vso[task.setvariable variable=PATH;]$(pwd)/cov-analysis/bin:${PATH}"
+      rm -f ${headers}
+    name: setup_coverity
+    env:
+      token: $(COVERITY_SCAN_TOKEN)
+  - task: Cache@2
+    inputs:
+      key: coverity | 1 | "$(cov_archive)"
+      path: $(cov_analysis)
+      cacheHitVar: coverity_cached
+    name: cache_coverity
+  ## Download Coverity on cache miss
+  - bash: |
+      set -e
+      slug=$(echo "${BUILD_REPOSITORY_URI}" | sed -nE 's#.*/([^/]+/[^\]+)#\1#p')
+      headers=$(basename $(mktemp "$(pwd)/tmp.XXXXXXXX"))
+      code=$(curl -s -S -F project="${slug}" \
+                        -F token="${token}" \
+                        -O -J -D ${headers} -w '%{http_code}' \
+                        "https://scan.coverity.com/download/cxx/linux64")
+      [ "${code}" != "200" ] && echo "cURL exited with ${code}" 1>&2 && exit 1
+      file=$(sed -n -E 's/^.*filename="([^"]+)".*$/\1/p' ${headers})
+      tar -xzf ${file} -C .
+      dir=$(find . -type d -name "cov-analysis*" | head -1)
+      mv "${dir}" "${COV_ANALYSIS}"
+      rm -f ${headers} "${file}"
+    name: install_coverity
+    condition: ne(variables['coverity_cached'], 'true')
+    env:
+      token: $(COVERITY_SCAN_TOKEN)
+  - bash: |
+      set -e -x
+      echo "###vso[task.setvariable variable=scan_build;]cov-build --dir $(pwd)/cov-int"
+      cov-configure --clang
+    name: configure_coverity
+  - template: /.azure/templates/build-test.yml
+  ## Submit to Coverity Scan
+  - bash: |
+      set -e -x
+      slug=$(echo "${BUILD_REPOSITORY_URI}" | sed -nE 's#.*/([^/]+/[^\]+)#\1#p')
+      tar -czf analysis-results.tgz cov-int
+      code=$(curl -s -S -F project="${slug}" \
+                        -F token="${token}" \
+                        -F file=@analysis-results.tgz \
+                        -F version=$(git rev-parse --short HEAD) \
+                        -F description="Azure Pipelines build" \
+                        -F email="${COVERITY_SCAN_EMAIL:=cyclonedds-inbox@eclipse.org}" \
+                        -w '%{http_code}' \
+                        "https://scan.coverity.com/builds")
+      [[ "${code}" =~ "success" ]] || (echo "cURL exited with ${code}" 1>&2 && exit 1)
+      rm -f analysis-results.tgz
+    name: submit_to_coverity_scan
+    env:
+      token: $(COVERITY_SCAN_TOKEN)
+  ## Save Coverity build log for debugging
+  - task: PublishBuildArtifacts@1
+    inputs:
+      pathToPublish: cov-int/build-log.txt
+      artifactName: 'coverity-build-log.txt'
+
+
+===== FILE: ./cyclonedds/azure-pipelines.yml =====
+#
+# Copyright(c) 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+trigger: [ '*' ]
+pr: [ '*' ]
+
+
+variables:
+  cyclonedds_uri: '<CycloneDDS><Domain><Internal><EnableExpensiveChecks>rhc,whc</EnableExpensiveChecks><LivelinessMonitoring>true</LivelinessMonitoring></Internal><Tracing><Verbosity>config</Verbosity><OutputFile>stderr</OutputFile></Tracing></Domain></CycloneDDS>'
+
+jobs:
+- job: BuildAndTest
+  pool:
+    vmImage: $(image)
+  strategy:
+    matrix:
+      'Ubuntu 20.04 LTS with GCC 10 (Debug, x86_64)':
+        image: ubuntu-20.04
+        analyzer: on
+        # not enabling "undefined" because of some false positives
+        sanitizer: address
+        cc: gcc-10
+        coverage: on
+      'Ubuntu 20.04 LTS with GCC 10 (Debug, x86_64, Iceoryx)':
+        image: ubuntu-20.04
+        #analyzer: on  # disabled for now because of warnings
+        sanitizer: address,undefined
+        iceoryx: on
+        cc: gcc-10
+        coverage: on
+      'Ubuntu 20.04 LTS with GCC 10 (Release, x86_64)':
+        image: ubuntu-20.04
+        build_type: Release
+        sanitizer: undefined
+        cc: gcc-10
+      'Ubuntu 20.04 LTS with GCC 10 (Debug, x86_64, security only)':
+        image: ubuntu-20.04
+        sanitizer: address,undefined
+        ssl: off
+        lifespan: off
+        deadline: off
+        type_discovery: off
+        topic_discovery: off
+        idlc_testing: off # temporary dislabled because of passing -t option to idlc in this test for recursive types
+        cc: gcc-10
+      'Ubuntu 22.04 LTS with GCC 10 (Debug, x86_64, no tests)':
+        image: ubuntu-22.04
+        cc: gcc-10
+        testing: off
+        idlc_xtests: off
+      'Ubuntu 22.04 LTS with Clang 12 (Debug, x86_64)':
+        image: ubuntu-22.04
+        analyzer: on
+        sanitizer: address,undefined
+        cc: clang-10
+      'Ubuntu 20.04 LTS with Clang 10 (Debug, x86_64, no security)':
+        image: ubuntu-20.04
+        sanitizer: address,undefined
+        security: off
+        cc: clang-10
+      'Ubuntu 20.04 LTS with Clang 10 (Release, x86_64, no topic discovery)':
+        image: ubuntu-20.04
+        build_type: Release
+        sanitizer: undefined
+        topic_discovery: off
+        idlc_testing: off # temporary dislabled because of passing -t option to idlc in this test for recursive types
+        cc: clang-10
+      'macOS 11 with Clang 12 (Debug, x86_64)':
+        image: macOS-11
+        sanitizer: address,undefined
+        cc: clang
+      'macOS 11 with Clang 12 (Release, x86_64)':
+        image: macOS-11
+        build_type: Release
+        sanitizer: undefined
+        cc: clang
+      'macOS 11 with Clang 13 (Release, x86_64)':
+        image: macOS-11
+        build_type: Release
+        sanitizer: undefined
+        cc: clang
+        coverage: on
+      'macOS 12 with gcc 12 (Debug, analyzer, x86_64)':
+        image: macOS-12
+        sanitizer: undefined
+        deadline_update_skip: on
+        cc: gcc-12
+        analyzer: on
+      # 32-bit Windows: without SSL/security because Chocolateley only provides 64-bit OpenSSL
+      'Windows 2019 with Visual Studio 2019 (Visual Studio 2017, Debug, x86, no security)':
+        arch: x86
+        image: windows-2019
+        ssl: off
+        security: off
+        idlc_xtests: off
+        generator: 'Visual Studio 16 2019'
+        toolset: v141
+      'Windows 2019 with Visual Studio 2019 (Debug, x86_64)':
+        image: windows-2019
+        idlc_testing: off
+        generator: 'Visual Studio 16 2019'
+      'Windows 2019 with Visual Studio 2019 (Release, x86_64)':
+        image: windows-2019
+        build_type: Release
+        idlc_testing: off
+        generator: 'Visual Studio 16 2019'
+      #'Windows 2019 with GCC 10 (Debug, x86_64)':
+      #  image: windows-2019
+      #  build_type: Debug
+      #  idlc_testing: off
+      #  generator: 'MinGW Makefiles'
+      #  cc: 'C:/msys64/mingw64/bin/gcc.exe'
+      #  cxx: 'C:/msys64/mingw64/bin/g++.exe'
+
+  steps:
+    - template: /.azure/templates/build-test.yml
+
+- job: CoverageAndTestsReport
+  dependsOn: BuildAndTest
+  condition: succeededOrFailed()  # Always run, even when failed tests, because they should be reported in the dasboard of course!
+  pool:
+    vmImage: ubuntu-20.04
+  steps:
+  - bash: |
+      mkdir coverage
+  - task: DownloadPipelineArtifact@2
+    inputs:
+      path: coverage
+    displayName: Download Coverage
+  - task: UsePythonVersion@0
+  - bash: |
+      python -m pip install gcovr==5.0 --user --upgrade
+      ls coverage
+      gcovr -a coverage/**/*.json --xml-pretty --output coverage.xml
+    displayName: Combine coverage reports
+  - task: PublishCodeCoverageResults@1
+    displayName: Publish Cobertura Coverage Report
+    inputs:
+      codeCoverageTool: Cobertura
+      summaryFileLocation: coverage.xml
+
+
+===== FILE: ./cyclonedds/.azure/templates/build-test.yml =====
+#
+# Copyright(c) 2021 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+#
+# Template with basic build and test instructions to be included by pipelines.
+#
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.8'
+    name: install_python
+  # Set defaults from steps to share them among pipelines
+  - bash: |
+      [[ -n "${ARCH}" ]] || \
+        echo "###vso[task.setvariable variable=arch;]x86_64"
+      [[ -n "${BUILD_TYPE}" ]] || \
+        echo "###vso[task.setvariable variable=build_type;]Debug"
+    name: setup
+  - bash: |
+      echo "###vso[task.setvariable variable=pip_cache;]${HOME}/.cache/pip"
+      echo "###vso[task.setvariable variable=PATH;]$(python3 -m site --user-base)/bin:${PATH}"
+      echo "###vso[task.setvariable variable=build_tool_options;]-j 4"
+      sudo apt install -y clang clang-tools clang-tidy
+    condition: eq(variables['Agent.OS'], 'Linux')
+    name: setup_linux
+  - bash: |
+      set -e -x
+      sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate off
+      echo "###vso[task.setvariable variable=pip_cache;]${HOME}/Library/Caches/pip"
+      echo "###vso[task.setvariable variable=PATH;]$(python3 -m site --user-base)/bin:${PATH}"
+      echo "###vso[task.setvariable variable=build_tool_options;]-j 4"
+    condition: eq(variables['Agent.OS'], 'Darwin')
+    name: setup_macos
+  # Use PowerShell rather than Bash to ensure Windows-style paths
+  - pwsh: |
+      $python_bin = python -m site --user-base
+      Write-Host "###vso[task.setvariable variable=pip_cache;]${env:LOCALAPPDATA}\\pip\\Cache"
+      Write-Host "###vso[task.setvariable variable=PATH;]$python_bin\\bin;${env:PATH}"
+      # Visual Studio is most likely used on Windows agents
+      if (${env:GENERATOR} -match "2019" -and -not ${env:PLATFORM}) {
+        # Make sure platform matches arch if not specified
+        if (${env:ARCH} -match "arm*") {
+          Write-Host "###vso[task.setvariable variable=platform;]ARM"
+        } elseif (${env:ARCH} -eq "x86") {
+          Write-Host "###vso[task.setvariable variable=platform;]Win32"
+        } else {
+          Write-Host "###vso[task.setvariable variable=platform;]x64"
+        }
+      }
+      if (${env:GENERATOR} -match "Visual Studio") {
+        Write-Host "###vso[task.setvariable variable=build_tool_options;]-nologo -verbosity:minimal -maxcpucount:4 -p:CL_MPCount=4"
+      } else {
+        Write-Host "###vso[task.setvariable variable=build_tool_options;]-j 4"
+      }
+    condition: eq(variables['Agent.OS'], 'Windows_NT')
+    name: setup_windows
+  - task: Cache@2
+    inputs:
+      key: pip | 2 | $(Agent.OS)
+      path: $(pip_cache)
+    name: cache_pip
+  - bash: |
+      set -e -x
+      python -m pip install pip wheel setuptools --user --upgrade
+      python -m pip install pre-commit --user --upgrade
+      pre-commit run --all-files
+    name: run_pre_commit
+  - bash: |
+      python -m pip install gcovr==5.0 --user --upgrade
+    name: install_gcovr
+  - bash: |
+      set -e -x
+      sudo apt install libacl1-dev libncurses5-dev pkg-config
+      git clone --depth 1 \
+                --branch "${ICEORYX_BRANCH:-release_2.0}" \
+                "${ICEORYX_REPOSITORY:-https://github.com/eclipse-iceoryx/iceoryx.git}" \
+                iceoryx
+      mkdir iceoryx/build
+      cd iceoryx/build
+      [[ "${AGENT_OS}" == 'Darwin' ]] && BUILD_TOOL_OPTIONS="-j 4"
+      cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            -DCMAKE_BUILD_SHARED_LIBS=on \
+            -DCMAKE_INSTALL_PREFIX=install \
+            ${GENERATOR:+-G} "${GENERATOR}" -A "${PLATFORM}" -T "${TOOLSET}" ../iceoryx_meta
+      cmake --build . --config ${BUILD_TYPE} --target install -- ${BUILD_TOOL_OPTIONS}
+    condition: eq(variables['iceoryx'], 'on')
+    name: install_iceoryx
+  - bash: |
+      set -e -x
+      mkdir build
+      cd build
+      prefix_path="${BUILD_SOURCESDIRECTORY}/iceoryx/build/install"
+      if [[ "${AGENT_OS}" == 'Darwin' ]] ; then
+        prefix_path="${prefix_path}:`brew --prefix openssl`"
+        # Azure sometimes adds a spurious ' to BUILD_TOOL_OPTIONS
+        BUILD_TOOL_OPTIONS="-j 4"
+      fi
+      cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            -DCMAKE_INSTALL_PREFIX=install \
+            -DCMAKE_PREFIX_PATH="${prefix_path//:/;}" \
+            -DANALYZER=${ANALYZER:-off} \
+            -DSANITIZER=${SANITIZER:-none} \
+            -DENABLE_SSL=${SSL:-on} \
+            -DENABLE_SECURITY=${SECURITY:-on} \
+            -DENABLE_LIFESPAN=${LIFESPAN:-on} \
+            -DENABLE_DEADLINE_MISSED=${DEADLINE_MISSED:-on} \
+            -DENABLE_TYPE_DISCOVERY=${TYPE_DISCOVERY:-on} \
+            -DENABLE_TOPIC_DISCOVERY=${TOPIC_DISCOVERY:-on} \
+            -DENABLE_COVERAGE=${COVERAGE:-off} \
+            -DENABLE_SHM=${ICEORYX:-off} \
+            -DBUILD_TESTING=on \
+            -DBUILD_IDLC_TESTING=${IDLC_TESTING:-on} \
+            -DBUILD_EXAMPLES=on \
+            -DWERROR=on \
+            ${GENERATOR:+-G} "${GENERATOR}" -A "${PLATFORM}" -T "${TOOLSET}" ..
+      ${SCAN_BUILD} cmake --build . --config ${BUILD_TYPE} --target install -- ${BUILD_TOOL_OPTIONS}
+      cmake --build . --config ${BUILD_TYPE} --target package -- ${BUILD_TOOL_OPTIONS}
+    name: script
+  - bash: |
+      set -e -x
+      cd build
+      ctest -j 4 --output-on-failure -T test -E '^CUnit_ddsrt_random_default_random$' -C ${BUILD_TYPE}
+      [[ "${BUILD_TYPE}" != 'Release' ]] || [[ "${COVERAGE:-off}" == 'off' ]] || \
+        ${SHELL} ../src/tools/ddsperf/sanity.bash
+      [[ "${SSL:-on}" != 'on' || "${SECURITY:-on}" != 'on' ]] || \
+        diff --strip-trailing-cr ../etc/cyclonedds.rnc docs/cyclonedds.rnc && \
+        diff --strip-trailing-cr ../etc/cyclonedds.xsd docs/cyclonedds.xsd && \
+        diff --strip-trailing-cr ../docs/manual/options.md docs/manual/options.md
+      [[ "${SANITIZER:-none}" == 'none' ]] || \
+        export CFLAGS="-fsanitize=${SANITIZER}" LDFLAGS="-fsanitize=${SANITIZER}"
+      INSTALLPREFIX="$(pwd)/install"
+      mkdir helloworld
+      cd helloworld
+      cmake -DCMAKE_PREFIX_PATH="${INSTALLPREFIX}" \
+            -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            ${GENERATOR:+-G} "${GENERATOR}" -A "${PLATFORM}" -T "${TOOLSET}" "${INSTALLPREFIX}/share/CycloneDDS/examples/helloworld"
+      cmake --build . --config ${BUILD_TYPE} -- ${BUILD_TOOL_OPTIONS}
+    condition: ne(variables['testing'], 'off')
+    name: test
+    displayName: Test
+  - bash: |
+      set -e -x
+      cd build
+      [[ "${AGENT_OS}" == 'Darwin' ]] && BUILD_TOOL_OPTIONS="-j 4"
+      cmake --build . --config ${BUILD_TYPE} --target gcov -- ${BUILD_TOOL_OPTIONS}
+      gcovr --exclude '.*/tests/.*' --root "${BUILD_SOURCESDIRECTORY}" --json "$(System.DefaultWorkingDirectory)/coverage-$(Agent.JobName).json"
+    name: generate_code_coverage
+    displayName: Generate coverage artifact
+    condition: and(succeededOrFailed(), eq(variables['coverage'], 'on'))
+  - publish: $(System.DefaultWorkingDirectory)/coverage-$(Agent.JobName).json
+    artifact: coverage-$(Agent.JobName)
+    displayName: Publish coverage artifact
+    condition: and(succeededOrFailed(), eq(variables['coverage'], 'on'))
+  - task: PublishTestResults@2
+    inputs:
+      testRunTitle: $(Agent.JobName)
+      testRunner: CTest
+      testResultsFiles: '**/Test.xml'
+      searchFolder: $(System.DefaultWorkingDirectory)/build/Testing
+      platform: $(arch)
+      configuration: $(build_type)
+    name: publish_test_results
+    displayName: Publish test results
+    condition: succeededOrFailed()
+
+
+===== FILE: ./cyclonedds/build/CMakeCache.txt =====
+# This is the CMakeCache file.
+# For build in directory: /home/akylbek/Документы/unitree_alashed/cyclonedds/build
+# It was generated by CMake: /usr/bin/cmake
+# You can edit this file to change values found and used by cmake.
+# If you do not want to change any of the values, simply exit the editor.
+# If you do want to change a value, simply edit, save, and exit the editor.
+# The syntax for the file is as follows:
+# KEY:TYPE=VALUE
+# KEY is the name of a variable in the cache.
+# TYPE is a hint to GUIs for the type of VALUE, DO NOT EDIT TYPE!.
+# VALUE is the current value for the KEY.
+
+########################
+# EXTERNAL cache entries
+########################
+
+//Analyzer to enable on the build.
+ANALYZER:STRING=
+
+//When ON headers are installed to a folder ending with an extra
+// CycloneDDS.   This avoids include directory search order issues
+// when overriding this package
+//\n  from a merged catkin, ament, or colcon workspace.
+APPEND_PROJECT_NAME_TO_INCLUDEDIR:BOOL=OFF
+
+//Build ddsperf tool
+BUILD_DDSPERF:BOOL=ON
+
+//Build documentation.
+BUILD_DOCS:BOOL=OFF
+
+//Build examples.
+BUILD_EXAMPLES:BOOL=OFF
+
+//Build IDL preprocessor
+BUILD_IDLC:BOOL=ON
+
+//Build the idl compiler tests
+BUILD_IDLC_TESTING:BOOL=OFF
+
+//Build the testing tree.
+BUILD_TESTING:BOOL=OFF
+
+//Path to a program.
+CMAKE_ADDR2LINE:FILEPATH=/usr/bin/addr2line
+
+//Path to a program.
+CMAKE_AR:FILEPATH=/usr/bin/ar
+
+//Choose the type of build.
+CMAKE_BUILD_TYPE:STRING=RelWithDebInfo
+
+//Enable/Disable color output during build.
+CMAKE_COLOR_MAKEFILE:BOOL=ON
+
+//C compiler
+CMAKE_C_COMPILER:FILEPATH=/usr/bin/cc
+
+//A wrapper around 'ar' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_C_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-11
+
+//A wrapper around 'ranlib' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_C_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-11
+
+//Flags used by the C compiler during all build types.
+CMAKE_C_FLAGS:STRING=
+
+//Flags used by the C compiler during DEBUG builds.
+CMAKE_C_FLAGS_DEBUG:STRING=-g
+
+//Flags used by the C compiler during MINSIZEREL builds.
+CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+
+//Flags used by the C compiler during RELEASE builds.
+CMAKE_C_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+
+//Flags used by the C compiler during RELWITHDEBINFO builds.
+CMAKE_C_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+
+//Path to a program.
+CMAKE_DLLTOOL:FILEPATH=CMAKE_DLLTOOL-NOTFOUND
+
+//Flags used by the linker during all build types.
+CMAKE_EXE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during DEBUG builds.
+CMAKE_EXE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during MINSIZEREL builds.
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during RELEASE builds.
+CMAKE_EXE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during RELWITHDEBINFO builds.
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Enable/Disable output of compile commands during generation.
+CMAKE_EXPORT_COMPILE_COMMANDS:BOOL=
+
+//User executables (bin)
+CMAKE_INSTALL_BINDIR:PATH=bin
+
+//Read-only architecture-independent data (DATAROOTDIR)
+CMAKE_INSTALL_DATADIR:PATH=
+
+//Read-only architecture-independent data root (share)
+CMAKE_INSTALL_DATAROOTDIR:PATH=share
+
+//Documentation root (DATAROOTDIR/doc/PROJECT_NAME)
+CMAKE_INSTALL_DOCDIR:PATH=
+
+//C header files (include)
+CMAKE_INSTALL_INCLUDEDIR:PATH=include
+
+//Info documentation (DATAROOTDIR/info)
+CMAKE_INSTALL_INFODIR:PATH=
+
+//Object code libraries (lib)
+CMAKE_INSTALL_LIBDIR:PATH=lib
+
+//Program executables (libexec)
+CMAKE_INSTALL_LIBEXECDIR:PATH=libexec
+
+//Locale-dependent data (DATAROOTDIR/locale)
+CMAKE_INSTALL_LOCALEDIR:PATH=
+
+//Modifiable single-machine data (var)
+CMAKE_INSTALL_LOCALSTATEDIR:PATH=var
+
+//Man documentation (DATAROOTDIR/man)
+CMAKE_INSTALL_MANDIR:PATH=
+
+//C header files for non-gcc (/usr/include)
+CMAKE_INSTALL_OLDINCLUDEDIR:PATH=/usr/include
+
+//Install path prefix, prepended onto install directories.
+CMAKE_INSTALL_PREFIX:PATH=/home/akylbek/Документы/unitree_alashed/cyclonedds/install
+
+//Run-time variable data (LOCALSTATEDIR/run)
+CMAKE_INSTALL_RUNSTATEDIR:PATH=
+
+//System admin executables (sbin)
+CMAKE_INSTALL_SBINDIR:PATH=sbin
+
+//Modifiable architecture-independent data (com)
+CMAKE_INSTALL_SHAREDSTATEDIR:PATH=com
+
+//Read-only single-machine data (etc)
+CMAKE_INSTALL_SYSCONFDIR:PATH=etc
+
+//Path to a program.
+CMAKE_LINKER:FILEPATH=/usr/bin/ld
+
+//Path to a program.
+CMAKE_MAKE_PROGRAM:FILEPATH=/usr/bin/gmake
+
+//Flags used by the linker during the creation of modules during
+// all build types.
+CMAKE_MODULE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of modules during
+// DEBUG builds.
+CMAKE_MODULE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of modules during
+// MINSIZEREL builds.
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELEASE builds.
+CMAKE_MODULE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELWITHDEBINFO builds.
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Path to a program.
+CMAKE_NM:FILEPATH=/usr/bin/nm
+
+//Path to a program.
+CMAKE_OBJCOPY:FILEPATH=/usr/bin/objcopy
+
+//Path to a program.
+CMAKE_OBJDUMP:FILEPATH=/usr/bin/objdump
+
+//Value Computed by CMake
+CMAKE_PROJECT_DESCRIPTION:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_HOMEPAGE_URL:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_NAME:STATIC=CycloneDDS
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION:STATIC=0.10.5
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_MAJOR:STATIC=0
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_MINOR:STATIC=10
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_PATCH:STATIC=5
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_TWEAK:STATIC=
+
+//Path to a program.
+CMAKE_RANLIB:FILEPATH=/usr/bin/ranlib
+
+//Path to a program.
+CMAKE_READELF:FILEPATH=/usr/bin/readelf
+
+//Flags used by the linker during the creation of shared libraries
+// during all build types.
+CMAKE_SHARED_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during DEBUG builds.
+CMAKE_SHARED_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during MINSIZEREL builds.
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELEASE builds.
+CMAKE_SHARED_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELWITHDEBINFO builds.
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//If set, runtime paths are not added when installing shared libraries,
+// but are added when building.
+CMAKE_SKIP_INSTALL_RPATH:BOOL=NO
+
+//If set, runtime paths are not added when using shared libraries.
+CMAKE_SKIP_RPATH:BOOL=NO
+
+//Flags used by the linker during the creation of static libraries
+// during all build types.
+CMAKE_STATIC_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during DEBUG builds.
+CMAKE_STATIC_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during MINSIZEREL builds.
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELEASE builds.
+CMAKE_STATIC_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELWITHDEBINFO builds.
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Path to a program.
+CMAKE_STRIP:FILEPATH=/usr/bin/strip
+
+//If this value is on, makefiles will be generated without the

@@ -1,0 +1,3000 @@
+
+### 5.2.4 G1 腕部单目相机
+
+- 物料
+
+|         项目         | 数量 |                             规格                             |                       备注                       |
+| :------------------: | :--: | :----------------------------------------------------------: | :----------------------------------------------: |
+|       单目相机       |  2   | [60FPS、160° FOV](https://e.tb.cn/h.S2YWUJan6ZP8Wqv?tk=MqHK4uvWlLk) |    用于G1机器人（M4010腕部电机）左右腕部视角     |
+|      USB3.0 Hub      |  1   | [仅供参考](https://e.tb.cn/h.S2QB8hVuKbNfqb9?tk=XsBL4uwn2Ch) |               用于连接两路腕部相机               |
+|    M3-1 六角螺母     |  4   |              [仅供参考](https://a.co/d/gQaLtHD)              |                  用于腕部紧固件                  |
+|      M3x12 螺钉      |  4   |           [仅供参考](https://amzn.asia/d/aU9NHSf)            |              用于紧固腕部支架和腕圈              |
+|   M2.5x5 自攻螺钉    |  4   |           [仅供参考](https://amzn.asia/d/0nEz5dJ)            |              用于紧固线卡和腕部支架              |
+| M2x5mm / 6mm自攻螺钉 |  8   |           [仅供参考](https://amzn.asia/d/1msRa5B)            | 用于紧固（相机-相机支架）和（相机支架-相机盖板） |
+
+- 3D打印件
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; text-align: center;">
+  <tr>
+    <th>末端执行器</th>
+    <th>相机支架</th>
+    <th>腕圈支架</th>
+    <th>相机盖板</th>
+    <th>线卡</th>
+    <th>下载链接</th>
+  </tr>
+  <tr>
+    <td><a href="https://www.unitree.com/Dex1-1">Unitree Dex1-1</a></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/e21bd12e56b8442cb460aae93ca85443_1452x1047.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d867000b2cd6496595e5ca373b9e39a9_1133x683.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/eb98c4f275db4d86b94e77746589cd94_1361x712.png" width="120"/></td>
+    <td rowspan="3" valign="middle">
+      <img src="https://oss-global-cdn.unitree.com/static/feefe9b679c34c5b8e88274174e23266_1095x689.png" width="120"/>
+    </td>
+    <td rowspan="3" valign="middle">
+      <a href="https://oss-global-cdn.unitree.com/static/ff287f8f700948b5a30e3f4331a46b51.zip">📥 3D打印件下载链接</a>
+    </td>
+  </tr>
+  <tr>
+    <td><a href="https://www.unitree.com/Dex3-1">Unitree Dex3-1</a></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/69e27c2433694c609f47f8c87265de90_893x741.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/8d49682d9f4a49cdbcfba8660de88b81_982x588.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/901421b01ca440d8bb8459feed1e42ff_1168x754.png" width="120"/></td>
+  </tr>
+  <tr>
+    <td>
+      <a href="https://support.unitree.com/home/en/G1_developer/inspire_dfx_dexterous_hand">Inspire DFX Hand</a> /
+      <a href="https://support.unitree.com/home/en/G1_developer/brainco_hand">Brainco Hand</a>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/b83d56bd28e64ccfb6c30bdcedfb536d_801x887.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/763521d9313e4648b9dd23a3c11d8291_752x906.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/68ed3a1ef0434801adbb73f2f45799e8_808x865.png" width="120"/></td>
+  </tr>
+</table>
+
+## 5.3 🔨 安装示意图（部分）
+
+<table>
+    <tr>
+        <th align="center">项目</th>
+        <th align="center" colspan="2">仿真</th>
+        <th align="center" colspan="2">实物</th>
+    </tr>
+    <tr>
+        <td align="center">头部</td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/head_camera_mount.png" alt="head" width="100%">
+                <figcaption>头部支架</figcaption>
+            </p>
+        </td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/head_camera_mount_install.png" alt="head" width="80%">
+                <figcaption>装配侧视</figcaption>
+            </p>
+        </td>
+        <td align="center" colspan="2">
+            <p align="center">
+                <img src="./img/real_head.jpg" alt="head" width="20%">
+                <figcaption>装配正视</figcaption>
+            </p>
+        </td>
+    </tr>
+    <tr>
+        <td align="center">腕部</td>
+        <td align="center" colspan="2">
+            <p align="center">
+                <img src="./img/wrist_and_ring_mount.png" alt="wrist" width="100%">
+                <figcaption>腕圈及相机支架</figcaption>
+            </p>
+        </td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/real_left_hand.jpg" alt="wrist" width="50%">
+                <figcaption>装配左手</figcaption>
+            </p>
+        </td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/real_right_hand.jpg" alt="wrist" width="50%">
+                <figcaption>装配右手</figcaption>
+            </p>
+        </td>
+    </tr>
+</table>
+
+> 注意：如图中红圈所示，腕圈支架与机器人手腕接缝对齐。
+
+
+===== FILE: ./xr_teleoperate/README_ja-JP.md =====
+<div align="center">
+  <h1 align="center">xr_teleoperate</h1>
+  <a href="https://www.unitree.com/" target="_blank">
+    <img src="https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg" alt="Unitree LOGO" width="15%">
+  </a>
+  <p align="center">
+    <a href="README.md"> English </a> | <a href="README_zh-CN.md">中文</a> | <a>日本語</a>
+  </p>
+  <p align="center">
+    <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki">WiKi</a>
+  </p>
+</div>
+
+# 📺 デモ動画
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <a href="https://www.youtube.com/watch?v=OTWHXTu09wE" target="_blank">
+          <img src="https://img.youtube.com/vi/OTWHXTu09wE/maxresdefault.jpg" alt="Video 1" width="75%">
+        </a>
+        <p><b> G1 (29DoF) + Dex3-1 </b></p>
+      </td>
+      <td align="center" width="50%">
+        <a href="https://www.youtube.com/watch?v=pNjr2f_XHoo" target="_blank">
+          <img src="https://img.youtube.com/vi/pNjr2f_XHoo/maxresdefault.jpg" alt="Video 2" width="75%">
+        </a>
+        <p><b> H1_2 (Arm 7DoF) </b></p>
+      </td>
+    </tr>
+  </table>
+</p>
+
+# 🔖 更新内容
+
+1. **Vuerライブラリをアップグレード**し、より多くのXRデバイスモードに対応しました。これに伴い、プロジェクト名を **`avp_teleoperate`** から **`xr_teleoperate`** に変更しました。従来の Apple Vision Pro に加え、**Meta Quest 3（コントローラー対応）** や **PICO 4 Ultra Enterprise（コントローラー対応）** にも対応しています。
+2. 一部の機能を**モジュール化**し、Gitサブモジュール（`git submodule`）を用いて管理・読み込みを行うことで、コード構造の明確化と保守性を向上させました。
+3. **ヘッドレスモード**、**運用モード**、**シミュレーションモード**を新たに追加し、起動パラメータの設定を最適化しました（第2.2節参照）。**シミュレーションモード**により、環境構成の検証やハードウェア故障の切り分けが容易になります。
+4. デフォルトの手指マッピングアルゴリズムを Vector から **DexPilot** に変更し、指先のつまみ動作の精度と操作性を向上させました。
+5. その他、さまざまな最適化を実施しました。
+
+
+
+# 0. 📖 イントロダクション
+
+このリポジトリでは、**XR（拡張現実）デバイス**（Apple Vision Pro、PICO 4 Ultra Enterprise、Meta Quest 3など）を使用して**Unitreeヒューマノイドロボット**の**遠隔操作**を実装しています。
+
+必要なデバイスと配線図は以下の通りです。
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/3f75e91e41694ed28c29bcad22954d1d_5990x4050.png">
+    <img src="https://oss-global-cdn.unitree.com/static/3f75e91e41694ed28c29bcad22954d1d_5990x4050.png" alt="システム構成図" style="width: 100%;">
+  </a>
+</p>
+
+
+このリポジトリで現在サポートされているデバイス:
+
+<table>
+  <tr>
+    <th align="center">🤖 ロボット</th>
+    <th align="center">⚪ ステータス</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/g1" target="_blank">G1 (29 DoF)</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/g1" target="_blank">G1 (23 DoF)</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/h1" target="_blank">H1 (4自由度アーム)</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/h1" target="_blank">H1_2 (7自由度アーム)</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/Dex1-1" target="_blank">Dex1‑1グリッパー</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/Dex3-1" target="_blank">Dex3‑1多指ハンド</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://support.unitree.com/home/zh/G1_developer/inspire_dfx_dexterous_hand" target="_blank">Inspire多指ハンド</a></td>
+    <td align="center">✅ 実装済み</td>
+  </tr>
+  <tr>
+    <td align="center"> ··· </td>
+    <td align="center"> ··· </td>
+  </tr>
+</table>
+
+
+# 1. 📦 インストール
+
+Ubuntu 20.04と22.04でテスト済みです。他のOSでは設定が異なる場合があります。本ドキュメントでは、主に通常モードについて説明します。
+
+詳細は[公式ドキュメント](https://support.unitree.com/home/zh/Teleoperation)と[OpenTeleVision](https://github.com/OpenTeleVision/TeleVision)を参照してください。
+
+## 1.1 📥 基本設定
+
+```bash
+# Create a conda environment
+(base) unitree@Host:~$ conda create -n tv python=3.10 pinocchio=3.1.0 numpy=1.26.4 -c conda-forge
+(base) unitree@Host:~$ conda activate tv
+# Clone this repo
+(tv) unitree@Host:~$ git clone https://github.com/unitreerobotics/xr_teleoperate.git
+(tv) unitree@Host:~$ cd xr_teleoperate
+# Shallow clone submodule
+(tv) unitree@Host:~/xr_teleoperate$ git submodule update --init --depth 1
+# Install televuer submodule
+(tv) unitree@Host:~/xr_teleoperate$ cd teleop/televuer
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ pip install -e .
+# Generate the certificate files required for televuer submodule
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout key.pem -out cert.pem
+# Install dex-retargeting submodule
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ cd ../robot_control/dex-retargeting/
+(tv) unitree@Host:~/xr_teleoperate/teleop/robot_control/dex-retargeting$ pip install -e .
+# Install additional dependencies required by this repo
+(tv) unitree@Host:~/xr_teleoperate/teleop/robot_control/dex-retargeting$ cd ../../../
+(tv) unitree@Host:~/xr_teleoperate$ pip install -r requirements.txt
+```
+
+## 1.2 🕹️ unitree_sdk2_python
+
+```bash
+# ロボット通信用ライブラリインストール
+(tv) unitree@Host:~$ git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+(tv) unitree@Host:~$ cd unitree_sdk2_python
+(tv) unitree@Host:~/unitree_sdk2_python$ pip install -e .
+```
+
+> **注1**: 元のh1_2ブランチのunitree_dds_wrapperは暫定版でした。現在は公式Python制御ライブラリunitree_sdk2_pythonに移行済みです。
+>
+> **注2**: コマンド前の識別子は「どのデバイスでどのディレクトリで実行するか」を示しています。
+>
+> Ubuntuの`~/.bashrc`デフォルト設定: `PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '`
+>
+> 例: `(tv) unitree@Host:~$ pip install meshcat`
+>
+> - `(tv)` conda環境`tv`を表示
+> - `unitree@Host:~` ユーザー`unitree`が`Host`デバイスにログイン、カレントディレクトリは`$HOME`
+> - `$` Bashシェル（非rootユーザー）
+> - `pip install meshcat` は`Host`で実行するコマンド
+
+# 2. 💻 シミュレーション環境
+
+## 2.1 📥 環境設定
+
+まずunitree_sim_isaaclabをインストールし、READMEに従って設定します。
+
+G1(29 DoF)とDex3ハンド構成でシミュレーションを起動:
+
+```bash
+(base) unitree@Host:~$ conda activate unitree_sim_env
+(unitree_sim_env) unitree@Host:~$ cd ~/unitree_sim_isaaclab
+(unitree_sim_env) unitree@Host:~/unitree_sim_isaaclab$ python sim_main.py --device cpu --enable_cameras --task Isaac-PickPlace-Cylinder-G129-Dex3-Joint --enable_dex3_dds --robot_type g129
+```
+
+シミュレーション起動後、ウィンドウをクリックして有効化。ターミナルに`controller started, start main loop...`と表示されます。
+
+シミュレーションGUI:
+
+<p align="center"> <a href="https://oss-global-cdn.unitree.com/static/bea51ef618d748368bf59c60f4969a65_1749x1090.png"> <img src="https://oss-global-cdn.unitree.com/static/bea51ef618d748368bf59c60f4969a65_1749x1090.png" alt="シミュレーションUI" style="width: 75%;"> </a> </p>
+
+## 2.2 🚀 起動
+
+物理ロボットとシミュレーションの両方でXR制御をサポート。コマンドライン引数でモード選択:
+
+- **基本制御パラメータ**
+
+| ⚙️ パラメータ |                📜 説明                |                         🔘 オプション                         | 📌 デフォルト |
+| :----------: | :----------------------------------: | :----------------------------------------------------------: | :----------: |
+| `--xr-mode`  |           XR入力モード選択           | `hand` (**ハンドトラッキング**) `controller` (**コントローラートラッキング**) |    `hand`    |
+|   `--arm`    | ロボットアームタイプ選択 (0. 📖 参照) |                 `G1_29` `G1_23` `H1_2` `H1`                  |   `G1_29`    |
+|    `--ee`    |   エンドエフェクタ選択 (0. 📖 参照)   |                   `dex1` `dex3` `inspire1`                   |     none     |
+
+- **モードフラグ**
+
+|   ⚙️ フラグ   |                            📜 説明                            |
+| :----------: | :----------------------------------------------------------: |
+|  `--record`  | **データ記録有効化**: **r**押下で開始後、**s**でエピソード記録開始/停止。繰り返し可能 |
+|  `--motion`  | **モーション制御有効化**: 遠隔操作中に独立したロボット制御を許可。<br />ハンドモードではR3リモコンで歩行、コントローラーモードではジョイスティックで歩行 |
+| `--headless` |             GUIなしで実行（ヘッドレスPC2展開用）             |
+|   `--sim`    |               **シミュレーションモード**有効化               |
+
+G1(29 DoF) + Dex3でハンドトラッキング、シミュレーション、記録モードで起動:
+
+```bash
+(tv) unitree@Host:~$ cd ~/xr_teleoperate/teleop/
+(tv) unitree@Host:~/xr_teleoperate/teleop/$ python teleop_hand_and_arm.py --xr-mode=hand --arm=G1_29 --ee=dex3 --sim --record
+# 簡略化（デフォルト適用）:
+(tv) unitree@Host:~/xr_teleoperate/teleop/$ python teleop_hand_and_arm.py --ee=dex3 --sim --record
+```
+
+プログラム起動後、ターミナル表示:
+
+<p align="center"> <a href="https://oss-global-cdn.unitree.com/static/735464d237214f6c9edf8c7db9847a0a_1874x1275.png"> <img src="https://oss-global-cdn.unitree.com/static/735464d237214f6c9edf8c7db9847a0a_1874x1275.png" alt="ターミナル起動ログ" style="width: 75%;"> </a> </p>
+
+次の手順:
+
+1. XRヘッドセット（Apple Vision Pro、PICO4など）を装着
+
+2. 対応するWi-Fiに接続
+
+3. ブラウザ（SafariやPICO Browserなど）で以下にアクセス: `https://192.168.123.2:8012?ws=wss://192.168.123.2:8012`
+
+   > **注1**: このIPは**Host**のIPと一致させる必要あり（`ifconfig`で確認）。
+   > ​**​注2​**: 警告ページが表示される場合があります。[詳細設定]→[IPにアクセス（安全ではない）]を選択。
+
+   <p align="center"> <a href="https://oss-global-cdn.unitree.com/static/cef18751ca6643b683bfbea35fed8e7c_1279x1002.png"> <img src="https://oss-global-cdn.unitree.com/static/cef18751ca6643b683bfbea35fed8e7c_1279x1002.png" alt="vuer_unsafe" style="width: 50%;"> </a> </p>
+
+4. Vuerウェブで[Virtual Reality]をクリック。すべてのプロンプトを許可してVRセッションを開始。
+
+   <p align="center"> <a href="https://oss-global-cdn.unitree.com/static/fdeee4e5197f416290d8fa9ecc0b28e6_2480x1286.png"> <img src="https://oss-global-cdn.unitree.com/static/fdeee4e5197f416290d8fa9ecc0b28e6_2480x1286.png" alt="Vuer UI" style="width: 75%;"> </a> </p>
+
+5. ヘッドセットにロボットの一人称視点が表示されます。ターミナルに接続情報が表示:
+
+```bash
+websocket is connected. id:dbb8537d-a58c-4c57-b49d-cbb91bd25b90
+default socket worker is up, adding clientEvents
+Uplink task running. id:dbb8537d-a58c-4c57-b49d-cbb91bd25b90
+```
+
+6. 急な動きを防ぐため、ロボットの**初期姿勢**に腕を合わせる:
+
+<p align="center"> <a href="https://oss-global-cdn.unitree.com/static/2522a83214744e7c8c425cc2679a84ec_670x867.png"> <img src="https://oss-global-cdn.unitree.com/static/2522a83214744e7c8c425cc2679a84ec_670x867.png" alt="初期姿勢" style="width: 25%;"> </a> </p>
+
+7. ターミナルで**r**を押して遠隔操作を開始。ロボットアームと多指ハンドを制御できます。
+
+8. 遠隔操作中、**s**で記録開始、再度**s**で停止・保存。繰り返し可能。
+
+<p align="center"> <a href="https://oss-global-cdn.unitree.com/static/f5b9b03df89e45ed8601b9a91adab37a_2397x1107.png"> <img src="https://oss-global-cdn.unitree.com/static/f5b9b03df89e45ed8601b9a91adab37a_2397x1107.png" alt="記録プロセス" style="width: 75%;"> </a> </p>
+
+> **注1**: 記録データはデフォルトで`xr_teleoperate/teleop/utils/data`に保存。unitree_IL_lerobotで使用方法を確認。
+> **注2**: データ記録時はディスク容量に注意してください。
+
+## 2.3 🔚 終了
+
+ターミナル（または「record image」ウィンドウ）で**q**を押して終了。
+
+# 3. 🤖 物理環境展開
+
+物理環境展開の手順はシミュレーションと似ていますが、以下の点が異なります:
+
+## 3.1 🖼️ 画像サービス
+
+`xr_teleoperate/teleop/image_server`ディレクトリの`image_server.py`をUnitreeロボット(G1/H1/H1_2など)の**開発用計算ユニットPC2**にコピーし。
+
+```bash
+# 補足: scpコマンドでimage_server.pyをPC2に転送後、sshでPC2にリモートログインして実行可能
+# 開発用計算ユニットPC2のIPが192.168.123.164の場合の転送手順:
+# SSHでPC2にログインし、画像サーバー用フォルダ作成
+(tv) unitree@Host:~$ ssh unitree@192.168.123.164 "mkdir -p ~/image_server"
+# ローカルのimage_server.pyをPC2の~/image_serverディレクトリにコピー
+(tv) unitree@Host:~$ scp ~/xr_teleoperate/teleop/image_server/image_server.py unitree@192.168.123.164:~/image_server/
+```
+
+**PC2**で以下を実行:
+
+```bash
+# 補足: 現在この画像転送プログラムは、OpenCVとRealsense SDKの2つの画像読み取り方法をサポート。`image_server.py`内の`ImageServer`クラスのコメントを参照し、カメラハードウェアに合わせて画像転送サービスを設定。
+# UnitreeロボットPC2のターミナルで実行
+unitree@PC2:~/image_server$ python image_server.py
+# ターミナルに以下の出力が表示:
+# {'fps': 30, 'head_camera_type': 'opencv', 'head_camera_image_shape': [480, 1280], 'head_camera_id_numbers': [0]}
+# [Image Server] Head camera 0 resolution: 480.0 x 1280.0
+# [Image Server] Image server has started, waiting for client connections...
+```
+
+画像サービス起動後、**Host**ターミナルで`image_client.py`を使用して通信テスト可能:
+
+```bash
+(tv) unitree@Host:~/xr_teleoperate/teleop/image_server$ python image_client.py
+```
+
+## 3.2 ✋ Inspireハンドサービス（オプション）
+
+> **Note 1**: Skip this if your config does not use the Inspire hand.
+> **Note 2**: For the G1 robot with [Inspire DFX hand](https://support.unitree.com/home/zh/G1_developer/inspire_dfx_dexterous_hand), see [issue #46](https://github.com/unitreerobotics/xr_teleoperate/issues/46).
+> **Note 3**: For [Inspire FTP hand]((https://support.unitree.com/home/zh/G1_developer/inspire_ftp_dexterity_hand)), see  [issue #48](https://github.com/unitreerobotics/xr_teleoperate/issues/48).
+
+多指ハンド開発を参照して関連環境を設定し、制御プログラムをコンパイル。このURLから多指ハンド制御インターフェースプログラムをダウンロードし、Unitreeロボットの**PC2**にコピー。
+
+Unitreeロボットの**PC2**で以下を実行:
+
+```bash
+unitree@PC2:~$ sudo apt install libboost-all-dev libspdlog-dev
+# プロジェクトビルド
+unitree@PC2:~$ cd h1_inspire_service & mkdir build & cd build
+unitree@PC2:~/h1_inspire_service/build$ cmake .. -DCMAKE_BUILD_TYPE=Release
+unitree@PC2:~/h1_inspire_service/build$ make
+# ターミナル1. h1 inspireハンドサービス実行
+unitree@PC2:~/h1_inspire_service/build$ sudo ./inspire_hand -s /dev/ttyUSB0
+# ターミナル2. サンプル実行
+unitree@PC2:~/h1_inspire_service/build$ ./h1_hand_example
+```
+
+両手が連続的に開閉すれば成功。成功後、ターミナル2の`./h1_hand_example`プログラムを終了。
+
+## 3.3 🚀 起動
+
+> ![Warning](https://img.shields.io/badge/Warning-Important-red)
+>
+> 1. すべての人はロボットから安全な距離を保ち、潜在的な危険を防止してください！
+> 2. このプログラムを実行する前に、少なくとも一度は公式ドキュメントをお読みください。
+> 3. `--motion`なしの場合、ロボットがデバッグモード（L2+R2）に入り、モーション制御プログラムが停止していることを確認してください。これにより潜在的なコマンド競合問題を回避できます。
+> 4. モーションモード（`--motion`あり）を使用する場合、ロボットが制御モード（R3リモコン経由）にあることを確認。
+> 5. モーションモード時:
+>    - 右コントローラー**A** = 遠隔操作終了
+>    - 両ジョイスティック押下 = ソフト非常停止（ダンピングモードに切替）
+>    - 左ジョイスティック = 移動方向;
+>    - 右ジョイスティック = 旋回;
+>    - 最大速度はコード内で制限。
+
+シミュレーションと同じですが、上記の安全警告に従ってください。
+
+## 3.4 🔚 終了
+
+> ![Warning](https://img.shields.io/badge/Warning-Important-red)
+>
+> ロボット損傷を防ぐため、終了前にロボットの腕を初期姿勢に近づけることを推奨。
+>
+> - **デバッグモード**: 終了キー押下後、両腕は5秒以内にロボットの**初期姿勢**に戻り、制御終了。
+> - **モーションモード**: 終了キー押下後、両腕は5秒以内にロボットの**モーション制御姿勢**に戻り、制御終了。
+
+シミュレーションと同じですが、上記の安全警告に従ってください。
+
+# 4. 🗺️ コード構成
+
+```
+xr_teleoperate/
+│
+├── assets                    [ロボットURDF関連ファイル格納]
+│
+├── hardware                  [3Dプリントハードウェアモジュール]
+│
+├── teleop
+│   ├── image_server
+│   │     ├── image_client.py      [ロボット画像サーバーから画像データを受信]
+│   │     ├── image_server.py      [カメラから画像をキャプチャしネットワーク送信（ロボットの開発用計算ユニットPC2で実行）]
+│   │
+│   ├── televuer
+│   │      ├── src/televuer
+│   │         ├── television.py       [XRデバイスの頭部、手首、手・コントローラーのデータを取得]
+│   │         ├── tv_wrapper.py       [取得データの後処理]
+│   │      ├── test
+│   │         ├── _test_television.py [television.pyのテスト]
+│   │         ├── _test_tv_wrapper.py [tv_wrapper.pyのテスト]
+│   │
+│   ├── robot_control
+│   │      ├── src/dex-retargeting [多指ハンドリターゲティングアルゴリズムライブラリ]
+│   │      ├── robot_arm_ik.py     [アームの逆運動学]
+│   │      ├── robot_arm.py        [両腕関節を制御し他をロック]
+│   │      ├── hand_retargeting.py [多指ハンドリターゲティングアルゴリズムラッパー]
+│   │      ├── robot_hand_inspire.py  [inspireハンド関節を制御]
+│   │      ├── robot_hand_unitree.py  [unitreeハンド関節を制御]
+│   │
+│   ├── utils
+│   │      ├── episode_writer.py          [模倣学習用データ記録]
+│   │      ├── weighted_moving_filter.py  [関節データのフィルタリング]
+│   │      ├── rerun_visualizer.py        [記録中のデータ可視化]
+│   │
+│   └── teleop_hand_and_arm.py    [遠隔操作起動実行コード]
+```
+
+# 5. 🛠️ ハードウェア
+
+## 5.1 📋 部品リスト
+
+|          アイテム          | 数量 |                            リンク                            |                             備考                             |
+| :------------------------: | :--: | :----------------------------------------------------------: | :----------------------------------------------------------: |
+| **ヒューマノイドロボット** |  1   |                   https://www.unitree.com                    |                    開発用計算ユニット付属                    |
+|       **XRデバイス**       |  1   | https://www.apple.com/apple-vision-pro/ https://www.meta.com/quest/quest-3 https://www.picoxr.com/products/pico4-ultra-enterprise |                                                              |
+|        **ルーター**        |  1   |                                                              |   **デフォルトモード**で必要; **ワイヤレスモード**では不要   |
+|       **ユーザーPC**       |  1   |                                                              | **シミュレーションモード**では、公式推奨ハードウェアリソースを使用。 |
+|  **ヘッドステレオカメラ**  |  1   |    [参考] http://e.tb.cn/h.TaZxgkpfWkNCakg?tk=KKz03Kyu04u    |                      ロボット頭部視点用                      |
+|  **ヘッドカメラマウント**  |  1   | https://github.com/unitreerobotics/xr_teleoperate/blob/g1/hardware/head_stereo_camera_mount.STEP |                ヘッドステレオカメラ取り付け用                |
+| Intel RealSense D405カメラ |  2   |      https://www.intelrealsense.com/depth-camera-d405/       |                            手首用                            |
+|     手首リングマウント     |  2   | https://github.com/unitreerobotics/xr_teleoperate/blob/g1/hardware/wrist_ring_mount.STEP |                   手首カメラマウントと併用                   |
+|     左手首D405マウント     |  1   | https://github.com/unitreerobotics/xr_teleoperate/blob/g1/hardware/left_wrist_D405_camera_mount.STEP |             左手首RealSense D405カメラ取り付け用             |
+|     右手首D405マウント     |  1   | https://github.com/unitreerobotics/xr_teleoperate/blob/g1/hardware/right_wrist_D405_camera_mount.STEP |             右手首RealSense D405カメラ取り付け用             |
+|       M3-1六角ナット       |  4   |                [参考] https://a.co/d/1opqtOr                 |                          手首固定用                          |
+|         M3x12ネジ          |  4   |              [参考] https://amzn.asia/d/aU9NHSf              |                          手首固定用                          |
+|          M3x6ネジ          |  4   |              [参考] https://amzn.asia/d/0nEz5dJ              |                          手首固定用                          |
+|       **M4x14ネジ**        |  2   |              [参考] https://amzn.asia/d/cfta55x              |                          頭部固定用                          |
+|      **M2x4自攻ネジ**      |  4   |              [参考] https://amzn.asia/d/1msRa5B              |                          頭部固定用                          |
+
+>  注: 太字のアイテムは遠隔操作タスクに必須の設備、その他はデータセット記録用のオプション設備。
+
+## 5.2 🔨 取り付け図
+
+<table> <tr> <th align="center">アイテム</th> <th align="center" colspan="2">シミュレーション</th> <th align="center" colspan="2">実機</th> </tr> <tr> <td align="center">頭部</td> <td align="center"> <p align="center"> <img src="./img/head_camera_mount.png" alt="頭部" width="100%"> <figcaption>頭部マウント</figcaption> </p> </td> <td align="center"> <p align="center"> <img src="./img/head_camera_mount_install.png" alt="頭部" width="80%"> <figcaption>取り付け側面図</figcaption> </p> </td> <td align="center" colspan="2"> <p align="center"> <img src="./img/real_head.jpg" alt="頭部" width="20%"> <figcaption>取り付け正面図</figcaption> </p> </td> </tr> <tr> <td align="center">手首</td> <td align="center" colspan="2"> <p align="center"> <img src="./img/wrist_and_ring_mount.png" alt="手首" width="100%"> <figcaption>手首リングとカメラマウント</figcaption> </p> </td> <td align="center"> <p align="center"> <img src="./img/real_left_hand.jpg" alt="手首" width="50%"> <figcaption>左手取り付け図</figcaption> </p> </td> <td align="center"> <p align="center"> <img src="./img/real_right_hand.jpg" alt="手首" width="50%"> <figcaption>右手取り付け図</figcaption> </p> </td> </tr> </table>
+
+> 注: 手首リングマウントは、ロボットの手首の継ぎ目に合わせて取り付け（画像の赤丸部分）。
+
+# 6. 🙏 謝辞
+
+このコードは以下のオープンソースコードを基にしています。各LICENSEはURLで確認してください:
+
+1. https://github.com/OpenTeleVision/TeleVision
+2. https://github.com/dexsuite/dex-retargeting
+3. https://github.com/vuer-ai/vuer
+4. https://github.com/stack-of-tasks/pinocchio
+5. https://github.com/casadi/casadi
+6. https://github.com/meshcat-dev/meshcat-python
+7. https://github.com/zeromq/pyzmq
+8. https://github.com/Dingry/BunnyVisionPro
+9. https://github.com/unitreerobotics/unitree_sdk2_python
+
+
+===== FILE: ./xr_teleoperate/README.md =====
+<div align="center">
+  <h1 align="center">xr_teleoperate</h1>
+  <a href="https://www.unitree.com/" target="_blank">
+    <img src="https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg" alt="Unitree LOGO" width="15%">
+  </a>
+  <p align="center">
+    <a> English </a> | <a href="README_zh-CN.md">中文</a> | <a href="README_ja-JP.md">日本語</a>
+  </p>
+  <p align="center">
+    <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki" target="_blank"> <img src="https://img.shields.io/badge/GitHub-Wiki-181717?logo=github" alt="Unitree LOGO"></a> <a href="https://discord.gg/ZwcVwxv5rq" target="_blank"><img src="https://img.shields.io/badge/-Discord-5865F2?style=flat&logo=Discord&logoColor=white" alt="Unitree LOGO"> <a href="https://deepwiki.com/unitreerobotics/xr_teleoperate"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a> </a>
+  </p>
+</div>
+
+
+# 📺 Video Demo
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <a href="https://www.youtube.com/watch?v=OTWHXTu09wE" target="_blank">
+          <img src="https://img.youtube.com/vi/OTWHXTu09wE/maxresdefault.jpg" alt="Video 1" width="75%">
+        </a>
+        <p><b> G1 (29DoF) + Dex3-1 </b></p>
+      </td>
+      <td align="center" width="50%">
+        <a href="https://www.youtube.com/watch?v=pNjr2f_XHoo" target="_blank">
+          <img src="https://img.youtube.com/vi/pNjr2f_XHoo/maxresdefault.jpg" alt="Video 2" width="75%">
+        </a>
+        <p><b> H1_2 (Arm 7DoF) </b></p>
+      </td>
+    </tr>
+  </table>
+</p>
+
+
+# 🔖[Release Note](CHANGELOG.md)
+
+## 🏷️ v1.5 (2025.12.29)
+
+- support simulation
+- add CycloneDDS interface name parameter
+- [add caching to speed-up urdf loading](https://github.com/unitreerobotics/xr_teleoperate/commit/6cab654620735bfa347c1cd32a0d8c0c1e6ec343)
+- ...
+
+
+
+# 0. 📖 Introduction
+
+This repository implements **teleoperation** control of a **Unitree humanoid robot** using **XR (Extended Reality) devices** (such as Apple Vision Pro, PICO 4 Ultra Enterprise, or Meta Quest 3). 
+
+> If you have never worked with a Unitree robot before, please at least read up to the “Application Development” chapter in the [official documentation](https://support.unitree.com/main/en) first.
+Additionally, the [Wiki of this repo](https://github.com/unitreerobotics/xr_teleoperate/wiki) contains a wealth of background knowledge that you can reference at any time.
+
+Here are the required devices and wiring diagram,
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/55fb9cd245854810889855010da296f7_3415x2465.png">
+    <img src="https://oss-global-cdn.unitree.com/static/55fb9cd245854810889855010da296f7_3415x2465.png" alt="System Diagram" style="width: 100%;">
+  </a>
+</p>
+
+
+The currently supported devices in this repository:
+
+<table>
+  <tr>
+    <th align="center">🤖 Robot</th>
+    <th align="center">⚪ Status</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/g1" target="_blank">G1 (29 DoF)</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/g1" target="_blank">G1 (23 DoF)</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/h1" target="_blank">H1 (4‑DoF arm)</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/h1" target="_blank">H1_2 (7‑DoF arm)</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/Dex1-1" target="_blank">Dex1‑1 gripper</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.unitree.com/cn/Dex3-1" target="_blank">Dex3‑1 dexterous hand</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://support.unitree.com/home/zh/G1_developer/inspire_dfx_dexterous_hand" target="_blank">Inspire dexterous hand</a></td>
+    <td align="center">✅ Complete</td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.brainco-hz.com/docs/revolimb-hand/" target="_blank"> BrainCo dexterous hand </td>
+    <td style="text-align: center;"> &#9989; Complete </td>
+  </tr>
+  <tr>
+    <td align="center"> ··· </td>
+    <td align="center"> ··· </td>
+  </tr>
+</table>
+
+
+
+# 1. 📦 Installation
+
+We tested our code on Ubuntu 20.04 and Ubuntu 22.04, other operating systems may be configured differently. This document primarily describes the **default mode**.
+
+For more information, you can refer to [Official Documentation ](https://support.unitree.com/home/zh/Teleoperation) and [OpenTeleVision](https://github.com/OpenTeleVision/TeleVision).
+
+## 1.1 📥 basic
+
+```bash
+# Create a conda environment
+(base) unitree@Host:~$ conda create -n tv python=3.10 pinocchio=3.1.0 numpy=1.26.4 -c conda-forge
+(base) unitree@Host:~$ conda activate tv
+# Clone this repo
+(tv) unitree@Host:~$ git clone https://github.com/unitreerobotics/xr_teleoperate.git
+(tv) unitree@Host:~$ cd xr_teleoperate
+# Shallow clone submodule
+(tv) unitree@Host:~/xr_teleoperate$ git submodule update --init --depth 1
+```
+
+```bash
+# Install teleimager submodule
+(tv) unitree@Host:~/xr_teleoperate$ cd teleop/teleimager
+(tv) unitree@Host:~/xr_teleoperate/teleop/teleimager$ pip install -e . --no-deps
+```
+
+```bash
+# Install televuer submodule
+(tv) unitree@Host:~/xr_teleoperate$ cd teleop/televuer
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ pip install -e .
+
+# Configure SSL certificates for the televuer module so that XR devices (e.g., Pico / Quest / Apple Vision Pro) can securely connect via HTTPS / WebRTC
+# 1. Generate certificate files
+# 1.1 For Pico / Quest XR devices
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout key.pem -out cert.pem
+# 1.2 For Apple Vision Pro
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl genrsa -out rootCA.key 2048
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -x509 -new -nodes -key rootCA.key -sha256 -days 365 -out rootCA.pem -subj "/CN=xr-teleoperate"
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl genrsa -out key.pem 2048
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -new -key key.pem -out server.csr -subj "/CN=localhost"
+# Create server_ext.cnf file with the following content (IP.2 should match your host IP, e.g., 192.168.123.2. Use ifconfig or similar to check)
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ vim server_ext.cnf
+subjectAltName = @alt_names
+[alt_names]
+DNS.1 = localhost
+IP.1 = 192.168.123.164
+IP.2 = 192.168.123.2
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl x509 -req -in server.csr -CA rootCA.pem -CAkey rootCA.key -CAcreateserial -out cert.pem -days 365 -sha256 -extfile server_ext.cnf
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ ls
+build  cert.pem  key.pem  LICENSE  pyproject.toml  README.md  rootCA.key  rootCA.pem  rootCA.srl  server.csr  server_ext.cnf  src  test
+# Copy rootCA.pem to Apple Vision Pro via AirDrop and install it
+
+# Enable firewall
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ sudo ufw allow 8012
+
+# 2. Configure certificate paths, choose one method
+# 2.1 User config directory (optional)
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ mkdir -p ~/.config/xr_teleoperate/
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ cp cert.pem key.pem ~/.config/xr_teleoperate/
+# 2.2 Environment variables (optional)
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ echo 'export XR_TELEOP_CERT="$HOME/xr_teleoperate/teleop/televuer/cert.pem"' >> ~/.bashrc
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ echo 'export XR_TELEOP_KEY="$HOME/xr_teleoperate/teleop/televuer/key.pem"' >> ~/.bashrc
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ source ~/.bashrc
+```
+
+
+
+## 1.2 🕹️ unitree_sdk2_python
+
+```bash
+# Install unitree_sdk2_python library which handles communication with the robot
+(tv) unitree@Host:~$ git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+(tv) unitree@Host:~$ cd unitree_sdk2_python
+(tv) unitree@Host:~/unitree_sdk2_python$ pip install -e .
+```
+
+> **Note 1:** For `xr_teleoperate` versions **v1.1 and above**, please ensure that the `unitree_sdk2_python` repository is checked out to a commit **equal to or newer than** [404fe44d76f705c002c97e773276f2a8fefb57e4](https://github.com/unitreerobotics/unitree_sdk2_python/commit/404fe44d76f705c002c97e773276f2a8fefb57e4).
+>
+> **Note 2**: The [unitree_dds_wrapper](https://github.com/unitreerobotics/unitree_dds_wrapper) in the original h1_2 branch was a temporary version. It has now been fully migrated to the official Python-based control and communication library: [unitree_sdk2_python](https://github.com/unitreerobotics/unitree_sdk2_python).
+>
+> **Note 3**: All identifiers in front of the command are meant for prompting: **Which device and directory the command should be executed on**.
+>
+> In the Ubuntu system's `~/.bashrc` file, the default configuration is: `PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '`
+>
+> Taking the command `(tv) unitree@Host:~$ pip install meshcat` as an example:
+>
+> - `(tv)` Indicates the shell is in the conda environment named `tv`.
+> - `unitree@Host:~` Shows the user `\u` `unitree` is logged into the device `\h` `Host`, with the current working directory `\w` as `$HOME`.
+> - `$` shows the current shell is Bash (for non-root users).
+> - `pip install meshcat` is the command `unitree` wants to execute on `Host`.
+>
+> You can refer to [Harley Hahn's Guide to Unix and Linux](https://www.harley.com/unix-book/book/chapters/04.html#H)  and  [Conda User Guide](https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html) to learn more.
+
+
+
+## 1.3 🚀 Launch Parameter Description
+
+- **Basic control parameters**
+
+|      ⚙️ Parameter      |                        📜 Description                         |                     🔘 Available Options                      |     📌 Default     |
+| :-------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: | :---------------: |
+|     `--frequency`     |            Set the FPS for recording and control             |                  Any reasonable float value                  |       30.0        |
+|    `--input-mode`     |       Choose XR input mode (how to control the robot)        |   `hand` (hand tracking)`controller` (controller tracking)   |      `hand`       |
+|   `--display-mode`    |  Choose XR display mode (how to view the robot perspective)  | `immersive` (immersive)`ego` (pass-through + small first-person window)`pass-through` (pass-through only) |    `immersive`    |
+|        `--arm`        |      Select the robot arm type (see 0. 📖 Introduction)       |                 `G1_29` `G1_23` `H1_2` `H1`                  |      `G1_29`      |
+|        `--ee`         | Select the end-effector type of the arm (see 0. 📖 Introduction) |     `dex1` `dex3` `inspire_ftp` `inspire_dfx` `brainco`      |       None        |
+|   `--img-server-ip`   | Set the image server IP address for receiving image streams and configuring WebRTC signaling |                        `IPv4` address                        | `192.168.123.164` |
+| `--network-interface` |    Set the network interface for CycloneDDS communication    |                    Network Interface Name                    |      `None`       |
+
+- **Mode switch parameters**
+
+| ⚙️ Parameter  |                        📜 Description                         |
+| :----------: | :----------------------------------------------------------: |
+|  `--motion`  | **Enable motion control mode** When enabled, the teleoperation program can run alongside the robot’s motion control program.In **hand tracking** mode, the [R3 controller](https://www.unitree.com/cn/R3) can be used to control normal robot walking; in **controller tracking** mode, joysticks can also control the robot’s movement. |
+| `--headless` | **Enable headless mode** For running the program on devices without a display, e.g., the Development Computing Unit (PC2). |
+|   `--sim`    | **Enable [simulation mode](https://github.com/unitreerobotics/unitree_sim_isaaclab)** |
+|   `--ipc`    | **Inter-process communication mode** Allows controlling the xr_teleoperate program’s state via IPC. Suitable for interaction with agent programs. |
+| `--affinity` | **CPU affinity mode** Set CPU core affinity. If you are unsure what this is, do not set it. |
+|  `--record`  | **Enable data recording mode** Press **r** to start teleoperation, then **s** to start recording; press **s** again to stop and save the episode. Press **s** repeatedly to repeat the process. |
+|  `--task-*`  | Configure the save path, target, description, and steps of the recorded task. |
+
+## 1.4 🔄 State Transition Diagram
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/712c312b0ac3401f8d7d9001b1e14645_11655x4305.jpg">
+    <img src="https://oss-global-cdn.unitree.com/static/712c312b0ac3401f8d7d9001b1e14645_11655x4305.jpg" alt="System Diagram" style="width: 85%;">
+  </a>
+</p>
+
+# 2. 💻 Simulation Deployment
+
+## 2.1 📥 Environment Setup
+
+
+First, install [unitree_sim_isaaclab](https://github.com/unitreerobotics/unitree_sim_isaaclab). Follow that repo’s README.
+
+Then launch the simulation with a G1(29 DoF) and Dex3 hand configuration:
+
+```bash
+(base) unitree@Host:~$ conda activate unitree_sim_env
+(unitree_sim_env) unitree@Host:~$ cd ~/unitree_sim_isaaclab
+(unitree_sim_env) unitree@Host:~/unitree_sim_isaaclab$ python sim_main.py --device cpu --enable_cameras --task Isaac-PickPlace-Cylinder-G129-Dex3-Joint --enable_dex3_dds --robot_type g129
+```
+
+💥💥💥 NOTICE❗
+
+> **After simulation starts, click once in the window to activate it.**
+>
+> The terminal will show:  `controller started, start main loop...`
+
+Here is the simulation GUI:
+
+<p align="center">   <a href="https://oss-global-cdn.unitree.com/static/bea51ef618d748368bf59c60f4969a65_1749x1090.png">     <img src="https://oss-global-cdn.unitree.com/static/bea51ef618d748368bf59c60f4969a65_1749x1090.png" alt="Simulation UI" style="width: 75%;">   </a> </p>
+
+## 2.2 🚀 Launch
+
+This program supports XR control of a physical robot or in simulation. Choose modes with command-line arguments:
+
+Assuming hand tracking with G1(29 DoF) + Dex3 in simulation with recording:
+
+```bash
+(tv) unitree@Host:~$ cd ~/xr_teleoperate/teleop/
+(tv) unitree@Host:~/xr_teleoperate/teleop/$ python teleop_hand_and_arm.py --xr-mode=hand --arm=G1_29 --ee=dex3 --sim --record
+# Simplified (defaults apply):
+(tv) unitree@Host:~/xr_teleoperate/teleop/$ python teleop_hand_and_arm.py --ee=dex3 --sim --record
+```
+
+After the program starts, the terminal shows:
+
+<p align="center">   <a href="https://oss-global-cdn.unitree.com/static/735464d237214f6c9edf8c7db9847a0a_1874x1275.png">     <img src="https://oss-global-cdn.unitree.com/static/735464d237214f6c9edf8c7db9847a0a_1874x1275.png" alt="Terminal Start Log" style="width: 75%;">   </a> </p>
+
+Next steps:
+
+1. Wear your XR headset (e.g. Apple Vision Pro, PICO4, etc.)
+
+2. Connect to the corresponding Wi‑Fi
+
+3. Only proceed if your head camera has WebRTC enabled (`cam_config_server.yaml → head_camera → enable_webrtc: true`); otherwise jump to Step 4. Open a browser (e.g. Safari or PICO Browser) and go to:  
+   **https://192.168.123.164:60001**
+
+   > **Note 1:** This IP is the address of **PC2**—the machine running teleimager service.  
+   > **Note 2:** You may see a warning page like step 4. Click **Advanced**, then **Proceed to IP (unsafe)**. Once the page loads, press the **start** button in the top-left corner; if you see the head-camera preview, the check is successful.
+   >
+   > <p align="center">
+   >   <a href="https://oss-global-cdn.unitree.com/static/777f9c6f42d74eb2a6438d1509a73025_2475x1574.jpg">
+   >     <img src="https://oss-global-cdn.unitree.com/static/777f9c6f42d74eb2a6438d1509a73025_2475x1574.jpg" alt="webrtc_unsafe" style="width: 50%;">
+   >   </a>
+   > </p>
+   >
+   > **Note 3:** This step serves two purposes:  
+   >
+   > 1. Verify that the teleimager service is running correctly.  
+   > 2. Manually trust the WebRTC self-signed certificate.  
+   >
+   > Once this has been done on the same device with the same certificate, you can skip it on subsequent launches.
+
+4. Open a browser (e.g. Safari or PICO Browser) and go to:  `https://192.168.123.2:8012/?ws=wss://192.168.123.2:8012`
+
+   > **Note 1**: This IP must match your **Host** IP (check with `ifconfig`).
+   >
+   > **Note 2**: You may see a warning page. Click **Advanced**, then **Proceed to IP (unsafe)**.
+
+   <p align="center">
+     <a href="https://oss-global-cdn.unitree.com/static/cef18751ca6643b683bfbea35fed8e7c_1279x1002.png">
+       <img src="https://oss-global-cdn.unitree.com/static/cef18751ca6643b683bfbea35fed8e7c_1279x1002.png" alt="vuer_unsafe" style="width: 50%;">
+     </a>
+   </p>
+
+5. In the Vuer web, click **Virtual Reality**. Allow all prompts to start the VR session.
+
+   <p align="center">  <a href="https://oss-global-cdn.unitree.com/static/fdeee4e5197f416290d8fa9ecc0b28e6_2480x1286.png">    <img src="https://oss-global-cdn.unitree.com/static/fdeee4e5197f416290d8fa9ecc0b28e6_2480x1286.png" alt="Vuer UI" style="width: 75%;">  </a> </p>
+
+6. You’ll see the robot’s first-person view in the headset. The terminal prints connection info:
+
+   ```bash
+   websocket is connected. id:dbb8537d-a58c-4c57-b49d-cbb91bd25b90
+   default socket worker is up, adding clientEvents
+   Uplink task running. id:dbb8537d-a58c-4c57-b49d-cbb91bd25b90
+   ```
+
+7. Align your arm to the **robot’s initial pose** to avoid sudden movements at start:
+
+   <p align="center">  <a href="https://oss-global-cdn.unitree.com/static/2522a83214744e7c8c425cc2679a84ec_670x867.png">    <img src="https://oss-global-cdn.unitree.com/static/2522a83214744e7c8c425cc2679a84ec_670x867.png" alt="Initial Pose" style="width: 25%;">  </a> </p>
+
+8. Press **r** in the terminal to begin teleoperation. You can now control the robot arm and dexterous hand.
+
+9. During teleoperation, press **s** to start recording; press **s** again to stop and save. Repeatable process.
+
+<p align="center">  <a href="https://oss-global-cdn.unitree.com/static/f5b9b03df89e45ed8601b9a91adab37a_2397x1107.png">    <img src="https://oss-global-cdn.unitree.com/static/f5b9b03df89e45ed8601b9a91adab37a_2397x1107.png" alt="Recording Process" style="width: 75%;">  </a> </p>
+
+> **Note 1**: Recorded data is stored in `xr_teleoperate/teleop/utils/data` by default, with usage instructions at this repo:  [unitree_IL_lerobot](https://github.com/unitreerobotics/unitree_IL_lerobot/tree/main?tab=readme-ov-file#data-collection-and-conversion).
+>
+> **Note 2**: Please pay attention to your disk space size during data recording.
+>
+> **Note 3**: In v1.4 and above, the “record image” window has been removed.
+
+## 2.3 🔚 Exit
+
+Press **q** in the terminal (or “record image” window) to quit.
+
+
+
+# 3. 🤖 Physical Deployment
+
+Physical deployment steps are similar to simulation, with these key differences:
+
+## 3.1 🖼️ Image Service
+
+In the simulation environment, the image service is automatically enabled. For physical deployment, you need to manually start the image service based on your specific camera hardware. The steps are as follows:
+
+1. Install the image service program on the **Development Computing Unit PC2** of the Unitree robot (G1/H1/H1_2, etc.)
+
+   ```bash
+   # SSH into PC2 and download the image service repository
+   
+   (base) unitree@PC2:~$ cd ~
+   (base) unitree@PC2:~$ git clone https://github.com/silencht/teleimager
+   
+   # Configure the environment according to the instructions in the teleimager repository README: https://github.com/silencht/teleimager/blob/main/README.md
+   ```
+
+2. On the **local host**, execute the following commands:
+
+   ```bash
+   # Copy the `key.pem` and `cert.pem` files configured in Section 1.1 from the **local host** `xr_teleoperate/teleop/televuer` directory to the corresponding path on PC2
+   
+   # These two files are required by teleimager to start the WebRTC service
+   (tv) unitree@Host:~$ scp ~/xr_teleoperate/teleop/televuer/key.pem ~/xr_teleoperate/teleop/televuer/cert.pem unitree@192.168.123.164:~/teleimager
+   
+   # On PC2, configure the certificate path according to the teleimager repository README, for example:
+   (teleimager) unitree@PC2:~$ cd teleimager
+   (teleimager) unitree@PC2:~$ mkdir -p ~/.config/xr_teleoperate/
+   (teleimager) unitree@PC2:~/teleimager$ cp cert.pem key.pem ~/.config/xr_teleoperate/
+   ```
+
+3. On the **development computing unit PC2**, configure `cam_config_server.yaml` according to the teleimager documentation and start the image service.
+
+   ```bash
+   (teleimager) unitree@PC2:~/image_server$ python -m teleimager.image_server
+   
+   # The following command works the same way
+   (teleimager) unitree@PC2:~/image_server$ teleimager-server
+   ```
+
+4. On the **local host**, execute the following command to subscribe to the images
+
+   ```bash
+   (tv) unitree@Host:~$ cd ~/xr_teleoperate/teleop/teleimager/src
+   (tv) unitree@Host:~/xr_teleoperate/teleop/teleimager/src$ python -m teleimager.image_client --host 192.168.123.164
+   
+   # If the WebRTC image stream is set up, you can also open the URL [https://192.168.123.164:60001](https://192.168.123.164:60001) in a browser and click the Start button to test.
+   ```
+
+   
+
+## 3.2 ✋ Inspire Hand Service (optional)
+
+> **Note 1**: Skip this if your config does not use the Inspire hand.
+>
+> **Note 2**: For G1 robot with [Inspire DFX hand](https://support.unitree.com/home/zh/G1_developer/inspire_dfx_dexterous_hand), related issue [#46](https://github.com/unitreerobotics/xr_teleoperate/issues/46).
+>
+> **Note 3**: For [Inspire FTP hand]((https://support.unitree.com/home/zh/G1_developer/inspire_ftp_dexterity_hand)), related issue [#48](https://github.com/unitreerobotics/xr_teleoperate/issues/48). FTP dexterous hand is now supported. Please refer to the `--ee` parameter for configuration.
+
+First, use [this URL: DFX_inspire_service](https://github.com/unitreerobotics/DFX_inspire_service) to clone the dexterous hand control interface program. And Copy it to **PC2** of  Unitree robots. 
+
+On Unitree robot's **PC2**, execute command:
+
+```bash
+unitree@PC2:~$ sudo apt install libboost-all-dev libspdlog-dev
+# Build project
+unitree@PC2:~$ cd DFX_inspire_service && mkdir build && cd build
+unitree@PC2:~/DFX_inspire_service/build$ cmake ..
+unitree@PC2:~/DFX_inspire_service/build$ make -j6
+
+# (For unitree g1) Terminal 1.
+unitree@PC2:~/DFX_inspire_service/build$ sudo ./inspire_g1
+# or (For unitree h1) Terminal 1.
+unitree@PC2:~/DFX_inspire_service/build$ sudo ./inspire_h1 -s /dev/ttyUSB0
+
+# Terminal 2. Run example
+unitree@PC2:~/DFX_inspire_service/build$ ./hand_example
+```
+
+If two hands open and close continuously, it indicates success. Once successful, close the `./hand_example` program in Terminal 2.
+
+
+
+## 3.3 ✋ BrainCo Hand Service (Optional)
+
+Please refer to the [Repo README](https://github.com/unitreerobotics/brainco_hand_service) for setup instructions.
+
+## 3.4 ✋ Unitree Dex1_1 Service (Optional)
+
+Please refer to the [Repo README](https://github.com/unitreerobotics/dex1_1_service) for setup instructions.
+
+## 3.5 🚀 Launch
+
+>  ![Warning](https://img.shields.io/badge/Warning-Important-red)
+>
+>  1. Everyone must keep a safe distance from the robot to prevent any potential danger!
+>  2. Please make sure to read the [Official Documentation](https://support.unitree.com/home/zh/Teleoperation) at least once before running this program.
+>  3. To use motion mode (with `--motion`), ensure the robot is in control mode (via [R3 remote](https://www.unitree.com/R3)).
+>  5. In motion mode:
+>    - Right controller **A** = Exit teleop
+>    - Both joysticks pressed = soft emergency stop (switch to damping mode)
+>    - Left joystick = drive directions; 
+>    - right joystick = turning; 
+>    - max speed is limited in the code.
+
+Same as simulation but follow the safety warnings above.
+
+## 3.6 🔚 Exit
+
+> ![Warning](https://img.shields.io/badge/Warning-Important-red)
+>
+> To avoid damaging the robot, it is recommended to position the robot's arms close to the initial pose before pressing **q** to exit.
+>
+> - In **Debug Mode**: After pressing the exit key, both arms will return to the robot's **initial pose** within 5 seconds, and then the control will end.
+>
+> - In **Motion Mode**: After pressing the exit key, both arms will return to the robot's **motion control pose** within 5 seconds, and then the control will end.
+
+Same as simulation but follow the safety warnings above.
+
+
+
+# 4. 🗺️ Codebase Overview
+
+```
+xr_teleoperate/
+│
+├── assets                    [Stores robot URDF-related files]
+│
+├── teleop
+│   ├── teleimager            [New image service library, supporting multiple features]
+│   │
+│   ├── televuer
+│   │      ├── src/televuer
+│   │         ├── television.py       [Captures head, wrist, and hand/controller data from XR devices using Vuer]
+│   │         ├── tv_wrapper.py       [Post-processing of captured data]
+│   │      ├── test
+│   │         ├── _test_television.py [Test program for television.py]
+│   │         ├── _test_tv_wrapper.py [Test program for tv_wrapper.py]
+│   │
+│   ├── robot_control
+│   │      ├── src/dex-retargeting [Dexterous hand retargeting algorithm library]
+│   │      ├── robot_arm_ik.py     [Inverse kinematics for the arm]
+│   │      ├── robot_arm.py        [Controls dual-arm joints and locks other parts]
+│   │      ├── hand_retargeting.py [Wrapper for the dexterous hand retargeting library]
+│   │      ├── robot_hand_inspire.py  [Controls Inspire dexterous hand]
+│   │      ├── robot_hand_unitree.py  [Controls Unitree dexterous hand]
+│   │
+│   ├── utils
+│   │      ├── episode_writer.py          [Used to record data for imitation learning]
+│   │      ├── weighted_moving_filter.py  [Filter for joint data]
+│   │      ├── rerun_visualizer.py        [Visualizes recorded data]
+│   │      ├── ipc.py                     [Handles inter-process communication with proxy programs]
+│   │      ├── motion_switcher.py         [Switches motion control states]
+│   │      ├── sim_state_topic.py         [For simulation deployment]
+│   │
+│   └── teleop_hand_and_arm.py    [Startup script for teleoperation]
+
+```
+
+# 5. 🛠️ Hardware
+
+please see [Device document](Device.md).
+
+
+
+# 6. 🙏 Acknowledgement
+
+This code builds upon following open-source code-bases. Please visit the URLs to see the respective LICENSES:
+
+1. https://github.com/OpenTeleVision/TeleVision
+2. https://github.com/dexsuite/dex-retargeting
+3. https://github.com/vuer-ai/vuer
+4. https://github.com/stack-of-tasks/pinocchio
+5. https://github.com/casadi/casadi
+6. https://github.com/meshcat-dev/meshcat-python
+7. https://github.com/zeromq/pyzmq
+8. https://github.com/Dingry/BunnyVisionPro
+9. https://github.com/unitreerobotics/unitree_sdk2_python
+10. https://github.com/ARCLab-MIT/beavr-bot
+
+
+===== FILE: ./xr_teleoperate/README_zh-CN.md =====
+<div align="center">
+  <h1 align="center"> xr_teleoperate </h1>
+  <a href="https://www.unitree.com/" target="_blank">
+    <img src="https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg" alt="Unitree LOGO" width="15%">
+  </a>
+  <p align="center">
+    <a href="README.md"> English </a> | <a>中文</a> | <a href="README_ja-JP.md">日本語</a>
+  </p>
+  <p align="center">
+    <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki" target="_blank"> <img src="https://img.shields.io/badge/GitHub-Wiki-181717?logo=github" alt="Unitree LOGO"></a> <a href="https://discord.gg/ZwcVwxv5rq" target="_blank"><img src="https://img.shields.io/badge/-Discord-5865F2?style=flat&logo=Discord&logoColor=white" alt="Unitree LOGO"></a>
+  </p>
+</div>
+
+
+# 📺 视频演示
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <a href="https://www.bilibili.com/video/BV124m8YXExJ" target="_blank">
+          <img src="./img/video_cover.jpg" alt="Video 1" width="75%">
+        </a>
+        <p><b> G1 (29自由度) + Dex3-1</b></p>
+      </td>
+      <td align="center" width="50%">
+        <a href="https://www.bilibili.com/video/BV1SW421X7kA" target="_blank">
+          <img src="./img/video_cover2.jpg" alt="Video 2" width="75%">
+        </a>
+        <p><b> H1_2 (手臂7自由度) </b></p>
+      </td>
+    </tr>
+  </table>
+</p>
+
+
+# 🔖 [版本说明](CHANGELOG_zh-CN.md)
+
+## 🏷️ v1.5 (2025.12.29)
+
+- 支持**仿真模式**
+- 添加 cyclonedds 网卡名称参数
+- [引入缓存机制以加速 URDF 加载](https://github.com/unitreerobotics/xr_teleoperate/commit/6cab654620735bfa347c1cd32a0d8c0c1e6ec343)
+- ...
+
+
+
+# 0. 📖 介绍
+
+该仓库实现了使用 **XR设备（Extended Reality）**（比如 Apple Vision Pro、PICO 4 Ultra Enterprise 或 Meta Quest 3 等） 对 **宇树（Unitree）人形机器人** 的遥操作控制。
+
+> 如果您之前从没有使用过宇树机器人，那么请您至少先阅读至[官方文档](https://support.unitree.com/main/zh)应用开发章节。
+> 
+> 另外，本仓库的[维基文档](https://github.com/unitreerobotics/xr_teleoperate/wiki)也有很多相关知识可以供您参考。
+
+以下是系统示意图：
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/1804a35aa09a44a9bf9821fafc4a2348_3415x2465.png">
+    <img src="https://oss-global-cdn.unitree.com/static/1804a35aa09a44a9bf9821fafc4a2348_3415x2465.png" alt="Watch the Document" style="width: 100%;">
+  </a>
+</p>
+
+
+以下是本仓库目前支持的设备类型：
+
+<table>
+  <tr>
+    <th style="text-align: center;"> &#129302; 机器人 </th>
+    <th style="text-align: center;"> &#9898; 状态 </th>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.unitree.com/cn/g1" target="_blank"> G1 (29自由度) </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.unitree.com/cn/g1" target="_blank"> G1 (23自由度) </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.unitree.com/cn/h1" target="_blank"> H1 (手臂4自由度) </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.unitree.com/cn/h1" target="_blank"> H1_2 (手臂7自由度) </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.unitree.com/cn/Dex1-1" target="_blank"> Dex1-1 夹爪 </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.unitree.com/cn/Dex3-1" target="_blank"> Dex3-1 灵巧手 </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://support.unitree.com/home/zh/G1_developer/inspire_dfx_dexterous_hand" target="_blank"> 因时灵巧手 </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> <a href="https://www.brainco-hz.com/docs/revolimb-hand/" target="_blank"> 强脑灵巧手 </td>
+    <td style="text-align: center;"> &#9989; 完成 </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"> ··· </td>
+    <td style="text-align: center;"> ··· </td>
+  </tr>
+</table>
+
+
+
+# 1. 📦 安装
+
+我们在 Ubuntu 20.04 和 Ubuntu 22.04 上测试了我们的代码，其他操作系统可能需要不同的配置。本文档主要介绍常规模式。
+
+有关更多信息，您可以参考 [官方文档](https://support.unitree.com/home/zh/Teleoperation) 和 [OpenTeleVision](https://github.com/OpenTeleVision/TeleVision)。
+
+## 1.1 📥 基础环境
+
+```bash
+# 创建 conda 基础环境
+(base) unitree@Host:~$ conda create -n tv python=3.10 pinocchio=3.1.0 numpy=1.26.4 -c conda-forge
+(base) unitree@Host:~$ conda activate tv
+# 克隆本仓库
+(tv) unitree@Host:~$ git clone https://github.com/unitreerobotics/xr_teleoperate.git
+(tv) unitree@Host:~$ cd xr_teleoperate
+# 浅克隆子模块
+(tv) unitree@Host:~/xr_teleoperate$ git submodule update --init --depth 1
+```
+
+```bash
+# 安装 teleimager 模块
+(tv) unitree@Host:~/xr_teleoperate$ cd teleop/teleimager
+(tv) unitree@Host:~/xr_teleoperate/teleop/teleimager$ pip install -e . --no-deps
+```
+
+```bash
+# 安装 televuer 模块
+(tv) unitree@Host:~/xr_teleoperate$ cd teleop/televuer
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ pip install -e .
+# 为 televuer 模块配置 SSL 证书，以便 XR 设备（如 Pico / Quest / Apple Vision Pro）通过 HTTPS / WebRTC 安全连接
+# 1. 生成证书文件
+# 1.1 如果您使用 pico / quest 等 xr 设备
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout key.pem -out cert.pem
+# 1.2 如果您使用 apple vision pro 设备
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl genrsa -out rootCA.key 2048
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -x509 -new -nodes -key rootCA.key -sha256 -days 365 -out rootCA.pem -subj "/CN=xr-teleoperate"
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl genrsa -out key.pem 2048
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl req -new -key key.pem -out server.csr -subj "/CN=localhost"
+  ## 创建 server_ext.cnf 文件，输入以下内容（IP.2 地址应与您的 主机 IP 地址匹配，假设此处地址为 192.168.123.2。可以使用 `ifconfig` 等类似命令查询）
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ vim server_ext.cnf
+subjectAltName = @alt_names
+[alt_names]
+DNS.1 = localhost
+IP.1 = 192.168.123.164
+IP.2 = 192.168.123.2
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ openssl x509 -req -in server.csr -CA rootCA.pem -CAkey rootCA.key -CAcreateserial -out cert.pem -days 365 -sha256 -extfile server_ext.cnf
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ ls
+build  cert.pem  key.pem  LICENSE  pyproject.toml  README.md  rootCA.key  rootCA.pem  rootCA.srl  server.csr  server_ext.cnf  src  test
+# 通过 AirDrop 将 rootCA.pem 复制到 Apple Vision Pro 并安装它
+
+# 开启防火墙
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ sudo ufw allow 8012
+
+# 2. 配置证书路径，以下方式任选其一
+# 2.1 用户配置目录（可选）
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ mkdir -p ~/.config/xr_teleoperate/
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ cp cert.pem key.pem ~/.config/xr_teleoperate/
+# 2.2 环境变量配置（可选）
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ echo 'export XR_TELEOP_CERT="$HOME/xr_teleoperate/teleop/televuer/cert.pem"' >> ~/.bashrc
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ echo 'export XR_TELEOP_KEY="$HOME/xr_teleoperate/teleop/televuer/key.pem"' >> ~/.bashrc
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ source ~/.bashrc
+```
+
+```bash
+# 安装 dex-retargeting 模块
+(tv) unitree@Host:~/xr_teleoperate/teleop/televuer$ cd ../robot_control/dex-retargeting/
+(tv) unitree@Host:~/xr_teleoperate/teleop/robot_control/dex-retargeting$ pip install -e .
+```
+
+```bash
+# 安装本仓库所需的其他依赖库
+(tv) unitree@Host:~/xr_teleoperate/teleop/robot_control/dex-retargeting$ cd ../../../
+(tv) unitree@Host:~/xr_teleoperate$ pip install -r requirements.txt
+```
+
+## 1.2 🕹️ unitree_sdk2_python
+
+```bash
+# 安装 unitree_sdk2_python 库，该库负责开发设备与机器人之间的通信控制功能
+(tv) unitree@Host:~$ git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+(tv) unitree@Host:~$ cd unitree_sdk2_python
+(tv) unitree@Host:~/unitree_sdk2_python$ pip install -e .
+```
+
+> 注意1：在 `xr_teleoperate >= v1.1` 版本中，`unitree_sdk2_python` 仓库的 commit **必须是等于或高于** [404fe44d76f705c002c97e773276f2a8fefb57e4](https://github.com/unitreerobotics/unitree_sdk2_python/commit/404fe44d76f705c002c97e773276f2a8fefb57e4) 版本
+
+> 注意2：原 h1_2 分支中的 [unitree_dds_wrapper](https://github.com/unitreerobotics/unitree_dds_wrapper) 为临时版本，现已全面转换到上述正式的 Python 版控制通信库：[unitree_sdk2_python](https://github.com/unitreerobotics/unitree_sdk2_python)
+
+> 注意3：命令前面的所有标识符是为了提示：该命令应该在哪个设备和目录下执行。
+>
+> p.s. 在 Ubuntu 系统 `~/.bashrc` 文件中，默认配置: `PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '`
+>
+> - 以`(tv) unitree@Host:~$ pip install meshcat` 命令为例：
+>
+> - `(tv)` 表示 shell 此时位于 conda 创建的 tv 环境中；
+>
+> - `unitree@Host:~` 表示用户标识 unitree 在设备 Host 上登录，当前的工作目录为 `$HOME`；
+>
+> - $ 表示当前 shell 为 Bash；
+>
+> - pip install meshcat 是用户标识 unitree 要在 设备 Host 上执行的命令。
+>
+> 您可以参考 [Harley Hahn's Guide to Unix and Linux](https://www.harley.com/unix-book/book/chapters/04.html#H) 和 [Conda User Guide](https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html) 来深入了解这些知识。
+
+## 1.3 🚀 启动参数说明
+
+
+- 基础控制参数
+
+|        ⚙️ 参数         |                            📜 说明                            |                         🔘 目前可选值                         |     📌 默认值      |
+| :-------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: | :---------------: |
+|     `--frequency`     |                     设置录制和控制的 FPS                     |                    任意正常范围内的浮点数                    |       30.0        |
+|    `--input-mode`     |          选择 XR 输入模式（通过什么方式控制机器人）          |   `hand`（**手势跟踪**）<br />`controller`（**手柄跟踪**）   |      `hand`       |
+|   `--display-mode`    |        选择 XR 显示模式（通过什么方式查看机器人视角）        | `immersive`（沉浸式）<br />`ego`（通透+第一人称小窗）<br />`pass-through`（通透） |    `immersive`    |
+|        `--arm`        |            选择机器人设备类型（可参考 0. 📖 介绍）            |          `G1_29`<br />`G1_23`<br />`H1_2`<br />`H1`          |      `G1_29`      |
+|        `--ee`         |       选择手臂的末端执行器设备类型（可参考 0. 📖 介绍）       | `dex1`<br />`dex3`<br />`inspire_ftp`<br />`inspire_dfx`<br />`brainco` |     无默认值      |
+|   `--img-server-ip`   | 设置图像服务器的 IP 地址，用于接收图像服务流、配置 WebRTC 信令服务地址 |                         `IPv4` 地址                          | `192.168.123.164` |
+| `--network-interface` |                设置 cyclonedds 通信的网卡接口                |                           网卡名称                           |      `None`       |
+
+- 模式开关参数
+
+|    ⚙️ 参数    |                            📜 说明                            |
+| :----------: | :----------------------------------------------------------: |
+|  `--motion`  | 【启用**运动控制**模式】<br />开启本模式后，可在机器人运控程序运行下进行遥操作程序。<br />**手势跟踪**模式下，可使用 [R3遥控器](https://www.unitree.com/cn/R3) 控制机器人正常行走；**手柄跟踪**模式下，也可使用[手柄摇杆控制机器人行走](https://github.com/unitreerobotics/xr_teleoperate/blob/375cdc27605de377c698e2b89cad0e5885724ca6/teleop/teleop_hand_and_arm.py#L247-L257)。 |
+| `--headless` | 【启用**无图形界面**模式】<br />适用于本程序部署在开发计算单元（PC2）等无显示器情况 |
+|   `--sim`    | 【启用[**仿真模式**](https://github.com/unitreerobotics/unitree_sim_isaaclab)】 |
+|   `--ipc`    | 【进程间通信模式】<br />可通过进程间通信来控制 xr_teleoperate 程序的状态切换，此模式适合与代理程序进行交互 |
+| `--affinity` | 【CPU亲和模式】<br />设置 CPU 核心亲和性。如果你不知道这是什么，那么请不要设置它。 |
+|  `--record`  | 【启用**数据录制**模式】<br />按 **r** 键进入遥操后，按 **s** 键可开启数据录制，再次按 **s** 键可结束录制并保存本次 episode 数据。<br />继续按下 **s** 键可重复前述过程。 |
+|  `--task-*`  | 此类参数可配置录制的文件保存路径，任务目标、描述、步骤等信息 |
+
+
+## 1.4 🔄 状态转移图
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/09859bdfb48f4b70b51764710381cb49_10805x4235.jpg">
+    <img src="https://oss-global-cdn.unitree.com/static/09859bdfb48f4b70b51764710381cb49_10805x4235.jpg" alt="System Diagram" style="width: 85%;">
+  </a>
+</p>
+
+------
+
+# 2. 💻 仿真部署
+
+## 2.1 📥 环境配置
+
+
+首先，请安装 [unitree_sim_isaaclab](https://github.com/unitreerobotics/unitree_sim_isaaclab)。具体安装步骤，可参考该仓库 README 文档。
+
+其次，启动 unitree_sim_isaaclab 仿真环境。假设使用 G1(29 DoF) 和 Dex3 灵巧手配置进行仿真，则启动命令示例如下：
+
+```bash
+(base) unitree@Host:~$ conda activate unitree_sim_env
+(unitree_sim_env) unitree@Host:~$ cd ~/unitree_sim_isaaclab
+(unitree_sim_env) unitree@Host:~/unitree_sim_isaaclab$ python sim_main.py --device cpu  --enable_cameras  --task  Isaac-PickPlace-Cylinder-G129-Dex3-Joint --enable_dex3_dds --robot_type g129
+```
+
+💥💥💥 请注意❗
+
+> **仿真环境启动后，使用鼠标左键在窗口内点击一次以激活仿真运行状态。**
+>
+> 此时，终端内输出 `controller started, start main loop...`。
+
+仿真界面如下图所示：
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/bea51ef618d748368bf59c60f4969a65_1749x1090.png">
+    <img src="https://oss-global-cdn.unitree.com/static/bea51ef618d748368bf59c60f4969a65_1749x1090.png" alt="Unitree sim isaaclab" style="width: 75%;">
+  </a>
+</p>
+
+
+
+## 2.2 🚀 启动遥操
+
+本程序支持通过 XR 设备（比如手势或手柄）来控制实际机器人动作，也支持在虚拟仿真中运行。你可以根据需要，通过命令行参数来配置运行方式。
+
+根据 1.3 节参数说明以及仿真环境配置，我们假设选择**手势跟踪**来控制 G1(29 DoF) + Dex3 灵巧手设备，同时开启仿真模式和数据录制模式。
+
+则启动命令如下所示：
+
+```bash
+(tv) unitree@Host:~$ cd ~/xr_teleoperate/teleop/
+(tv) unitree@Host:~/xr_teleoperate/teleop/$ python teleop_hand_and_arm.py --xr-mode=hand --arm=G1_29 --ee=dex3 --sim --record
+# 实际上，由于一些参数存在默认值，该命令也可简化为：
+(tv) unitree@Host:~/xr_teleoperate/teleop/$ python teleop_hand_and_arm.py --ee=dex3 --sim --record
+```
+
+程序正常启动后，终端输出信息如下图所示：
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/735464d237214f6c9edf8c7db9847a0a_1874x1275.png">
+    <img src="https://oss-global-cdn.unitree.com/static/735464d237214f6c9edf8c7db9847a0a_1874x1275.png" alt="start_terminal_log" style="width: 75%;">
+  </a>
+</p>
+
+接下来，执行以下步骤：
+
+1. 戴上您的 XR 头显设备（比如 apple vision pro 或 pico4 ultra enterprise等）
+
+2. 连接对应的 WiFi 热点
+
+3. 如果您头部相机开启了WebRTC功能（`cam_config_server.yaml => head_camera => enable_webrtc: true`），那么执行此步骤，否则直接跳到第 4 步。打开浏览器应用（比如 Safari 或 PICO Browser），输入并访问网址：https://192.168.123.164:60001
+
+   > 注意1：此 IP 地址为开启teleimager图像服务的 PC2 设备 IP
+
+   > 注意2：此时可能弹出类似第4步相同的警告提示。请点击`Advanced`按钮后，继续点击 `Proceed to ip (unsafe)` 按钮，使用非安全方式继续登录WebRTC图像服务器。进入后，点击左上角`start`按钮，如果预览到头部相机图像，那么操作成功。
+   >
+   > <p align="center">
+   >   <a href="https://oss-global-cdn.unitree.com/static/777f9c6f42d74eb2a6438d1509a73025_2475x1574.jpg">
+   >     <img src="https://oss-global-cdn.unitree.com/static/777f9c6f42d74eb2a6438d1509a73025_2475x1574.jpg" alt="webrtc_unsafe" style="width: 50%;">
+   >   </a>
+   > </p>
+   >
+   > 注意3：此步骤目的有两个：一是检测头部相机服务是否正常；二是手动信任 `webrtc` 自签名证书。相同设备与自签名证书条件下执行一次本步骤后，再次启动时可跳过该步。
+
+4. 打开浏览器应用（比如 Safari 或 PICO Browser），输入并访问网址：https://192.168.123.2:8012/?ws=wss://192.168.123.2:8012
+
+   > 注意1：此 IP 地址应与您的 **主机** IP 地址匹配。该地址可以使用 `ifconfig` 等类似命令查询。
+
+   > 注意2：此时可能弹出下图所示的警告信息。请点击`Advanced`按钮后，继续点击 `Proceed to ip (unsafe)` 按钮，使用非安全方式继续登录服务器。
+
+   <p align="center">
+     <a href="https://oss-global-cdn.unitree.com/static/cef18751ca6643b683bfbea35fed8e7c_1279x1002.png">
+       <img src="https://oss-global-cdn.unitree.com/static/cef18751ca6643b683bfbea35fed8e7c_1279x1002.png" alt="vuer_unsafe" style="width: 50%;">
+     </a>
+   </p>
+
+5. 进入`Vuer`网页界面后，点击 **`Virtual Reality`** 按钮。在允许后续的所有对话框后，启动 VR 会话。界面如下图所示：
+
+   <p align="center">
+     <a href="https://oss-global-cdn.unitree.com/static/fdeee4e5197f416290d8fa9ecc0b28e6_2480x1286.png">
+       <img src="https://oss-global-cdn.unitree.com/static/fdeee4e5197f416290d8fa9ecc0b28e6_2480x1286.png" alt="vuer" style="width: 75%;">
+     </a>
+   </p>
+
+6. 此时，您将会在 XR 头显设备中看到机器人的第一人称视野。同时，终端打印出链接建立的信息：
+
+   ```bash
+   websocket is connected. id:dbb8537d-a58c-4c57-b49d-cbb91bd25b90
+   default socket worker is up, adding clientEvents 
+   Uplink task running. id:dbb8537d-a58c-4c57-b49d-cbb91bd25b90
+   ```
+
+7. 然后，将手臂形状摆放到与**机器人初始姿态**相接近的姿势。这一步是为了避免在实物部署时，初始位姿差距过大导致机器人产生过大的摆动。
+
+   机器人初始姿态示意图如下：
+
+   <p align="center">
+     <a href="https://oss-global-cdn.unitree.com/static/2522a83214744e7c8c425cc2679a84ec_670x867.png">
+       <img src="https://oss-global-cdn.unitree.com/static/2522a83214744e7c8c425cc2679a84ec_670x867.png" alt="robot_init_pose" style="width: 25%;">
+     </a>
+   </p>
+
+8. 最后，在终端中按下 **r** 键后，正式开启遥操作程序。此时，您可以远程控制机器人的手臂（和灵巧手）
+
+9. 在遥操过程中，按 **s** 键可开启数据录制，再次按 **s** 键可结束录制并保存数据（该过程可重复）
+
+   数据录制过程示意图如下：
+
+   <p align="center">
+     <a href="https://oss-global-cdn.unitree.com/static/f5b9b03df89e45ed8601b9a91adab37a_2397x1107.png">
+       <img src="https://oss-global-cdn.unitree.com/static/f5b9b03df89e45ed8601b9a91adab37a_2397x1107.png" alt="record" style="width: 75%;">
+     </a>
+   </p>
+
+> 注意1：录制的数据默认存储在 `xr_teleoperate/teleop/utils/data` 中。数据使用说明见此仓库： [unitree_IL_lerobot](https://github.com/unitreerobotics/unitree_IL_lerobot/blob/main/README_zh.md#%E6%95%B0%E6%8D%AE%E9%87%87%E9%9B%86%E4%B8%8E%E8%BD%AC%E6%8D%A2)。
+>
+> 注意2：请在录制数据时注意您的硬盘空间大小。
+>
+> 注意3:   v1.4 及以上版本，record image窗口取消。
+
+## 2.3 🔚 退出
+
+要退出程序，可以在终端窗口中按下 **q** 键。
+
+
+
+# 3. 🤖 实物部署
+
+实物部署与仿真部署步骤基本相似，下面将重点指出不同之处。
+
+## 3.1 🖼️ 图像服务
+
+仿真环境中已经自动开启了图像服务。实物部署时，需要针对自身相机硬件类型，手动开启图像服务。步骤如下：
+
+1. 在宇树机器人（G1/H1/H1_2 等）的 **开发计算单元 PC2** 中安装图像服务程序
+
+```bash
+# ssh登录PC2，下载图像服务程序仓库
+(base) unitree@PC2:~$ cd ~
+(base) unitree@PC2:~$ git clone https://github.com/silencht/teleimager
+# 根据 teleimager 仓库的 https://github.com/silencht/teleimager/blob/main/README.md 文档说明来配置环境
+```
+
+2. 在**本地主机**上执行以下命令：
+
+```bash
+# 将本地主机 xr_teleoperate/teleop/televuer 路径下在 1.1 节配置的 key.pem 和 cert.pem 文件拷贝到 PC2 对应路径
+# 这两个文件是 teleimager 启动 WebRTC 服务时所必须的
+(tv) unitree@Host:~$ scp ~/xr_teleoperate/teleop/televuer/key.pem ~/xr_teleoperate/teleop/televuer/cert.pem unitree@192.168.123.164:~/teleimager
+# 根据 teleimager 仓库的 https://github.com/silencht/teleimager/blob/main/README.md 文档说明，在PC2配置证书路径，例如
+(teleimager) unitree@PC2:~$ cd teleimager
+(teleimager) unitree@PC2:~$ mkdir -p ~/.config/xr_teleoperate/
+(teleimager) unitree@PC2:~/teleimager$ cp cert.pem key.pem ~/.config/xr_teleoperate/
+```
+
+3. 在**开发计算单元 PC2** 中按照 teleimager 文档配置 cam_config_server.yaml 并启动图像服务程序
+
+```bash
+(teleimager) unitree@PC2:~/image_server$ python -m teleimager.image_server
+# 下面命令作用相同
+(teleimager) unitree@PC2:~/image_server$ teleimager-server
+```
+
+4. 在**本地主机**上执行以下命令订阅图像：
+
+```bash
+(tv) unitree@Host:~$ cd ~/xr_teleoperate/teleop/teleimager/src
+(tv) unitree@Host:~/xr_teleoperate/teleop/teleimager/src$ python -m teleimager.image_client --host 192.168.123.164
+# 如果设置了 WebRTC 图像流，那么可以在浏览器中通过 https://192.168.123.164:60001 打开网址，随后点击 Start 按钮进行测试 
+```
+
+
+
+## 3.2 ✋ Inspire 手部服务（可选）
+
+> 注意1：如果选择的机器人配置中没有使用 Inspire 系列灵巧手，那么请忽略本节内容。
+>
+> 注意2：如果选择的G1机器人配置，且使用 [Inspire DFX 灵巧手](https://support.unitree.com/home/zh/G1_developer/inspire_dfx_dexterous_hand)，相关issue [#46](https://github.com/unitreerobotics/xr_teleoperate/issues/46)。
+>
+> 注意3：如果选择的机器人配置中使用了 [Inspire FTP 灵巧手](https://support.unitree.com/home/zh/G1_developer/inspire_ftp_dexterity_hand)，相关issue [ #48](https://github.com/unitreerobotics/xr_teleoperate/issues/48)。目前已经支持 FTP 灵巧手，请您查阅 `--ee` 参数。 
+
+首先，使用 [此链接: DFX_inspire_service](https://github.com/unitreerobotics/DFX_inspire_service) 克隆灵巧手控制接口程序，然后将其复制到宇树机器人的**PC2**。
+
+在宇树机器人的 **PC2** 上，执行命令：
+
+```bash
+unitree@PC2:~$ sudo apt install libboost-all-dev libspdlog-dev
+# 构建项目
+unitree@PC2:~$ cd DFX_inspire_service && mkdir build && cd build
+unitree@PC2:~/DFX_inspire_service/build$ cmake ..
+unitree@PC2:~/DFX_inspire_service/build$ make -j6
+
+# （For unitree g1）终端 1. 
+unitree@PC2:~/DFX_inspire_service/build$ sudo ./inspire_g1
+# 或（For unitree h1）终端 1. 
+unitree@PC2:~/DFX_inspire_service/build$ sudo ./inspire_h1 -s /dev/ttyUSB0
+
+# 终端 2. 运行示例
+unitree@PC2:~/DFX_inspire_service/build$ ./hand_example
+```
+
+如果两只手连续打开和关闭，则表示成功。一旦成功，即可关闭终端 2 中的 `./hand_example` 程序。
+
+## 3.3 ✋ BrainCo 手部服务（可选）
+
+请参考[仓库文档](https://github.com/unitreerobotics/brainco_hand_service)。
+
+## 3.4 ✋ Unitree Dex1_1 服务（可选）
+
+请参考[仓库文档](https://github.com/unitreerobotics/dex1_1_service)。
+
+
+## 3.5 🚀 启动遥操
+
+>  ![Warning](https://img.shields.io/badge/Warning-Important-red)
+>
+>  1. 所有人员必须与机器人保持安全距离，以防止任何潜在的危险！
+>  2. 在运行此程序之前，请确保至少阅读一次 [官方文档](https://support.unitree.com/home/zh/Teleoperation)。
+>  3. 如果要开启**运动控制**模式遥操作，请提前使用 [R3遥控器](https://www.unitree.com/cn/R3) 确保机器人进入主运控模式。
+>  5. 开启**运动控制**模式（`--motion`）时：
+>     - 右手柄按键 `A` 为遥操作**退出**功能按键；
+>     - 左手柄和右手柄的两个摇杆按键同时按下为软急停按键，机器人会退出运控程序并进入阻尼模式，该功能只在必要情况下使用
+>     - 左手柄摇杆控制机器人前后左右（最大控制速度已经在程序中进行了限制）
+>     - 右手柄摇杆控制机器人转向（最大控制速度已经在程序中进行了限制）
+
+与仿真部署基本一致，但要注意上述警告事项。
+
+## 3.6 🔚 退出
+
+>  ![Warning](https://img.shields.io/badge/Warning-Important-red)
+>
+>  为了避免损坏机器人，最好确保将机器人手臂摆放为与机器人初始姿态附近的恰当位置后，再按 **q** 退出。
+>
+>  调试模式下：按下退出键后，机器人双臂将在5秒内返回机器人初始姿态，然后结束控制。
+>
+>  运控模式下：按下退出键后，机器人双臂将在5秒内返回机器人运控姿态，然后结束控制。
+
+与仿真部署基本一致，但要注意上述警告事项。
+
+
+
+# 4. 🗺️ 代码库教程
+
+```
+xr_teleoperate/
+│
+├── assets                    [存储机器人 URDF 相关文件]
+│
+├── teleop
+│   ├── teleimager            [全新的图像服务库，支持多种特性]
+│   │
+│   ├── televuer
+│   │      ├── src/televuer
+│   │         ├── television.py       [使用 Vuer 从 XR 设备捕获头部、腕部和手部/手柄等数据]  
+│   │         ├── tv_wrapper.py       [对捕获的数据进行后处理]
+│   │      ├── test
+│   │         ├── _test_television.py [television.py 的测试程序]  
+│   │         ├── _test_tv_wrapper.py [tv_wrapper.py 的测试程序]  
+│   │
+│   ├── robot_control
+│   │      ├── src/dex-retargeting [灵巧手映射算法库]
+│   │      ├── robot_arm_ik.py     [手臂的逆运动学]  
+│   │      ├── robot_arm.py        [控制双臂关节并锁定其他部分]
+│   │      ├── hand_retargeting.py [灵巧手映射算法库 Wrapper]
+│   │      ├── robot_hand_inspire.py  [控制因时灵巧手]
+│   │      ├── robot_hand_unitree.py  [控制宇树灵巧手]
+│   │
+│   ├── utils
+│   │      ├── episode_writer.py          [用于记录模仿学习的数据]  
+│   │      ├── weighted_moving_filter.py  [用于过滤关节数据的滤波器]
+│   │      ├── rerun_visualizer.py        [用于可视化录制数据]
+│   │      ├── ipc.py                     [用于和代理程序进行进程间通信]
+│   │      ├── motion_switcher.py         [用于切换运控状态]
+│   │      ├── sim_state_topic.py         [用于仿真部署]
+│   │
+│   │──teleop_hand_and_arm.py    [遥操作的启动执行代码]
+```
+
+
+
+# 5. 🛠️ 硬件
+
+请查看 [硬件文档](Device_zh-CN.md).
+
+# 6. 🙏 鸣谢
+
+该代码基于以下开源代码库构建。请访问以下链接查看各自的许可证：
+
+1. https://github.com/OpenTeleVision/TeleVision
+2. https://github.com/dexsuite/dex-retargeting
+3. https://github.com/vuer-ai/vuer
+4. https://github.com/stack-of-tasks/pinocchio
+5. https://github.com/casadi/casadi
+6. https://github.com/meshcat-dev/meshcat-python
+7. https://github.com/zeromq/pyzmq
+8. https://github.com/Dingry/BunnyVisionPro
+9. https://github.com/unitreerobotics/unitree_sdk2_python
+10. https://github.com/ARCLab-MIT/beavr-bot
+
+
+===== FILE: ./xr_teleoperate/requirements.txt =====
+matplotlib==3.7.5
+rerun-sdk==0.20.1
+meshcat==0.3.2
+sshkeyboard==2.3.1
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/hand_retargeting.py =====
+from dex_retargeting import RetargetingConfig
+print("dex_retargeting ok.")
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/README.md =====
+<div align="center">
+  <h1 align="center"> Dex Retargeting </h1>
+  <h3 align="center"> unitree version </h3>
+</div>
+<p align="center">
+  <!-- license badge -->
+  <a href="https://github.com/silencht/dex-retargeting/blob/unitree/LICENSE">
+      <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
+  </a>
+</p>
+
+
+## Installation
+
+```shell
+# clone
+git clone https://github.com/silencht/dex-retargeting
+# or perform a shallow clone of the repository, fetching only the latest commit to save time and space
+git clone --depth 1 https://github.com/silencht/dex-retargeting
+
+# install
+cd dex-retargeting
+pip install -e .
+```
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/constants.py =====
+import enum
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+
+OPERATOR2MANO_RIGHT = np.array(
+    [
+        [0, 0, -1],
+        [-1, 0, 0],
+        [0, 1, 0],
+    ]
+)
+
+OPERATOR2MANO_LEFT = np.array(
+    [
+        [0, 0, -1],
+        [1, 0, 0],
+        [0, -1, 0],
+    ]
+)
+
+
+class RobotName(enum.Enum):
+    allegro = enum.auto()
+    shadow = enum.auto()
+    svh = enum.auto()
+    leap = enum.auto()
+    ability = enum.auto()
+    inspire = enum.auto()
+    panda = enum.auto()
+
+
+class RetargetingType(enum.Enum):
+    vector = enum.auto()  # For teleoperation, no finger closing prior
+    position = enum.auto()  # For offline data processing, especially hand-object interaction data
+    dexpilot = enum.auto()  # For teleoperation, with finger closing prior
+
+
+class HandType(enum.Enum):
+    right = enum.auto()
+    left = enum.auto()
+
+
+ROBOT_NAME_MAP = {
+    RobotName.allegro: "allegro_hand",
+    RobotName.shadow: "shadow_hand",
+    RobotName.svh: "schunk_svh_hand",
+    RobotName.leap: "leap_hand",
+    RobotName.ability: "ability_hand",
+    RobotName.inspire: "inspire_hand",
+    RobotName.panda: "panda_gripper",
+}
+
+ROBOT_NAMES = list(ROBOT_NAME_MAP.keys())
+
+
+def get_default_config_path(
+    robot_name: RobotName, retargeting_type: RetargetingType, hand_type: HandType
+) -> Optional[Path]:
+    config_path = Path(__file__).parent / "configs"
+    if retargeting_type is RetargetingType.position:
+        config_path = config_path / "offline"
+    else:
+        config_path = config_path / "teleop"
+
+    robot_name_str = ROBOT_NAME_MAP[robot_name]
+    hand_type_str = hand_type.name
+    if "gripper" in robot_name_str:  # For gripper robots, only use gripper config file.
+        if retargeting_type == RetargetingType.dexpilot:
+            config_name = f"{robot_name_str}_dexpilot.yml"
+        else:
+            config_name = f"{robot_name_str}.yml"
+    else:
+        if retargeting_type == RetargetingType.dexpilot:
+            config_name = f"{robot_name_str}_{hand_type_str}_dexpilot.yml"
+        else:
+            config_name = f"{robot_name_str}_{hand_type_str}.yml"
+    return config_path / config_name
+
+
+OPERATOR2MANO = {
+    HandType.right: OPERATOR2MANO_RIGHT,
+    HandType.left: OPERATOR2MANO_LEFT,
+}
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/__init__.py =====
+__version__ = "0.4.7"
+from .retargeting_config import RetargetingConfig
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/kinematics_adaptor.py =====
+from abc import abstractmethod
+from typing import List
+
+import numpy as np
+
+from .robot_wrapper import RobotWrapper
+
+
+class KinematicAdaptor:
+    def __init__(self, robot: RobotWrapper, target_joint_names: List[str]):
+        self.robot = robot
+        self.target_joint_names = target_joint_names
+
+        # Index mapping
+        self.idx_pin2target = np.array([robot.get_joint_index(n) for n in target_joint_names])
+
+    @abstractmethod
+    def forward_qpos(self, qpos: np.ndarray) -> np.ndarray:
+        """
+        Adapt the joint position for different kinematics constraints.
+        Note that the joint order of this qpos is consistent with pinocchio
+        Args:
+            qpos: the pinocchio qpos
+
+        Returns: the adapted qpos with the same shape as input
+
+        """
+        pass
+
+    @abstractmethod
+    def backward_jacobian(self, jacobian: np.ndarray) -> np.ndarray:
+        """
+        Adapt the jacobian for different kinematics applications.
+        Note that the joint order of this Jacobian is consistent with pinocchio
+        Args:
+            jacobian: the original jacobian
+
+        Returns: the adapted jacobian with the same shape as input
+
+        """
+        pass
+
+
+class MimicJointKinematicAdaptor(KinematicAdaptor):
+    def __init__(
+        self,
+        robot: RobotWrapper,
+        target_joint_names: List[str],
+        source_joint_names: List[str],
+        mimic_joint_names: List[str],
+        multipliers: List[float],
+        offsets: List[float],
+    ):
+        super().__init__(robot, target_joint_names)
+
+        self.multipliers = np.array(multipliers)
+        self.offsets = np.array(offsets)
+
+        # Joint name check
+        union_set = set(mimic_joint_names).intersection(set(target_joint_names))
+        if len(union_set) > 0:
+            raise ValueError(
+                f"Mimic joint should not be one of the target joints.\n"
+                f"Mimic joints: {mimic_joint_names}.\n"
+                f"Target joints: {target_joint_names}\n"
+                f"You need to specify the target joint names explicitly in your retargeting config"
+                f" for robot with mimic joint constraints: {target_joint_names}"
+            )
+
+        # Indices in the pinocchio
+        self.idx_pin2source = np.array([robot.get_joint_index(name) for name in source_joint_names])
+        self.idx_pin2mimic = np.array([robot.get_joint_index(name) for name in mimic_joint_names])
+
+        # Indices in the output results
+        self.idx_target2source = np.array([self.target_joint_names.index(n) for n in source_joint_names])
+
+        # Dimension check
+        len_source, len_mimic = self.idx_target2source.shape[0], self.idx_pin2mimic.shape[0]
+        len_mul, len_offset = self.multipliers.shape[0], self.offsets.shape[0]
+        if not (len_mimic == len_source == len_mul == len_offset):
+            raise ValueError(
+                f"Mimic joints setting dimension mismatch.\n"
+                f"Source joints: {len_source}, mimic joints: {len_mimic}, multiplier: {len_mul}, offset: {len_offset}"
+            )
+        self.num_active_joints = len(robot.dof_joint_names) - len_mimic
+
+        # Uniqueness check
+        if len(mimic_joint_names) != len(np.unique(mimic_joint_names)):
+            raise ValueError(f"Redundant mimic joint names: {mimic_joint_names}")
+
+    def forward_qpos(self, pin_qpos: np.ndarray) -> np.ndarray:
+        mimic_qpos = pin_qpos[self.idx_pin2source] * self.multipliers + self.offsets
+        pin_qpos[self.idx_pin2mimic] = mimic_qpos
+        return pin_qpos
+
+    def backward_jacobian(self, jacobian: np.ndarray) -> np.ndarray:
+        target_jacobian = jacobian[..., self.idx_pin2target]
+        mimic_joint_jacobian = jacobian[..., self.idx_pin2mimic] * self.multipliers
+
+        for i, index in enumerate(self.idx_target2source):
+            target_jacobian[..., index] += mimic_joint_jacobian[..., i]
+        return target_jacobian
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/optimizer.py =====
+from abc import abstractmethod
+from typing import List, Optional
+
+import nlopt
+import numpy as np
+import torch
+
+from .kinematics_adaptor import KinematicAdaptor, MimicJointKinematicAdaptor
+from .robot_wrapper import RobotWrapper
+
+
+class Optimizer:
+    retargeting_type = "BASE"
+
+    def __init__(
+        self,
+        robot: RobotWrapper,
+        target_joint_names: List[str],
+        target_link_human_indices: np.ndarray,
+    ):
+        self.robot = robot
+        self.num_joints = robot.dof
+
+        joint_names = robot.dof_joint_names
+        idx_pin2target = []
+        for target_joint_name in target_joint_names:
+            if target_joint_name not in joint_names:
+                raise ValueError(f"Joint {target_joint_name} given does not appear to be in robot XML.")
+            idx_pin2target.append(joint_names.index(target_joint_name))
+        self.target_joint_names = target_joint_names
+        self.idx_pin2target = np.array(idx_pin2target)
+
+        self.idx_pin2fixed = np.array([i for i in range(robot.dof) if i not in idx_pin2target], dtype=int)
+        self.opt = nlopt.opt(nlopt.LD_SLSQP, len(idx_pin2target))
+        self.opt_dof = len(idx_pin2target)  # This dof includes the mimic joints
+
+        # Target
+        self.target_link_human_indices = target_link_human_indices
+
+        # Free joint
+        link_names = robot.link_names
+        self.has_free_joint = len([name for name in link_names if "dummy" in name]) >= 6
+
+        # Kinematics adaptor
+        self.adaptor: Optional[KinematicAdaptor] = None
+
+    def set_joint_limit(self, joint_limits: np.ndarray, epsilon=1e-3):
+        if joint_limits.shape != (self.opt_dof, 2):
+            raise ValueError(f"Expect joint limits have shape: {(self.opt_dof, 2)}, but get {joint_limits.shape}")
+        self.opt.set_lower_bounds((joint_limits[:, 0] - epsilon).tolist())
+        self.opt.set_upper_bounds((joint_limits[:, 1] + epsilon).tolist())
+
+    def get_link_indices(self, target_link_names):
+        return [self.robot.get_link_index(link_name) for link_name in target_link_names]
+
+    def set_kinematic_adaptor(self, adaptor: KinematicAdaptor):
+        self.adaptor = adaptor
+
+        # Remove mimic joints from fixed joint list
+        if isinstance(adaptor, MimicJointKinematicAdaptor):
+            fixed_idx = self.idx_pin2fixed
+            mimic_idx = adaptor.idx_pin2mimic
+            new_fixed_id = np.array([x for x in fixed_idx if x not in mimic_idx], dtype=int)
+            self.idx_pin2fixed = new_fixed_id
+
+    def retarget(self, ref_value, fixed_qpos, last_qpos):
+        """
+        Compute the retargeting results using non-linear optimization
+        Args:
+            ref_value: the reference value in cartesian space as input, different optimizer has different reference
+            fixed_qpos: the fixed value (not optimized) in retargeting, consistent with self.fixed_joint_names
+            last_qpos: the last retargeting results or initial value, consistent with function return
+
+        Returns: joint position of robot, the joint order and dim is consistent with self.target_joint_names
+
+        """
+        if len(fixed_qpos) != len(self.idx_pin2fixed):
+            raise ValueError(
+                f"Optimizer has {len(self.idx_pin2fixed)} joints but non_target_qpos {fixed_qpos} is given"
+            )
+        objective_fn = self.get_objective_function(ref_value, fixed_qpos, np.array(last_qpos).astype(np.float32))
+
+        self.opt.set_min_objective(objective_fn)
+        try:
+            qpos = self.opt.optimize(last_qpos)
+            return np.array(qpos, dtype=np.float32)
+        except RuntimeError as e:
+            print(e)
+            return np.array(last_qpos, dtype=np.float32)
+
+    @abstractmethod
+    def get_objective_function(self, ref_value: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray):
+        pass
+
+    @property
+    def fixed_joint_names(self):
+        joint_names = self.robot.dof_joint_names
+        return [joint_names[i] for i in self.idx_pin2fixed]
+
+
+class PositionOptimizer(Optimizer):
+    retargeting_type = "POSITION"
+
+    def __init__(
+        self,
+        robot: RobotWrapper,
+        target_joint_names: List[str],
+        target_link_names: List[str],
+        target_link_human_indices: np.ndarray,
+        huber_delta=0.02,
+        norm_delta=4e-3,
+    ):
+        super().__init__(robot, target_joint_names, target_link_human_indices)
+        self.body_names = target_link_names
+        self.huber_loss = torch.nn.SmoothL1Loss(beta=huber_delta)
+        self.norm_delta = norm_delta
+
+        # Sanity check and cache link indices
+        self.target_link_indices = self.get_link_indices(target_link_names)
+
+        self.opt.set_ftol_abs(1e-5)
+
+    def get_objective_function(self, target_pos: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray):
+        qpos = np.zeros(self.num_joints)
+        qpos[self.idx_pin2fixed] = fixed_qpos
+        torch_target_pos = torch.as_tensor(target_pos)
+        torch_target_pos.requires_grad_(False)
+
+        def objective(x: np.ndarray, grad: np.ndarray) -> float:
+            qpos[self.idx_pin2target] = x
+
+            # Kinematics forwarding for qpos
+            if self.adaptor is not None:
+                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
+
+            self.robot.compute_forward_kinematics(qpos)
+            target_link_poses = [self.robot.get_link_pose(index) for index in self.target_link_indices]
+            body_pos = np.stack([pose[:3, 3] for pose in target_link_poses], axis=0)  # (n ,3)
+
+            # Torch computation for accurate loss and grad
+            torch_body_pos = torch.as_tensor(body_pos)
+            torch_body_pos.requires_grad_()
+
+            # Loss term for kinematics retargeting based on 3D position error
+            huber_distance = self.huber_loss(torch_body_pos, torch_target_pos)
+            result = huber_distance.cpu().detach().item()
+
+            if grad.size > 0:
+                jacobians = []
+                for i, index in enumerate(self.target_link_indices):
+                    link_body_jacobian = self.robot.compute_single_link_local_jacobian(qpos, index)[:3, ...]
+                    link_pose = target_link_poses[i]
+                    link_rot = link_pose[:3, :3]
+                    link_kinematics_jacobian = link_rot @ link_body_jacobian
+                    jacobians.append(link_kinematics_jacobian)
+
+                # Note: the joint order in this jacobian is consistent pinocchio
+                jacobians = np.stack(jacobians, axis=0)
+                huber_distance.backward()
+                grad_pos = torch_body_pos.grad.cpu().numpy()[:, None, :]
+
+                # Convert the jacobian from pinocchio order to target order
+                if self.adaptor is not None:
+                    jacobians = self.adaptor.backward_jacobian(jacobians)
+                else:
+                    jacobians = jacobians[..., self.idx_pin2target]
+
+                # Compute the gradient to the qpos
+                grad_qpos = np.matmul(grad_pos, jacobians)
+                grad_qpos = grad_qpos.mean(1).sum(0)
+                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+
+                grad[:] = grad_qpos[:]
+
+            return result
+
+        return objective
+
+
+class VectorOptimizer(Optimizer):
+    retargeting_type = "VECTOR"
+
+    def __init__(
+        self,
+        robot: RobotWrapper,
+        target_joint_names: List[str],
+        target_origin_link_names: List[str],
+        target_task_link_names: List[str],
+        target_link_human_indices: np.ndarray,
+        huber_delta=0.02,
+        norm_delta=4e-3,
+        scaling=1.0,
+    ):
+        super().__init__(robot, target_joint_names, target_link_human_indices)
+        self.origin_link_names = target_origin_link_names
+        self.task_link_names = target_task_link_names
+        self.huber_loss = torch.nn.SmoothL1Loss(beta=huber_delta, reduction="mean")
+        self.norm_delta = norm_delta
+        self.scaling = scaling
+
+        # Computation cache for better performance
+        # For one link used in multiple vectors, e.g. hand palm, we do not want to compute it multiple times
+        self.computed_link_names = list(set(target_origin_link_names).union(set(target_task_link_names)))
+        self.origin_link_indices = torch.tensor(
+            [self.computed_link_names.index(name) for name in target_origin_link_names]
+        )
+        self.task_link_indices = torch.tensor([self.computed_link_names.index(name) for name in target_task_link_names])
+
+        # Cache link indices that will involve in kinematics computation
+        self.computed_link_indices = self.get_link_indices(self.computed_link_names)
+
+        self.opt.set_ftol_abs(1e-6)
+
+    def get_objective_function(self, target_vector: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray):
+        qpos = np.zeros(self.num_joints)
+        qpos[self.idx_pin2fixed] = fixed_qpos
+        torch_target_vec = torch.as_tensor(target_vector) * self.scaling
+        torch_target_vec.requires_grad_(False)
+
+        def objective(x: np.ndarray, grad: np.ndarray) -> float:
+            qpos[self.idx_pin2target] = x
+
+            # Kinematics forwarding for qpos
+            if self.adaptor is not None:
+                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
+
+            self.robot.compute_forward_kinematics(qpos)
+            target_link_poses = [self.robot.get_link_pose(index) for index in self.computed_link_indices]
+            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
+
+            # Torch computation for accurate loss and grad
+            torch_body_pos = torch.as_tensor(body_pos)
+            torch_body_pos.requires_grad_()
+
+            # Index link for computation
+            origin_link_pos = torch_body_pos[self.origin_link_indices, :]
+            task_link_pos = torch_body_pos[self.task_link_indices, :]
+            robot_vec = task_link_pos - origin_link_pos
+
+            # Loss term for kinematics retargeting based on 3D position error
+            vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
+            huber_distance = self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
+            result = huber_distance.cpu().detach().item()
+
+            if grad.size > 0:
+                jacobians = []
+                for i, index in enumerate(self.computed_link_indices):
+                    link_body_jacobian = self.robot.compute_single_link_local_jacobian(qpos, index)[:3, ...]
+                    link_pose = target_link_poses[i]
+                    link_rot = link_pose[:3, :3]
+                    link_kinematics_jacobian = link_rot @ link_body_jacobian
+                    jacobians.append(link_kinematics_jacobian)
+
+                # Note: the joint order in this jacobian is consistent pinocchio
+                jacobians = np.stack(jacobians, axis=0)
+                huber_distance.backward()
+                grad_pos = torch_body_pos.grad.cpu().numpy()[:, None, :]
+
+                # Convert the jacobian from pinocchio order to target order
+                if self.adaptor is not None:
+                    jacobians = self.adaptor.backward_jacobian(jacobians)
+                else:
+                    jacobians = jacobians[..., self.idx_pin2target]
+
+                grad_qpos = np.matmul(grad_pos, np.array(jacobians))
+                grad_qpos = grad_qpos.mean(1).sum(0)
+                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+
+                grad[:] = grad_qpos[:]
+
+            return result
+
+        return objective
+
+
+class DexPilotOptimizer(Optimizer):
+    """Retargeting optimizer using the method proposed in DexPilot
+
+    This is a broader adaptation of the original optimizer delineated in the DexPilot paper.
+    While the initial DexPilot study focused solely on the four-fingered Allegro Hand, this version of the optimizer
+    embraces the same principles for both four-fingered and five-fingered hands. It projects the distance between the
+    thumb and the other fingers to facilitate more stable grasping.
+    Reference: https://arxiv.org/abs/1910.03135
+
+    Args:
+        robot:
+        target_joint_names:
+        finger_tip_link_names:
+        wrist_link_name:
+        gamma:
+        project_dist:
+        escape_dist:
+        eta1:
+        eta2:
+        scaling:
+    """
+
+    retargeting_type = "DEXPILOT"
+
+    def __init__(
+        self,
+        robot: RobotWrapper,
+        target_joint_names: List[str],
+        finger_tip_link_names: List[str],
+        wrist_link_name: str,
+        target_link_human_indices: Optional[np.ndarray] = None,
+        huber_delta=0.03,
+        norm_delta=4e-3,
+        # DexPilot parameters
+        # gamma=2.5e-3,
+        project_dist=0.03,
+        escape_dist=0.05,
+        eta1=1e-4,
+        eta2=3e-2,
+        scaling=1.0,
+    ):
+        if len(finger_tip_link_names) < 2 or len(finger_tip_link_names) > 5:
+            raise ValueError(
+                f"DexPilot optimizer can only be applied to hands with 2 to 5 fingers, but got "
+                f"{len(finger_tip_link_names)} fingers."
+            )
+        self.num_fingers = len(finger_tip_link_names)
+
+        origin_link_index, task_link_index = self.generate_link_indices(self.num_fingers)
+
+        if target_link_human_indices is None:
+            logical_indices = np.stack([origin_link_index, task_link_index], axis=0)
+            target_link_human_indices = np.where(
+                logical_indices > 0,
+                logical_indices * 5 - 1,
+                0
+            ).astype(int)
+        link_names = [wrist_link_name] + finger_tip_link_names
+        target_origin_link_names = [link_names[index] for index in origin_link_index]
+        target_task_link_names = [link_names[index] for index in task_link_index]
+
+        super().__init__(robot, target_joint_names, target_link_human_indices)
+        self.origin_link_names = target_origin_link_names
+        self.task_link_names = target_task_link_names
+        self.scaling = scaling
+        self.huber_loss = torch.nn.SmoothL1Loss(beta=huber_delta, reduction="none")
+        self.norm_delta = norm_delta
+
+        # DexPilot parameters
+        self.project_dist = project_dist
+        self.escape_dist = escape_dist
+        self.eta1 = eta1
+        self.eta2 = eta2
+
+        # Computation cache for better performance
+        # For one link used in multiple vectors, e.g. hand palm, we do not want to compute it multiple times
+        self.computed_link_names = list(set(target_origin_link_names).union(set(target_task_link_names)))
+        self.origin_link_indices = torch.tensor(
+            [self.computed_link_names.index(name) for name in target_origin_link_names]
+        )
+        self.task_link_indices = torch.tensor([self.computed_link_names.index(name) for name in target_task_link_names])
+
+        # Sanity check and cache link indices
+        self.computed_link_indices = self.get_link_indices(self.computed_link_names)
+
+        self.opt.set_ftol_abs(1e-6)
+
+        # DexPilot cache
+        self.projected, self.s2_project_index_origin, self.s2_project_index_task, self.projected_dist = (
+            self.set_dexpilot_cache(self.num_fingers, eta1, eta2)
+        )
+
+    @staticmethod
+    def generate_link_indices(num_fingers):
+        """
+        Example:
+        >>> generate_link_indices(4)
+        ([2, 3, 4, 3, 4, 4, 0, 0, 0, 0], [1, 1, 1, 2, 2, 3, 1, 2, 3, 4])
+        """
+        origin_link_index = []
+        task_link_index = []
+
+        # S1：Add indices for connections between fingers
+        for i in range(1, num_fingers):
+            for j in range(i + 1, num_fingers + 1):
+                origin_link_index.append(j)
+                task_link_index.append(i)
+
+        # S2：Add indices for connections to the base (0)
+        for i in range(1, num_fingers + 1):
+            origin_link_index.append(0)
+            task_link_index.append(i)
+
+        return origin_link_index, task_link_index
+
+    @staticmethod
+    def set_dexpilot_cache(num_fingers, eta1, eta2):
+        """
+        Example:
+        >>> set_dexpilot_cache(4, 0.1, 0.2)
+        (array([False, False, False, False, False, False]),
+        [1, 2, 2],
+        [0, 0, 1],
+        array([0.1, 0.1, 0.1, 0.2, 0.2, 0.2]))
+        """
+        projected = np.zeros(num_fingers * (num_fingers - 1) // 2, dtype=bool)
+
+        s2_project_index_origin = []
+        s2_project_index_task = []
+        for i in range(0, num_fingers - 2):
+            for j in range(i + 1, num_fingers - 1):
+                s2_project_index_origin.append(j)
+                s2_project_index_task.append(i)
+
+        projected_dist = np.array([eta1] * (num_fingers - 1) + [eta2] * ((num_fingers - 1) * (num_fingers - 2) // 2))
+
+        return projected, s2_project_index_origin, s2_project_index_task, projected_dist
+
+    def get_objective_function(self, target_vector: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray):
+        qpos = np.zeros(self.num_joints)
+        qpos[self.idx_pin2fixed] = fixed_qpos
+
+        len_proj = len(self.projected)
+        len_s2 = len(self.s2_project_index_task)
+        len_s1 = len_proj - len_s2
+
+        # Update projection indicator
+        target_vec_dist = np.linalg.norm(target_vector[:len_proj], axis=1)
+        self.projected[:len_s1][target_vec_dist[0:len_s1] < self.project_dist] = True
+        self.projected[:len_s1][target_vec_dist[0:len_s1] > self.escape_dist] = False
+        self.projected[len_s1:len_proj] = np.logical_and(
+            self.projected[:len_s1][self.s2_project_index_origin], self.projected[:len_s1][self.s2_project_index_task]
+        )
+        self.projected[len_s1:len_proj] = np.logical_and(
+            self.projected[len_s1:len_proj], target_vec_dist[len_s1:len_proj] <= 0.03
+        )
+
+        # Update weight vector
+        normal_weight = np.ones(len_proj, dtype=np.float32) * 1
+        high_weight = np.array([200] * len_s1 + [400] * len_s2, dtype=np.float32)
+        weight = np.where(self.projected, high_weight, normal_weight)
+
+        # We change the weight to 10 instead of 1 here, for vector originate from wrist to fingertips
+        # This ensures better intuitive mapping due wrong pose detection
+        weight = torch.from_numpy(
+            np.concatenate([weight, np.ones(self.num_fingers, dtype=np.float32) * len_proj + self.num_fingers])
+        )
+
+        # Compute reference distance vector
+        normal_vec = target_vector * self.scaling  # (10, 3)
+        dir_vec = target_vector[:len_proj] / (target_vec_dist[:, None] + 1e-6)  # (6, 3)
+        projected_vec = dir_vec * self.projected_dist[:, None]  # (6, 3)
+
+        # Compute final reference vector
+        reference_vec = np.where(self.projected[:, None], projected_vec, normal_vec[:len_proj])  # (6, 3)
+        reference_vec = np.concatenate([reference_vec, normal_vec[len_proj:]], axis=0)  # (10, 3)
+        torch_target_vec = torch.as_tensor(reference_vec, dtype=torch.float32)
+        torch_target_vec.requires_grad_(False)
+
+        def objective(x: np.ndarray, grad: np.ndarray) -> float:
+            qpos[self.idx_pin2target] = x
+
+            # Kinematics forwarding for qpos
+            if self.adaptor is not None:
+                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
+
+            self.robot.compute_forward_kinematics(qpos)
+            target_link_poses = [self.robot.get_link_pose(index) for index in self.computed_link_indices]
+            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
+
+            # Torch computation for accurate loss and grad
+            torch_body_pos = torch.as_tensor(body_pos)
+            torch_body_pos.requires_grad_()
+
+            # Index link for computation
+            origin_link_pos = torch_body_pos[self.origin_link_indices, :]
+            task_link_pos = torch_body_pos[self.task_link_indices, :]
+            robot_vec = task_link_pos - origin_link_pos
+
+            # Loss term for kinematics retargeting based on 3D position error
+            # Different from the original DexPilot, we use huber loss here instead of the squared dist
+            vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
+            huber_distance = (
+                self.huber_loss(vec_dist, torch.zeros_like(vec_dist)) * weight / (robot_vec.shape[0])
+            ).sum()
+            huber_distance = huber_distance.sum()
+            result = huber_distance.cpu().detach().item()
+
+            if grad.size > 0:
+                jacobians = []
+                for i, index in enumerate(self.computed_link_indices):
+                    link_body_jacobian = self.robot.compute_single_link_local_jacobian(qpos, index)[:3, ...]
+                    link_pose = target_link_poses[i]
+                    link_rot = link_pose[:3, :3]
+                    link_kinematics_jacobian = link_rot @ link_body_jacobian
+                    jacobians.append(link_kinematics_jacobian)
+
+                # Note: the joint order in this jacobian is consistent pinocchio
+                jacobians = np.stack(jacobians, axis=0)
+                huber_distance.backward()
+                grad_pos = torch_body_pos.grad.cpu().numpy()[:, None, :]
+
+                # Convert the jacobian from pinocchio order to target order
+                if self.adaptor is not None:
+                    jacobians = self.adaptor.backward_jacobian(jacobians)
+                else:
+                    jacobians = jacobians[..., self.idx_pin2target]
+
+                grad_qpos = np.matmul(grad_pos, np.array(jacobians))
+                grad_qpos = grad_qpos.mean(1).sum(0)
+
+                # In the original DexPilot, γ = 2.5 × 10−3 is a weight on regularizing the Allegro angles to zero
+                # which is equivalent to fully opened the hand
+                # In our implementation, we regularize the joint angles to the previous joint angles
+                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+
+                grad[:] = grad_qpos[:]
+
+            return result
+
+        return objective
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/optimizer_utils.py =====
+class LPFilter:
+    def __init__(self, alpha):
+        self.alpha = alpha
+        self.y = None
+        self.is_init = False
+
+    def next(self, x):
+        if not self.is_init:
+            self.y = x
+            self.is_init = True
+            return self.y.copy()
+        self.y = self.y + self.alpha * (x - self.y)
+        return self.y.copy()
+
+    def reset(self):
+        self.y = None
+        self.is_init = False
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/retargeting_config.py =====
+from dataclasses import dataclass
+from pathlib import Path
+from typing import List, Optional, Dict, Any, Tuple
+from typing import Union
+
+import numpy as np
+import yaml
+import os
+
+from . import yourdfpy as urdf
+from .kinematics_adaptor import MimicJointKinematicAdaptor
+from .optimizer_utils import LPFilter
+from .robot_wrapper import RobotWrapper
+from .seq_retarget import SeqRetargeting
+from .yourdfpy import DUMMY_JOINT_NAMES
+
+
+@dataclass
+class RetargetingConfig:
+    type: str
+    urdf_path: str
+    target_joint_names: Optional[List[str]] = None
+
+    # Whether to add free joint to the root of the robot. Free joint enable the robot hand move freely in the space
+    add_dummy_free_joint: bool = False
+
+    # DexPilot retargeting related
+    # The link on the robot hand which corresponding to the wrist of human hand
+    wrist_link_name: Optional[str] = None
+    # DexPilot retargeting link names
+    finger_tip_link_names: Optional[List[str]] = None
+    target_link_human_indices_dexpilot: Optional[np.ndarray] = None
+
+    # Position retargeting link names
+    target_link_names: Optional[List[str]] = None
+    target_link_human_indices_position: Optional[np.ndarray] = None
+
+    # Vector retargeting link names
+    target_origin_link_names: Optional[List[str]] = None
+    target_task_link_names: Optional[List[str]] = None
+    target_link_human_indices_vector: Optional[np.ndarray] = None
+
+    # Scaling factor for vector retargeting only
+    # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+    scaling_factor: float = 1.0
+
+    # Low pass filter
+    low_pass_alpha: float = 0.1
+
+    # Optimization parameters
+    normal_delta: float = 4e-3
+    huber_delta: float = 2e-2
+
+    # DexPilot optimizer parameters
+    project_dist: float = 0.03
+    escape_dist: float = 0.05
+
+    # Joint limit tag
+    has_joint_limits: bool = True
+
+    # Mimic joint tag
+    ignore_mimic_joint: bool = False
+
+    _TYPE = ["vector", "position", "dexpilot"]
+    _DEFAULT_URDF_DIR = "./"
+
+    def __post_init__(self):
+        # Retargeting type check
+        self.type = self.type.lower()
+        if self.type not in self._TYPE:
+            raise ValueError(f"Retargeting type must be one of {self._TYPE}")
+
+        # Vector retargeting requires: target_origin_link_names + target_task_link_names
+        # Position retargeting requires: target_link_names
+        if self.type == "vector":
+            if self.target_origin_link_names is None or self.target_task_link_names is None:
+                raise ValueError(f"Vector retargeting requires: target_origin_link_names + target_task_link_names")
+            if len(self.target_task_link_names) != len(self.target_origin_link_names):
+                raise ValueError(f"Vector retargeting origin and task links dim mismatch")
+            if self.target_link_human_indices_vector.shape != (2, len(self.target_origin_link_names)):
+                raise ValueError(f"Vector retargeting link names and link indices dim mismatch")
+            if self.target_link_human_indices_vector is None:
+                raise ValueError(f"Vector retargeting requires: target_link_human_indices_vector")
+
+        elif self.type == "position":
+            if self.target_link_names is None:
+                raise ValueError(f"Position retargeting requires: target_link_names")
+            self.target_link_human_indices_position = self.target_link_human_indices_position.squeeze()
+            if self.target_link_human_indices_position.shape != (len(self.target_link_names),):
+                raise ValueError(f"Position retargeting link names and link indices dim mismatch")
+            if self.target_link_human_indices_position is None:
+                raise ValueError(f"Position retargeting requires: target_link_human_indices_position")
+
+        elif self.type == "dexpilot":
+            if self.finger_tip_link_names is None or self.wrist_link_name is None:
+                raise ValueError(f"Position retargeting requires: finger_tip_link_names + wrist_link_name")
+            if self.target_link_human_indices_dexpilot is not None:
+                print(
+                    "\033[33m",
+                    "Target link human indices is provided in the DexPilot retargeting config, which is uncommon.\n"
+                    "If you do not know exactly how it is used, please leave it to None for default.\n"
+                    "\033[00m",
+                )
+
+        # URDF path check
+        urdf_path = Path(self.urdf_path)
+        if not urdf_path.is_absolute():
+            urdf_path = self._DEFAULT_URDF_DIR / urdf_path
+            urdf_path = urdf_path.absolute()
+        if not urdf_path.exists():
+            raise ValueError(f"URDF path {urdf_path} does not exist")
+        self.urdf_path = str(urdf_path)
+
+    @classmethod
+    def set_default_urdf_dir(cls, urdf_dir: Union[str, Path]):
+        path = Path(urdf_dir)
+        if not path.exists():
+            raise ValueError(f"URDF dir {urdf_dir} not exists.")
+        cls._DEFAULT_URDF_DIR = urdf_dir
+
+    @classmethod
+    def load_from_file(cls, config_path: Union[str, Path], override: Optional[Dict] = None):
+        path = Path(config_path)
+        if not path.is_absolute():
+            path = path.absolute()
+
+        with path.open("r") as f:
+            yaml_config = yaml.load(f, Loader=yaml.FullLoader)
+            cfg = yaml_config["retargeting"]
+            return cls.from_dict(cfg, override)
+
+    @classmethod
+    def from_dict(cls, cfg: Dict[str, Any], override: Optional[Dict] = None):
+        if "target_link_human_indices_position" in cfg:
+            cfg["target_link_human_indices_position"] = np.array(cfg["target_link_human_indices_position"])
+        if "target_link_human_indices_vector" in cfg:
+            cfg["target_link_human_indices_vector"] = np.array(cfg["target_link_human_indices_vector"])
+        if "target_link_human_indices_dexpilot" in cfg:
+            cfg["target_link_human_indices_dexpilot"] = np.array(cfg["target_link_human_indices_dexpilot"])
+
+        if override is not None:
+            for key, value in override.items():
+                cfg[key] = value
+        config = RetargetingConfig(**cfg)
+        return config
+
+    def build(self) -> SeqRetargeting:
+        from .optimizer import (
+            VectorOptimizer,
+            PositionOptimizer,
+            DexPilotOptimizer,
+        )
+        import tempfile
+
+        # Process the URDF with yourdfpy to better find file path
+        robot_urdf = urdf.URDF.load(
+            self.urdf_path, add_dummy_free_joints=self.add_dummy_free_joint, build_scene_graph=False
+        )
+        urdf_name = self.urdf_path.split(os.path.sep)[-1]
+        temp_dir = tempfile.mkdtemp(prefix="dex_retargeting-")
+        temp_path = f"{temp_dir}/{urdf_name}"
+        robot_urdf.write_xml_file(temp_path)
+
+        # Load pinocchio model
+        robot = RobotWrapper(temp_path)
+
+        # Add 6D dummy joint to target joint names so that it will also be optimized
+        if self.add_dummy_free_joint and self.target_joint_names is not None:
+            self.target_joint_names = DUMMY_JOINT_NAMES + self.target_joint_names
+        joint_names = self.target_joint_names if self.target_joint_names is not None else robot.dof_joint_names
+
+        if self.type == "position":
+            optimizer = PositionOptimizer(
+                robot,
+                joint_names,
+                target_link_names=self.target_link_names,
+                target_link_human_indices=self.target_link_human_indices_position,
+                norm_delta=self.normal_delta,
+                huber_delta=self.huber_delta,
+            )
+        elif self.type == "vector":
+            optimizer = VectorOptimizer(
+                robot,
+                joint_names,
+                target_origin_link_names=self.target_origin_link_names,
+                target_task_link_names=self.target_task_link_names,
+                target_link_human_indices=self.target_link_human_indices_vector,
+                scaling=self.scaling_factor,
+                norm_delta=self.normal_delta,
+                huber_delta=self.huber_delta,
+            )
+        elif self.type == "dexpilot":
+            optimizer = DexPilotOptimizer(
+                robot,
+                joint_names,
+                finger_tip_link_names=self.finger_tip_link_names,
+                wrist_link_name=self.wrist_link_name,
+                target_link_human_indices=self.target_link_human_indices_dexpilot,
+                scaling=self.scaling_factor,
+                project_dist=self.project_dist,
+                escape_dist=self.escape_dist,
+            )
+        else:
+            raise RuntimeError()
+
+        if 0 <= self.low_pass_alpha <= 1:
+            lp_filter = LPFilter(self.low_pass_alpha)
+        else:
+            lp_filter = None
+
+        # Parse mimic joints and set kinematics adaptor for optimizer
+        has_mimic_joints, source_names, mimic_names, multipliers, offsets = parse_mimic_joint(robot_urdf)
+        if has_mimic_joints and not self.ignore_mimic_joint:
+            adaptor = MimicJointKinematicAdaptor(
+                robot,
+                target_joint_names=joint_names,
+                source_joint_names=source_names,
+                mimic_joint_names=mimic_names,
+                multipliers=multipliers,
+                offsets=offsets,
+            )
+            optimizer.set_kinematic_adaptor(adaptor)
+            print(
+                "\033[34m",
+                "Mimic joint adaptor enabled. The mimic joint tags in the URDF will be considered during retargeting.\n"
+                "To disable mimic joint adaptor, consider setting ignore_mimic_joint=True in the configuration.",
+                "\033[39m",
+            )
+
+        retargeting = SeqRetargeting(
+            optimizer,
+            has_joint_limits=self.has_joint_limits,
+            lp_filter=lp_filter,
+        )
+        return retargeting
+
+
+def get_retargeting_config(config_path: Union[str, Path]) -> RetargetingConfig:
+    config = RetargetingConfig.load_from_file(config_path)
+    return config
+
+
+def parse_mimic_joint(robot_urdf: urdf.URDF) -> Tuple[bool, List[str], List[str], List[float], List[float]]:
+    mimic_joint_names = []
+    source_joint_names = []
+    multipliers = []
+    offsets = []
+    for name, joint in robot_urdf.joint_map.items():
+        if joint.mimic is not None:
+            mimic_joint_names.append(name)
+            source_joint_names.append(joint.mimic.joint)
+            multipliers.append(joint.mimic.multiplier)
+            offsets.append(joint.mimic.offset)
+
+    return len(mimic_joint_names) > 0, source_joint_names, mimic_joint_names, multipliers, offsets
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/robot_wrapper.py =====
+from typing import List
+
+import numpy as np
+import numpy.typing as npt
+import pinocchio as pin
+
+
+class RobotWrapper:
+    """
+    This class does not take mimic joint into consideration
+    """
+
+    def __init__(self, urdf_path: str, use_collision=False, use_visual=False):
+        # Create robot model and data
+        self.model: pin.Model = pin.buildModelFromUrdf(urdf_path)
+        self.data: pin.Data = self.model.createData()
+
+        if use_visual or use_collision:
+            raise NotImplementedError
+
+        self.q0 = pin.neutral(self.model)
+        if self.model.nv != self.model.nq:
+            raise NotImplementedError(f"Can not handle robot with special joint.")
+
+    # -------------------------------------------------------------------------- #
+    # Robot property
+    # -------------------------------------------------------------------------- #
+    @property
+    def joint_names(self) -> List[str]:
+        return list(self.model.names)
+
+    @property
+    def dof_joint_names(self) -> List[str]:
+        nqs = self.model.nqs
+        return [name for i, name in enumerate(self.model.names) if nqs[i] > 0]
+
+    @property
+    def dof(self) -> int:
+        return self.model.nq
+
+    @property
+    def link_names(self) -> List[str]:
+        link_names = []
+        for i, frame in enumerate(self.model.frames):
+            link_names.append(frame.name)
+        return link_names
+
+    @property
+    def joint_limits(self):
+        lower = self.model.lowerPositionLimit
+        upper = self.model.upperPositionLimit
+        return np.stack([lower, upper], axis=1)
+
+    # -------------------------------------------------------------------------- #
+    # Query function
+    # -------------------------------------------------------------------------- #
+    def get_joint_index(self, name: str):
+        return self.dof_joint_names.index(name)
+
+    def get_link_index(self, name: str):
+        if name not in self.link_names:
+            raise ValueError(f"{name} is not a link name. Valid link names: \n{self.link_names}")
+        return self.model.getFrameId(name, pin.BODY)
+
+    def get_joint_parent_child_frames(self, joint_name: str):
+        joint_id = self.model.getFrameId(joint_name)
+        parent_id = self.model.frames[joint_id].parent
+        child_id = -1
+        for idx, frame in enumerate(self.model.frames):
+            if frame.previousFrame == joint_id:
+                child_id = idx
+        if child_id == -1:
+            raise ValueError(f"Can not find child link of {joint_name}")
+
+        return parent_id, child_id
+
+    # -------------------------------------------------------------------------- #
+    # Kinematics function
+    # -------------------------------------------------------------------------- #
+    def compute_forward_kinematics(self, qpos: npt.NDArray):
+        pin.forwardKinematics(self.model, self.data, qpos)
+
+    def get_link_pose(self, link_id: int) -> npt.NDArray:
+        pose: pin.SE3 = pin.updateFramePlacement(self.model, self.data, link_id)
+        return pose.homogeneous
+
+    def get_link_pose_inv(self, link_id: int) -> npt.NDArray:
+        pose: pin.SE3 = pin.updateFramePlacement(self.model, self.data, link_id)
+        return pose.inverse().homogeneous
+
+    def compute_single_link_local_jacobian(self, qpos, link_id: int) -> npt.NDArray:
+        J = pin.computeFrameJacobian(self.model, self.data, qpos, link_id)
+        return J
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/seq_retarget.py =====
+import time
+from typing import Optional
+
+import numpy as np
+from pytransform3d import rotations
+
+from .constants import OPERATOR2MANO, HandType
+from .optimizer import Optimizer
+from .optimizer_utils import LPFilter
+
+
+class SeqRetargeting:
+    def __init__(
+        self,
+        optimizer: Optimizer,
+        has_joint_limits=True,
+        lp_filter: Optional[LPFilter] = None,
+    ):
+        self.optimizer = optimizer
+        robot = self.optimizer.robot
+
+        # Joint limit
+        self.has_joint_limits = has_joint_limits
+        joint_limits = np.ones_like(robot.joint_limits)
+        joint_limits[:, 0] = -1e4  # a large value is equivalent to no limit
+        joint_limits[:, 1] = 1e4
+        if has_joint_limits:
+            joint_limits[:] = robot.joint_limits[:]
+            self.optimizer.set_joint_limit(joint_limits[self.optimizer.idx_pin2target])
+        self.joint_limits = joint_limits[self.optimizer.idx_pin2target]
+
+        # Temporal information
+        self.last_qpos = joint_limits.mean(1)[self.optimizer.idx_pin2target].astype(np.float32)
+        self.accumulated_time = 0
+        self.num_retargeting = 0
+
+        # Filter
+        self.filter = lp_filter
+
+        # Warm started
+        self.is_warm_started = False
+
+    def warm_start(
+        self,
+        wrist_pos: np.ndarray,
+        wrist_quat: np.ndarray,
+        hand_type: HandType = HandType.right,
+        is_mano_convention: bool = False,
+    ):
+        """
+        Initialize the wrist joint pose using analytical computation instead of retargeting optimization.
+        This function is specifically for position retargeting with the flying robot hand, i.e. has 6D free joint
+        You are not expected to use this function for vector retargeting, e.g. when you are working on teleoperation
+
+        Args:
+            wrist_pos: position of the hand wrist, typically from human hand pose
+            wrist_quat: quaternion of the hand wrist, the same convention as the operator frame definition if not is_mano_convention
+            hand_type: hand type, used to determine the operator2mano matrix
+            is_mano_convention: whether the wrist_quat is in mano convention
+        """
+        # This function can only be used when the first joints of robot are free joints
+
+        if len(wrist_pos) != 3:
+            raise ValueError(f"Wrist pos: {wrist_pos} is not a 3-dim vector.")
+        if len(wrist_quat) != 4:
+            raise ValueError(f"Wrist quat: {wrist_quat} is not a 4-dim vector.")
+
+        operator2mano = OPERATOR2MANO[hand_type] if is_mano_convention else np.eye(3)
+        robot = self.optimizer.robot
+        target_wrist_pose = np.eye(4)
+        target_wrist_pose[:3, :3] = rotations.matrix_from_quaternion(wrist_quat) @ operator2mano.T
+        target_wrist_pose[:3, 3] = wrist_pos
+
+        name_list = [
+            "dummy_x_translation_joint",
+            "dummy_y_translation_joint",
+            "dummy_z_translation_joint",
+            "dummy_x_rotation_joint",
+            "dummy_y_rotation_joint",
+            "dummy_z_rotation_joint",
+        ]
+        wrist_link_id = robot.get_joint_parent_child_frames(name_list[5])[1]
+
+        # Set the dummy joints angles to zero
+        old_qpos = robot.q0
+        new_qpos = old_qpos.copy()
+        for num, joint_name in enumerate(self.optimizer.target_joint_names):
+            if joint_name in name_list:
+                new_qpos[num] = 0
+
+        robot.compute_forward_kinematics(new_qpos)
+        root2wrist = robot.get_link_pose_inv(wrist_link_id)
+        target_root_pose = target_wrist_pose @ root2wrist
+
+        euler = rotations.euler_from_matrix(target_root_pose[:3, :3], 0, 1, 2, extrinsic=False)
+        pose_vec = np.concatenate([target_root_pose[:3, 3], euler])
+
+        # Find the dummy joints
+        for num, joint_name in enumerate(self.optimizer.target_joint_names):
+            if joint_name in name_list:
+                index = name_list.index(joint_name)
+                self.last_qpos[num] = pose_vec[index]
+
+        self.is_warm_started = True
+
+    def retarget(self, ref_value, fixed_qpos=np.array([])):
+        tic = time.perf_counter()
+
+        qpos = self.optimizer.retarget(
+            ref_value=ref_value.astype(np.float32),
+            fixed_qpos=fixed_qpos.astype(np.float32),
+            last_qpos=np.clip(self.last_qpos, self.joint_limits[:, 0], self.joint_limits[:, 1]),
+        )
+        self.accumulated_time += time.perf_counter() - tic
+        self.num_retargeting += 1
+        self.last_qpos = qpos
+        robot_qpos = np.zeros(self.optimizer.robot.dof)
+        robot_qpos[self.optimizer.idx_pin2fixed] = fixed_qpos
+        robot_qpos[self.optimizer.idx_pin2target] = qpos
+
+        if self.optimizer.adaptor is not None:
+            robot_qpos = self.optimizer.adaptor.forward_qpos(robot_qpos)
+
+        if self.filter is not None:
+            robot_qpos = self.filter.next(robot_qpos)
+        return robot_qpos
+
+    def set_qpos(self, robot_qpos: np.ndarray):
+        target_qpos = robot_qpos[self.optimizer.idx_pin2target]
+        self.last_qpos = target_qpos
+
+    def get_qpos(self, fixed_qpos: Optional[np.ndarray] = None):
+        robot_qpos = np.zeros(self.optimizer.robot.dof)
+        robot_qpos[self.optimizer.idx_pin2target] = self.last_qpos
+        if fixed_qpos is not None:
+            robot_qpos[self.optimizer.idx_pin2fixed] = fixed_qpos
+        return robot_qpos
+
+    def verbose(self):
+        min_value = self.optimizer.opt.last_optimum_value()
+        print(f"Retargeting {self.num_retargeting} times takes: {self.accumulated_time}s")
+        print(f"Last distance: {min_value}")
+
+    def reset(self):
+        self.last_qpos = self.joint_limits.mean(1).astype(np.float32)
+        self.num_retargeting = 0
+        self.accumulated_time = 0
+
+    @property
+    def joint_names(self):
+        return self.optimizer.robot.dof_joint_names
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/dex-retargeting/src/dex_retargeting/yourdfpy.py =====
+# Code from yourdfpy with small modification for deprecated warning
+# Source: https://github.com/clemense/yourdfpy/blob/main/src/yourdfpy/urdf.py
+
+import copy
+import logging
+import os
+from dataclasses import dataclass, field, is_dataclass
+from functools import partial
+from typing import Dict, List, Optional, Union
+
+import anytree
+import numpy as np
+import six
+import trimesh
+import trimesh.transformations as tra
+from anytree import Node, LevelOrderIter
+from lxml import etree
+
+_logger = logging.getLogger(__name__)
+
+
+def _array_eq(arr1, arr2):
+    if arr1 is None and arr2 is None:
+        return True
+    return (
+        isinstance(arr1, np.ndarray)
+        and isinstance(arr2, np.ndarray)
+        and arr1.shape == arr2.shape
+        and (arr1 == arr2).all()
+    )
+
+
+@dataclass(eq=False)
+class TransmissionJoint:
+    name: str
+    hardware_interfaces: List[str] = field(default_factory=list)
+
+    def __eq__(self, other):
+        if not isinstance(other, TransmissionJoint):
+            return NotImplemented
+        return (
+            self.name == other.name
+            and all(self_hi in other.hardware_interfaces for self_hi in self.hardware_interfaces)
+            and all(other_hi in self.hardware_interfaces for other_hi in other.hardware_interfaces)
+        )
+
+
+@dataclass(eq=False)
+class Actuator:
+    name: str
+    mechanical_reduction: Optional[float] = None
+    # The follwing is only valid for ROS Indigo and prior versions
+    hardware_interfaces: List[str] = field(default_factory=list)
+
+    def __eq__(self, other):
+        if not isinstance(other, Actuator):
+            return NotImplemented
+        return (
+            self.name == other.name
+            and self.mechanical_reduction == other.mechanical_reduction
+            and all(self_hi in other.hardware_interfaces for self_hi in self.hardware_interfaces)
+            and all(other_hi in self.hardware_interfaces for other_hi in other.hardware_interfaces)
+        )
+
+
+@dataclass(eq=False)
+class Transmission:
+    name: str
+    type: Optional[str] = None
+    joints: List[TransmissionJoint] = field(default_factory=list)
+    actuators: List[Actuator] = field(default_factory=list)
+
+    def __eq__(self, other):
+        if not isinstance(other, Transmission):
+            return NotImplemented
+        return (
+            self.name == other.name
+            and self.type == other.type
+            and all(self_joint in other.joints for self_joint in self.joints)
+            and all(other_joint in self.joints for other_joint in other.joints)
+            and all(self_actuator in other.actuators for self_actuator in self.actuators)
+            and all(other_actuator in self.actuators for other_actuator in other.actuators)
+        )
+
+
+@dataclass
+class Calibration:
+    rising: Optional[float] = None
+    falling: Optional[float] = None
+
+
+@dataclass

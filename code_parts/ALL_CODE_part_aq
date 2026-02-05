@@ -1,0 +1,3000 @@
+        time.sleep(1)
+
+        print("#################SetVolume####################")
+
+        code = client.SetVolume(i)
+
+        if code != 0:
+            print("set volume error. code:", code)
+        else:
+            print("set volume success. level:", i)
+
+        time.sleep(1)
+
+    print("#################SetVolume 0####################")
+
+    code  = client.SetVolume(0)
+
+    if code != 0:
+        print("set volume error. code:", code)
+    else:
+        print("set volume 0 success.")
+
+
+===== FILE: ./unitree_sdk2_python/example/wireless_controller/wireless_controller.py =====
+import time
+import sys
+import struct
+
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+
+# Uncomment the following two lines when using Go2、Go2-W、B2、B2-W、H1 robot
+# from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+# from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+
+# Uncomment the following two lines when using G1、H1-2 robot
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+
+class unitreeRemoteController:
+    def __init__(self):
+        # key
+        self.Lx = 0           
+        self.Rx = 0            
+        self.Ry = 0            
+        self.Ly = 0
+
+        # button
+        self.L1 = 0
+        self.L2 = 0
+        self.R1 = 0
+        self.R2 = 0
+        self.A = 0
+        self.B = 0
+        self.X = 0
+        self.Y = 0
+        self.Up = 0
+        self.Down = 0
+        self.Left = 0
+        self.Right = 0
+        self.Select = 0
+        self.F1 = 0
+        self.F3 = 0
+        self.Start = 0
+       
+    def parse_botton(self,data1,data2):
+        self.R1 = (data1 >> 0) & 1
+        self.L1 = (data1 >> 1) & 1
+        self.Start = (data1 >> 2) & 1
+        self.Select = (data1 >> 3) & 1
+        self.R2 = (data1 >> 4) & 1
+        self.L2 = (data1 >> 5) & 1
+        self.F1 = (data1 >> 6) & 1
+        self.F3 = (data1 >> 7) & 1
+        self.A = (data2 >> 0) & 1
+        self.B = (data2 >> 1) & 1
+        self.X = (data2 >> 2) & 1
+        self.Y = (data2 >> 3) & 1
+        self.Up = (data2 >> 4) & 1
+        self.Right = (data2 >> 5) & 1
+        self.Down = (data2 >> 6) & 1
+        self.Left = (data2 >> 7) & 1
+
+    def parse_key(self,data):
+        lx_offset = 4
+        self.Lx = struct.unpack('<f', data[lx_offset:lx_offset + 4])[0]
+        rx_offset = 8
+        self.Rx = struct.unpack('<f', data[rx_offset:rx_offset + 4])[0]
+        ry_offset = 12
+        self.Ry = struct.unpack('<f', data[ry_offset:ry_offset + 4])[0]
+        L2_offset = 16
+        L2 = struct.unpack('<f', data[L2_offset:L2_offset + 4])[0] # Placeholder，unused
+        ly_offset = 20
+        self.Ly = struct.unpack('<f', data[ly_offset:ly_offset + 4])[0]
+
+
+    def parse(self,remoteData):
+        self.parse_key(remoteData)
+        self.parse_botton(remoteData[2],remoteData[3])
+
+        print("debug unitreeRemoteController: ")
+        print("Lx:", self.Lx)
+        print("Rx:", self.Rx)
+        print("Ry:", self.Ry)
+        print("Ly:", self.Ly)
+
+        print("L1:", self.L1)
+        print("L2:", self.L2)
+        print("R1:", self.R1)
+        print("R2:", self.R2)
+        print("A:", self.A)
+        print("B:", self.B)
+        print("X:", self.X)
+        print("Y:", self.Y)
+        print("Up:", self.Up)
+        print("Down:", self.Down)
+        print("Left:", self.Left)
+        print("Right:", self.Right)
+        print("Select:", self.Select)
+        print("F1:", self.F1)
+        print("F3:", self.F3)
+        print("Start:", self.Start)
+        print("\n")
+
+        
+class Custom:
+    def __init__(self):
+        self.low_state = None 
+        self.remoteController = unitreeRemoteController()
+
+    def Init(self):
+        self.lowstate_subscriber = ChannelSubscriber("rt/lf/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateMessageHandler, 10)
+
+    
+    def LowStateMessageHandler(self, msg: LowState_):
+        self.low_state = msg
+        wireless_remote_data = self.low_state.wireless_remote
+        self.remoteController.parse(wireless_remote_data)
+
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+
+    while True:   
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/README.md =====
+# unitree_sdk2_python
+Python interface for unitree sdk2
+
+# Installation
+## Dependencies
+- Python >= 3.8
+- cyclonedds == 0.10.2
+- numpy
+- opencv-python
+
+### Installing from source
+Execute the following commands in the terminal:
+```bash
+cd ~
+sudo apt install python3-pip
+git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+cd unitree_sdk2_python
+pip3 install -e .
+```
+## FAQ
+##### 1. Error when `pip3 install -e .`:
+```bash
+Could not locate cyclonedds. Try to set CYCLONEDDS_HOME or CMAKE_PREFIX_PATH
+```
+This error mentions that the cyclonedds path could not be found. First compile and install cyclonedds:
+
+```bash
+cd ~
+git clone https://github.com/eclipse-cyclonedds/cyclonedds -b releases/0.10.x 
+cd cyclonedds && mkdir build install && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
+```
+Enter the unitree_sdk2_python directory, set `CYCLONEDDS_HOME` to the path of the cyclonedds you just compiled, and then install unitree_sdk2_python.
+```bash
+cd ~/unitree_sdk2_python
+export CYCLONEDDS_HOME="~/cyclonedds/install"
+pip3 install -e .
+```
+For details, see: https://pypi.org/project/cyclonedds/#installing-with-pre-built-binaries
+
+# Usage
+The Python sdk2 interface maintains consistency with the unitree_sdk2 interface, achieving robot status acquisition and control through request-response or topic subscription/publishing. Example programs are located in the `/example` directory. Before running the examples, configure the robot's network connection as per the instructions in the document at https://support.unitree.com/home/en/developer/Quick_start.
+## DDS Communication
+In the terminal, execute:
+```bash
+python3 ./example/helloworld/publisher.py
+```
+Open a new terminal and execute:
+```bash
+python3 ./example/helloworld/subscriber.py
+```
+You will see the data output in the terminal. The data structure transmitted between `publisher.py` and `subscriber.py` is defined in `user_data.py`, and users can define the required data structure as needed.
+## High-Level Status and Control
+The high-level interface maintains consistency with unitree_sdk2 in terms of data structure and control methods. For detailed information, refer to https://support.unitree.com/home/en/developer/sports_services.
+### High-Level Status
+Execute the following command in the terminal:
+```bash
+python3 ./example/high_level/read_highstate.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected,.
+### High-Level Control
+Execute the following command in the terminal:
+```bash
+python3 ./example/high_level/sportmode_test.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected. This example program provides several test methods, and you can choose the required tests as follows:
+```python
+test.StandUpDown() # Stand up and lie down
+# test.VelocityMove() # Velocity control
+# test.BalanceAttitude() # Attitude control
+# test.TrajectoryFollow() # Trajectory tracking
+# test.SpecialMotions() # Special motions
+```
+## Low-Level Status and Control
+The low-level interface maintains consistency with unitree_sdk2 in terms of data structure and control methods. For detailed information, refer to https://support.unitree.com/home/en/developer/Basic_services.
+### Low-Level Status
+Execute the following command in the terminal:
+```bash
+python3 ./example/low_level/lowlevel_control.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected. The program will output the state of the right front leg hip joint, IMU, and battery voltage.
+### Low-Level Motor Control
+First, use the app to turn off the high-level motion service (sport_mode) to prevent conflicting instructions.
+Execute the following command in the terminal:
+```bash
+python3 ./example/low_level/lowlevel_control.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected. The left hind leg hip joint will maintain a 0-degree position (for safety, set kp=10, kd=1), and the left hind leg calf joint will continuously output 1Nm of torque.
+## Wireless Controller Status
+Execute the following command in the terminal:
+```bash
+python3 ./example/wireless_controller/wireless_controller.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected. The terminal will output the status of each key. For the definition and data structure of the remote control keys, refer to https://support.unitree.com/home/en/developer/Get_remote_control_status.
+## Front Camera
+Use OpenCV to obtain the front camera (ensure to run on a system with a graphical interface, and press ESC to exit the program):
+```bash
+python3 ./example/front_camera/camera_opencv.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected.
+
+## Obstacle Avoidance Switch
+```bash
+python3 ./example/obstacles_avoid_switch/obstacles_avoid_switch.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected. The robot will cycle obstacle avoidance on and off. For details on the obstacle avoidance service, see https://support.unitree.com/home/en/developer/ObstaclesAvoidClient
+
+## Light and volume control
+```bash
+python3 ./example/vui_client/vui_client_example.py enp2s0
+```
+Replace `enp2s0` with the name of the network interface to which the robot is connected.T he robot will cycle the volume and light brightness. The interface is detailed at https://support.unitree.com/home/en/developer/VuiClient
+
+
+===== FILE: ./unitree_sdk2_python/README zh.md =====
+# unitree_sdk2_python
+unitree_sdk2 python 接口
+
+# 安装
+## 依赖
+- python>=3.8
+- cyclonedds==0.10.2
+- numpy
+- opencv-python
+
+## 安装 unitree_sdk2_python
+在终端中执行：
+```bash
+cd ~
+sudo apt install python3-pip
+git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+cd unitree_sdk2_python
+pip3 install -e .
+```
+## FAQ
+##### 1. `pip3 install -e .` 遇到报错
+```bash
+Could not locate cyclonedds. Try to set CYCLONEDDS_HOME or CMAKE_PREFIX_PATH
+```
+该错误提示找不到 cyclonedds 路径。首先编译安装cyclonedds：
+```bash
+cd ~
+git clone https://github.com/eclipse-cyclonedds/cyclonedds -b releases/0.10.x 
+cd cyclonedds && mkdir build install && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
+```
+进入 unitree_sdk2_python 目录，设置 `CYCLONEDDS_HOME` 为刚刚编译好的 cyclonedds 所在路径，再安装 unitree_sdk2_python
+```bash
+cd ~/unitree_sdk2_python
+export CYCLONEDDS_HOME="~/cyclonedds/install"
+pip3 install -e .
+```
+
+详细见：
+https://pypi.org/project/cyclonedds/#installing-with-pre-built-binaries
+
+# 使用
+python sdk2 接口与 unitree_skd2的接口保持一致，通过请求响应或订阅发布topic实现机器人的状态获取和控制。相应的例程位于`/example`目录下。在运行例程前，需要根据文档 https://support.unitree.com/home/zh/developer/Quick_start 配置好机器人的网络连接。
+## DDS通讯
+在终端中执行：
+```bash
+python3 ./example/helloworld/publisher.py
+```
+打开新的终端，执行：
+```bash
+python3 ./example/helloworld/subscriber.py
+```
+可以看到终端输出的数据信息。`publisher.py` 和 `subscriber.py` 传输的数据定义在 `user_data.py` 中，用户可以根据需要自行定义需要传输的数据结构。
+
+## 高层状态和控制
+高层接口的数据结构和控制方式与unitree_sdk2一致。具体可见：https://support.unitree.com/home/zh/developer/sports_services
+### 高层状态
+终端中执行：
+```bash
+python3 ./example/high_level/read_highstate.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。
+### 高层控制
+终端中执行：
+```bash
+python3 ./example/high_level/sportmode_test.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。
+该例程提供了几种测试方法，可根据测试需要选择:
+```python
+test.StandUpDown() # 站立趴下
+# test.VelocityMove() # 速度控制
+# test.BalanceAttitude() # 姿态控制
+# test.TrajectoryFollow() # 轨迹跟踪
+# test.SpecialMotions() # 特殊动作
+
+```
+## 底层状态和控制
+底层接口的数据结构和控制方式与unitree_sdk2一致。具体可见：https://support.unitree.com/home/zh/developer/Basic_services
+### 底层状态
+终端中执行：
+```bash
+python3 ./example/low_level/lowlevel_control.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。程序会输出右前腿hip关节的状态、IMU和电池电压信息。
+
+### 底层电机控制
+首先使用 app 关闭高层运动服务(sport_mode)，否则会导致指令冲突。
+终端中执行：
+```bash
+python3 ./example/low_level/lowlevel_control.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。左后腿 hip 关节会保持在0角度 (安全起见，这里设置 kp=10, kd=1)，左后腿 calf 关节将持续输出 1Nm 的转矩。
+
+## 遥控器状态获取
+终端中执行：
+```bash
+python3 ./example/wireless_controller/wireless_controller.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。
+终端将输出每一个按键的状态。对于遥控器按键的定义和数据结构可见： https://support.unitree.com/home/zh/developer/Get_remote_control_status
+
+## 前置摄像头
+使用opencv获取前置摄像头(确保在有图形界面的系统下运行, 按 ESC 退出程序): 
+```bash
+python3 ./example/front_camera/camera_opencv.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。
+
+## 避障开关
+```bash
+python3 ./example/obstacles_avoid_switch/obstacles_avoid_switch.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。机器人将循环开启和关闭避障功能。关于避障服务，详细见 https://support.unitree.com/home/zh/developer/ObstaclesAvoidClient
+
+## 灯光音量控制
+```bash
+python3 ./example/vui_client/vui_client_example.py enp2s0
+```
+其中 `enp2s0` 为机器人所连接的网卡名称，请根据实际情况修改。机器人将循环调节音量和灯光亮度。该接口详细见 https://support.unitree.com/home/zh/developer/VuiClient
+
+
+===== FILE: ./unitree_sdk2_python/setup.py =====
+from setuptools import setup, find_packages
+
+setup(name='unitree_sdk2py',
+      version='1.0.1',
+      author='UnitreeRobotics',
+      author_email='unitree@unitree.com',
+      long_description=open('README.md').read(),
+      long_description_content_type="text/markdown",
+      license="BSD-3-Clause",
+      packages=find_packages(include=['unitree_sdk2py','unitree_sdk2py.*']),
+      description='Unitree robot sdk version 2 for python',
+      project_urls={
+            "Source Code": "https://github.com/unitreerobotics/unitree_sdk2_python",
+      },
+      python_requires='>=3.8',
+      install_requires=[
+            "cyclonedds==0.10.2",
+            "numpy",
+            "opencv-python",
+      ],
+      )
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/back_video/back_video_api.py =====
+"""
+" service name
+"""
+ROBOT_BACK_VIDEO_SERVICE_NAME = "back_videohub"
+
+
+"""
+" service api version
+"""
+ROBOT_BACK_VIDEO_API_VERSION = "1.0.0.0"
+
+
+"""
+" api id
+"""
+ROBOT_BACK_VIDEO_API_ID_GETIMAGESAMPLE = 1001
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/back_video/back_video_client.py =====
+import json
+
+from ...rpc.client import Client
+from .back_video_api import *
+
+
+"""
+" class FrontVideoClient
+"""
+class BackVideoClient(Client):
+    def __init__(self):
+        super().__init__(ROBOT_BACK_VIDEO_SERVICE_NAME, False)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(ROBOT_BACK_VIDEO_API_VERSION)
+        # regist api
+        self._RegistApi(ROBOT_BACK_VIDEO_API_ID_GETIMAGESAMPLE, 0)
+
+    # 1001
+    def GetImageSample(self):
+        return self._CallBinary(ROBOT_BACK_VIDEO_API_ID_GETIMAGESAMPLE, [])
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/front_video/front_video_api.py =====
+"""
+" service name
+"""
+ROBOT_FRONT_VIDEO_SERVICE_NAME = "front_videohub"
+
+
+"""
+" service api version
+"""
+ROBOT_FRONT_VIDEO_API_VERSION = "1.0.0.0"
+
+
+"""
+" api id
+"""
+ROBOT_FRONT_VIDEO_API_ID_GETIMAGESAMPLE = 1001
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/front_video/front_video_client.py =====
+import json
+
+from ...rpc.client import Client
+from .front_video_api import *
+
+
+"""
+" class FrontVideoClient
+"""
+class FrontVideoClient(Client):
+    def __init__(self):
+        super().__init__(ROBOT_FRONT_VIDEO_SERVICE_NAME, False)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(ROBOT_FRONT_VIDEO_API_VERSION)
+        # regist api
+        self._RegistApi(ROBOT_FRONT_VIDEO_API_ID_GETIMAGESAMPLE, 0)
+
+    # 1001
+    def GetImageSample(self):
+        return self._CallBinary(ROBOT_FRONT_VIDEO_API_ID_GETIMAGESAMPLE, [])
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/robot_state/robot_state_api.py =====
+"""
+" service name
+"""
+ROBOT_STATE_SERVICE_NAME = "robot_state"
+
+
+"""
+" service api version
+"""
+ROBOT_STATE_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+ROBOT_STATE_API_ID_SERVICE_SWITCH = 1001
+ROBOT_STATE_API_ID_REPORT_FREQ = 1002
+ROBOT_STATE_API_ID_SERVICE_LIST = 1003
+
+
+"""
+" error code
+"""
+ROBOT_STATE_ERR_SERVICE_SWITCH = 5201
+ROBOT_STATE_ERR_SERVICE_PROTECTED = 5202
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/robot_state/robot_state_client.py =====
+import json
+
+from ...rpc.client import Client
+from ...rpc.client_internal import *
+from .robot_state_api import *
+
+
+"""
+" class ServiceState
+"""
+class ServiceState:
+    def __init__(self, name: str = None, status: int = None, protect: bool = None):
+        self.name = name
+        self.status = status
+        self.protect = protect
+
+"""
+" class RobotStateClient
+"""
+class RobotStateClient(Client):
+    def __init__(self):
+        super().__init__(ROBOT_STATE_SERVICE_NAME, False)
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(ROBOT_STATE_API_VERSION)
+        # regist api
+        self._RegistApi(ROBOT_STATE_API_ID_SERVICE_SWITCH, 0)
+        self._RegistApi(ROBOT_STATE_API_ID_REPORT_FREQ, 0)
+        self._RegistApi(ROBOT_STATE_API_ID_SERVICE_LIST, 0)
+
+    def ServiceList(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(ROBOT_STATE_API_ID_SERVICE_LIST, parameter)
+
+        if code != 0:
+            return code, None
+
+        lst = []
+
+        d = json.loads(data)
+        for t in d:
+            s = ServiceState()
+            s.name = t["name"]
+            s.status = t["status"]
+            s.protect = t["protect"]
+            lst.append(s)
+            
+        return code, lst
+            
+
+    def ServiceSwitch(self, name: str, switch: bool):
+        p = {}
+        p["name"] = name
+        p["switch"] = int(switch)
+        parameter = json.dumps(p)
+        
+        code, data = self._Call(ROBOT_STATE_API_ID_SERVICE_SWITCH, parameter)
+        
+        if code != 0:
+            return code
+      
+        d = json.loads(data)
+
+        status = d["status"]
+    
+        if status == 5:
+            return ROBOT_STATE_ERR_SERVICE_PROTECTED
+
+        if status != 0 and status != 1:
+            return ROBOT_STATE_ERR_SERVICE_SWITCH
+        
+        return code
+
+    def SetReportFreq(self, interval: int, duration: int):
+        p = {}
+        p["interval"] = interval
+        p["duration"] = duration
+        parameter = json.dumps(p)
+        
+        code, data = self._Call(ROBOT_STATE_API_ID_REPORT_FREQ, p)
+        return code
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/sport/sport_api.py =====
+"""
+" service name
+"""
+SPORT_SERVICE_NAME = "sport"
+
+
+"""
+" service api version
+"""
+SPORT_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+ROBOT_SPORT_API_ID_DAMP              = 1001
+ROBOT_SPORT_API_ID_BALANCESTAND      = 1002
+ROBOT_SPORT_API_ID_STOPMOVE          = 1003
+ROBOT_SPORT_API_ID_STANDUP           = 1004
+ROBOT_SPORT_API_ID_STANDDOWN         = 1005
+ROBOT_SPORT_API_ID_RECOVERYSTAND     = 1006
+ROBOT_SPORT_API_ID_MOVE              = 1008
+ROBOT_SPORT_API_ID_SWITCHGAIT        = 1011
+ROBOT_SPORT_API_ID_BODYHEIGHT        = 1013
+ROBOT_SPORT_API_ID_SPEEDLEVEL        = 1015
+ROBOT_SPORT_API_ID_TRAJECTORYFOLLOW  = 1018
+ROBOT_SPORT_API_ID_CONTINUOUSGAIT    = 1019
+ROBOT_SPORT_API_ID_MOVETOPOS         = 1036
+ROBOT_SPORT_API_ID_SWITCHMOVEMODE    = 1038
+ROBOT_SPORT_API_ID_VISIONWALK        = 1101
+ROBOT_SPORT_API_ID_HANDSTAND         = 1039
+ROBOT_SPORT_API_ID_AUTORECOVERY_SET  = 1040
+ROBOT_SPORT_API_ID_FREEWALK          = 1045
+ROBOT_SPORT_API_ID_CLASSICWALK       = 1049
+ROBOT_SPORT_API_ID_FASTWALK          = 1050
+ROBOT_SPORT_API_ID_FREEEULER         = 1051
+
+"""
+" error code
+"""
+# client side
+SPORT_ERR_CLIENT_POINT_PATH = 4101
+# server side
+SPORT_ERR_SERVER_OVERTIME = 4201
+SPORT_ERR_SERVER_NOT_INIT = 4202
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/sport/sport_client.py =====
+import json
+
+from ...rpc.client import Client
+from .sport_api import *
+
+"""
+" SPORT_PATH_POINT_SIZE
+"""
+SPORT_PATH_POINT_SIZE = 30
+
+
+"""
+" class PathPoint
+"""
+class PathPoint:
+    def __init__(self, timeFromStart: float, x: float, y: float, yaw: float, vx: float, vy: float, vyaw: float):
+        self.timeFromStart = timeFromStart
+        self.x = x
+        self.y = y
+        self.yaw = yaw
+        self.vx = vx
+        self.vy = vy
+        self.vyaw = vyaw
+
+
+"""
+" class SportClient
+"""
+class SportClient(Client):
+    def __init__(self, enableLease: bool = False):
+        super().__init__(SPORT_SERVICE_NAME, enableLease)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(SPORT_API_VERSION)
+
+        # regist api
+        self._RegistApi(ROBOT_SPORT_API_ID_DAMP, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_BALANCESTAND, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_STOPMOVE, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_STANDUP, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_STANDDOWN, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_RECOVERYSTAND, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_MOVE, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_SWITCHGAIT, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_BODYHEIGHT, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_SPEEDLEVEL, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_TRAJECTORYFOLLOW, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_CONTINUOUSGAIT, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_MOVETOPOS, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_SWITCHMOVEMODE, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_VISIONWALK, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_HANDSTAND, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_AUTORECOVERY_SET, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_FREEWALK, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_CLASSICWALK, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_FASTWALK, 0)
+        self._RegistApi(ROBOT_SPORT_API_ID_FREEEULER, 0)
+
+    def Damp(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_DAMP, parameter)
+        return code
+
+    def BalanceStand(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_BALANCESTAND, parameter)
+        return code
+
+    def StopMove(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_STOPMOVE, parameter)
+        return code
+
+    def StandUp(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_STANDUP, parameter)
+        return code
+
+    def StandDown(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_STANDDOWN, parameter)
+        return code
+
+    def RecoveryStand(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_RECOVERYSTAND, parameter)
+        return code
+
+    def Move(self, vx: float, vy: float, vyaw: float):
+        p = {}
+        p["x"] = vx
+        p["y"] = vy
+        p["z"] = vyaw
+        parameter = json.dumps(p)
+        code = self._CallNoReply(ROBOT_SPORT_API_ID_MOVE, parameter)
+        return code
+
+    def SwitchGait(self, t: int):
+        p = {}
+        p["data"] = t
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_SWITCHGAIT, parameter)
+        return code
+
+    def BodyHeight(self, height: float):
+        p = {}
+        p["data"] = height
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_BODYHEIGHT, parameter)
+        return code
+
+    def SpeedLevel(self, level: int):
+        p = {}
+        p["data"] = level
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_SPEEDLEVEL, parameter)
+        return code
+
+    def TrajectoryFollow(self, path: list):
+        l = len(path)
+        if l != SPORT_PATH_POINT_SIZE:
+            return SPORT_ERR_CLIENT_POINT_PATH
+
+        path_p = []
+        for i in range(l):
+            point = path[i]
+            p = {}
+            p["t_from_start"] = point.timeFromStart
+            p["x"] = point.x
+            p["y"] = point.y
+            p["yaw"] = point.yaw
+            p["vx"] = point.vx
+            p["vy"] = point.vy
+            p["vyaw"] = point.vyaw
+            path_p.append(p)
+
+        parameter = json.dumps(path_p)
+        code = self._CallNoReply(ROBOT_SPORT_API_ID_TRAJECTORYFOLLOW, parameter)
+        return code
+
+    def ContinuousGait(self, flag: int):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_CONTINUOUSGAIT, parameter)
+        return code
+
+    def MoveToPos(self, x: float, y: float, yaw: float):
+        p = {}
+        p["x"] = x
+        p["y"] = y
+        p["yaw"] = yaw
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_MOVETOPOS, parameter)
+        return code
+
+    def SwitchMoveMode(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_SWITCHMOVEMODE, parameter)
+        return code
+    
+    def VisionWalk(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_VISIONWALK, parameter)
+        return code
+    
+    def HandStand(self, flag: int):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_HANDSTAND, parameter)
+        return code
+    
+    def AutoRecoverySet(self, flag: int):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_AUTORECOVERY_SET, parameter)
+        return code
+    
+    def FreeWalk(self):
+        p = {}
+        p["data"] = True ## default
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_FREEWALK, parameter)
+        return code
+    
+    def ClassicWalk(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_CLASSICWALK, parameter)
+        return code
+    
+    def FastWalk(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_FASTWALK, parameter)
+        return code
+    
+    def FreeEuler(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_SPORT_API_ID_FREEEULER, parameter)
+        return code
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/vui/vui_api.py =====
+"""
+" service name
+"""
+VUI_SERVICE_NAME = "vui"
+
+
+"""
+" service api version
+"""
+VUI_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+VUI_API_ID_SETSWITCH = 1001
+VUI_API_ID_GETSWITCH = 1002
+VUI_API_ID_SETVOLUME = 1003
+VUI_API_ID_GETVOLUME = 1004
+VUI_API_ID_SETBRIGHTNESS = 1005
+VUI_API_ID_GETBRIGHTNESS = 1006
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/b2/vui/vui_client.py =====
+import json
+
+from ...rpc.client import Client
+from .vui_api import *
+
+
+"""
+" class VideoClient
+"""
+class VuiClient(Client):
+    def __init__(self):
+        super().__init__(VUI_SERVICE_NAME, False)
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(VUI_API_VERSION)
+        # regist api
+        self._RegistApi(VUI_API_ID_SETSWITCH, 0)
+        self._RegistApi(VUI_API_ID_GETSWITCH, 0)
+        self._RegistApi(VUI_API_ID_SETVOLUME, 0)
+        self._RegistApi(VUI_API_ID_GETVOLUME, 0)
+        self._RegistApi(VUI_API_ID_SETBRIGHTNESS, 0)
+        self._RegistApi(VUI_API_ID_GETBRIGHTNESS, 0)
+
+    # 1001
+    def SetSwitch(self, enable: int):
+        p = {}
+        p["enable"] = enable
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_SETSWITCH, parameter)
+        return code
+
+    # 1002
+    def GetSwitch(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_GETSWITCH, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["enable"]
+        else:
+            return code, None
+
+    # 1003
+    def SetVolume(self, level: int):
+        p = {}
+        p["volume"] = level
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_SETVOLUME, parameter)
+        return code
+
+    # 1006
+    def GetVolume(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_GETVOLUME, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["volume"]
+        else:
+            return code, None
+
+    # 1005
+    def SetBrightness(self, level: int):
+        p = {}
+        p["brightness"] = level
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_SETBRIGHTNESS, parameter)
+        return code
+
+    # 1006
+    def GetBrightness(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_GETBRIGHTNESS, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["brightness"]
+        else:
+            return code, None
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/comm/motion_switcher/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/comm/motion_switcher/motion_switcher_api.py =====
+"""
+" service name
+"""
+MOTION_SWITCHER_SERVICE_NAME = "motion_switcher"
+
+
+"""
+" service api version
+"""
+MOTION_SWITCHER_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+MOTION_SWITCHER_API_ID_CHECK_MODE = 1001
+MOTION_SWITCHER_API_ID_SELECT_MODE = 1002
+MOTION_SWITCHER_API_ID_RELEASE_MODE = 1003
+MOTION_SWITCHER_API_ID_SET_SILENT = 1004
+MOTION_SWITCHER_API_ID_GET_SILENT = 1005
+
+# """
+# " error code
+# """
+# # client side
+# SPORT_ERR_CLIENT_POINT_PATH = 4101
+# # server side
+# SPORT_ERR_SERVER_OVERTIME = 4201
+# SPORT_ERR_SERVER_NOT_INIT = 4202
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/comm/motion_switcher/motion_switcher_client.py =====
+import json
+
+from ...rpc.client import Client
+from .motion_switcher_api import *
+
+"""
+" class MotionSwitcherClient
+"""
+class MotionSwitcherClient(Client):
+    def __init__(self):
+        super().__init__(MOTION_SWITCHER_SERVICE_NAME, False)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(MOTION_SWITCHER_API_VERSION)
+        
+        # regist api
+        self._RegistApi(MOTION_SWITCHER_API_ID_CHECK_MODE, 0)
+        self._RegistApi(MOTION_SWITCHER_API_ID_SELECT_MODE, 0)
+        self._RegistApi(MOTION_SWITCHER_API_ID_RELEASE_MODE, 0)
+        self._RegistApi(MOTION_SWITCHER_API_ID_SET_SILENT, 0)
+        self._RegistApi(MOTION_SWITCHER_API_ID_GET_SILENT, 0)
+
+    # 1001
+    def CheckMode(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(MOTION_SWITCHER_API_ID_CHECK_MODE, parameter)
+        if code == 0:
+            return code, json.loads(data)
+        else:
+            return code, None
+
+    # 1002
+    def SelectMode(self, nameOrAlias):
+        p = {}
+        p["name"] = nameOrAlias
+        parameter = json.dumps(p)
+        code, data = self._Call(MOTION_SWITCHER_API_ID_SELECT_MODE, parameter)
+      
+        return code, None
+
+    # 1003
+    def ReleaseMode(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(MOTION_SWITCHER_API_ID_RELEASE_MODE, parameter)
+      
+        return code, None
+    
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/core/channel_config.py =====
+ChannelConfigHasInterface = '''<?xml version="1.0" encoding="UTF-8" ?>
+    <CycloneDDS>
+        <Domain Id="any">
+            <General>
+                <Interfaces>
+                    <NetworkInterface name="$__IF_NAME__$" priority="default" multicast="default"/>
+                </Interfaces>
+            </General>
+            <Tracing>
+                <Verbosity>config</Verbosity>
+            <OutputFile>/tmp/cdds.LOG</OutputFile>
+        </Tracing>
+        </Domain>
+    </CycloneDDS>'''
+
+ChannelConfigAutoDetermine = '''<?xml version="1.0" encoding="UTF-8" ?>
+    <CycloneDDS>
+        <Domain Id="any">
+            <General>
+                <Interfaces>
+                    <NetworkInterface autodetermine=\"true\" priority=\"default\" multicast=\"default\" />
+                </Interfaces>
+            </General>
+        </Domain>
+    </CycloneDDS>'''
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/core/channel_name.py =====
+from enum import Enum
+
+"""
+" Enum ChannelType
+"""
+class ChannelType(Enum):
+    SEND = 0
+    RECV = 1
+
+"""
+" function GetClientChannelName
+"""
+def GetClientChannelName(serviceName: str, channelType: ChannelType):
+    name = "rt/api/" + serviceName
+    
+    if channelType == ChannelType.SEND:
+        name += "/request"
+    else:
+        name += "/response"
+
+    return name
+
+"""
+" function GetClientChannelName
+"""
+def GetServerChannelName(serviceName: str, channelType: ChannelType):
+    name = "rt/api/" + serviceName
+    
+    if channelType == ChannelType.SEND:
+        name += "/response"
+    else:
+        name += "/request"
+
+    return name
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/core/channel.py =====
+import time
+from typing import Any, Callable
+import threading
+from threading import Thread, Event
+
+from cyclonedds.domain import Domain, DomainParticipant
+from cyclonedds.internal import dds_c_t
+from cyclonedds.pub import DataWriter
+from cyclonedds.sub import DataReader
+from cyclonedds.topic import Topic
+from cyclonedds.qos import Qos
+from cyclonedds.core import DDSException, Listener
+from cyclonedds.util import duration
+from cyclonedds.internal import dds_c_t, InvalidSample
+
+# for channel config
+from .channel_config import ChannelConfigAutoDetermine, ChannelConfigHasInterface
+
+# for singleton
+from ..utils.singleton import Singleton
+from ..utils.bqueue import BQueue
+
+
+"""
+" class ChannelReader
+"""
+
+"""
+" class Channel
+"""
+class Channel:
+    
+    """
+    " internal class __Reader
+    """
+    class __Reader:
+        def __init__(self):
+            self.__reader = None
+            self.__handler = None
+            self.__queue = None
+            self.__queueEnable = False
+            self.__threadEvent = None
+            self.__threadReader = None
+        
+        def Init(self, participant: DomainParticipant, topic: Topic, qos: Qos = None, handler: Callable = None, queueLen: int = 0):
+            if handler is None:
+                self.__reader = DataReader(participant, topic, qos)
+            else:
+                self.__handler = handler
+                if queueLen > 0:
+                    self.__queueEnable = True
+                    self.__queue = BQueue(queueLen)
+                    self.__threadEvent = Event()
+                    self.__threadReader = Thread(target=self.__ChannelReaderThreadFunc, name="ch_reader", daemon=True)
+                    self.__threadReader.start()
+                self.__reader = DataReader(participant, topic, qos, Listener(on_data_available=self.__OnDataAvailable))
+
+        def Read(self, timeout: float = None):
+            sample = None
+            try:
+                if timeout is None:
+                    sample = self.__reader.take_one()
+                else:
+                    sample = self.__reader.take_one(timeout=duration(seconds=timeout))
+            except DDSException as e:
+                print("[Reader] catch DDSException msg:", e.msg)
+            except TimeoutError as e:
+                print("[Reader] take sample timeout")
+            except:
+                print("[Reader] take sample error")
+
+            return sample
+
+        def Close(self):
+            if self.__reader is not None:
+                del self.__reader
+
+            if self.__queueEnable:
+                self.__threadEvent.set()
+                self.__queue.Interrupt()
+                self.__queue.Clear()
+                self.__threadReader.join()
+
+        def __OnDataAvailable(self, reader: DataReader):
+            samples = []
+            try:
+                samples = reader.take(1)
+            except DDSException as e:
+                print("[Reader] catch DDSException error. msg:", e.msg)
+                return
+            except TimeoutError as e:
+                print("[Reader] take sample timeout")
+                return
+            except:
+                print("[Reader] take sample error")
+                return
+
+            if samples is None:
+                return
+
+            # check invalid sample        
+            sample = samples[0]
+            if isinstance(sample, InvalidSample):
+                return
+
+            # do sample
+            if self.__queueEnable:
+                self.__queue.Put(sample)
+            else:
+                self.__handler(sample)
+
+        def __ChannelReaderThreadFunc(self):
+            while not self.__threadEvent.is_set():
+                sample = self.__queue.Get()
+                if sample is not None:
+                    self.__handler(sample)
+
+    """
+    " internal class __Writer
+    """
+    class __Writer:
+        def __init__(self):
+            self.__writer = None
+            self.__publication_matched_count = 0
+        
+        def Init(self, participant: DomainParticipant, topic: Topic, qos: Qos = None):
+            self.__writer = DataWriter(participant, topic, qos, Listener(on_publication_matched=self.__OnPublicationMatched))
+            time.sleep(0.2)
+
+        def Write(self, sample: Any, timeout: float = None):
+            waitsec = 0.0 if timeout is None else timeout
+
+            # check publication_matched_count
+            while waitsec > 0.0 and self.__publication_matched_count == 0:
+                time.sleep(0.1)
+                waitsec = waitsec - 0.1
+            #   print(time.time())
+
+            # check waitsec
+            if timeout is not None and waitsec <= 0.0:
+                return False
+
+            try:
+                self.__writer.write(sample)
+            except DDSException as e:
+                print("[Writer] catch DDSException error. msg:", e.msg)
+                return False
+            except Exception as e:
+                print("[Writer] write sample error. msg:", e.args())
+                return False
+
+            return True
+        
+        def Close(self):
+            if self.__writer is not None:
+                del self.__writer
+        
+        def __OnPublicationMatched(self, writer: DataWriter, status: dds_c_t.publication_matched_status):
+            self.__publication_matched_count = status.current_count
+
+
+    # channel __init__
+    def __init__(self, participant: DomainParticipant, name: str, type: Any, qos: Qos = None):
+        self.__reader = self.__Reader()
+        self.__writer = self.__Writer()
+        self.__participant = participant
+        self.__topic = Topic(self.__participant, name, type, qos)
+
+    def SetWriter(self, qos: Qos = None):
+        self.__writer.Init(self.__participant, self.__topic, qos)
+
+    def SetReader(self, qos: Qos = None, handler: Callable = None, queueLen: int = 0):
+        self.__reader.Init(self.__participant, self.__topic, qos, handler, queueLen)
+        
+    def Write(self, sample: Any, timeout: float = None):
+        return self.__writer.Write(sample, timeout)
+
+    def Read(self, timeout: float = None):
+        return self.__reader.Read(timeout)
+
+    def CloseReader(self):
+        self.__reader.Close()
+
+    def CloseWriter(self):
+        self.__writer.Close()
+
+
+"""
+" class ChannelFactory
+"""
+class ChannelFactory(Singleton):
+    __domain = None
+    __participant = None
+    __qos = None
+
+    __initialized = False
+    __init_lock = threading.Lock()
+
+    def __init__(self):
+        super().__init__()
+
+    def Init(self, id: int, networkInterface: str = None, qos: Qos = None):
+        if self.__class__.__initialized:
+            return True
+        
+        with self.__class__.__init_lock:
+            if self.__class__.__initialized:
+                return True
+            
+            config = None
+            # choose config
+            if networkInterface is None:
+                config = ChannelConfigAutoDetermine
+            else:
+                config = ChannelConfigHasInterface.replace('$__IF_NAME__$', networkInterface)
+
+            try:
+                self.__class__.__domain = Domain(id, config)
+            except DDSException as e:
+                print("[ChannelFactory] create domain error. msg:", e.msg)
+                return False
+            except:
+                print("[ChannelFactory] create domain error.")
+                return False
+
+            try:
+                self.__class__.__participant = DomainParticipant(id)
+            except DDSException as e:
+                print("[ChannelFactory] create domain participant error. msg:", e.msg)
+                return False
+            except:
+                print("[ChannelFactory] create domain participant error")
+                return False
+
+            self.__class__.__qos = qos
+            self.__class__.__initialized = True
+            return True
+
+    def CreateChannel(self, name: str, type: Any):
+        return Channel(self.__class__.__participant, name, type, self.__class__.__qos)
+
+    def CreateSendChannel(self, name: str, type: Any):
+        channel = self.CreateChannel(name, type)
+        channel.SetWriter(None)
+        return channel
+
+    def CreateRecvChannel(self, name: str, type: Any, handler: Callable = None, queueLen: int = 0):
+        channel = self.CreateChannel(name, type)
+        channel.SetReader(None, handler, queueLen)
+        return channel
+
+
+"""
+" class ChannelPublisher
+"""
+class ChannelPublisher:
+    def __init__(self, name: str, type: Any):
+        factory = ChannelFactory()
+        self.__channel = factory.CreateChannel(name, type)
+        self.__inited = False
+
+    def Init(self):
+        if not self.__inited:
+            self.__channel.SetWriter(None)
+            self.__inited = True
+
+    def Close(self):
+        self.__channel.CloseWriter()
+        self.__inited = False
+
+    def Write(self, sample: Any, timeout: float = None):
+        return self.__channel.Write(sample, timeout)
+
+"""
+" class ChannelSubscriber
+"""
+class ChannelSubscriber:
+    def __init__(self, name: str, type: Any):
+        factory = ChannelFactory()
+        self.__channel = factory.CreateChannel(name, type)
+        self.__inited = False
+
+    def Init(self, handler: Callable = None, queueLen: int = 0):
+        if not self.__inited:
+            self.__channel.SetReader(None, handler, queueLen)
+            self.__inited = True
+
+    def Close(self):
+        self.__channel.CloseReader()
+        self.__inited = False
+
+    def Read(self, timeout: int = None):
+        return self.__channel.Read(timeout)
+
+"""
+" function ChannelFactoryInitialize. used to intialize channel everenment.
+"""
+def ChannelFactoryInitialize(id: int = 0, networkInterface: str = None):
+    factory = ChannelFactory()
+    if not factory.Init(id, networkInterface):
+        raise Exception("channel factory init error.")
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/core/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py.egg-info/dependency_links.txt =====
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py.egg-info/requires.txt =====
+cyclonedds==0.10.2
+numpy
+opencv-python
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py.egg-info/SOURCES.txt =====
+LICENSE
+README.md
+pyproject.toml
+setup.py
+unitree_sdk2py/__init__.py
+unitree_sdk2py.egg-info/PKG-INFO
+unitree_sdk2py.egg-info/SOURCES.txt
+unitree_sdk2py.egg-info/dependency_links.txt
+unitree_sdk2py.egg-info/requires.txt
+unitree_sdk2py.egg-info/top_level.txt
+unitree_sdk2py/core/__init__.py
+unitree_sdk2py/core/channel.py
+unitree_sdk2py/core/channel_config.py
+unitree_sdk2py/core/channel_name.py
+unitree_sdk2py/go2/__init__.py
+unitree_sdk2py/go2/obstacles_avoid/__init__.py
+unitree_sdk2py/go2/obstacles_avoid/obstacles_avoid_api.py
+unitree_sdk2py/go2/obstacles_avoid/obstacles_avoid_client.py
+unitree_sdk2py/go2/robot_state/__init__.py
+unitree_sdk2py/go2/robot_state/robot_state_api.py
+unitree_sdk2py/go2/robot_state/robot_state_client.py
+unitree_sdk2py/go2/sport/__init__.py
+unitree_sdk2py/go2/sport/sport_api.py
+unitree_sdk2py/go2/sport/sport_client.py
+unitree_sdk2py/go2/video/__init__.py
+unitree_sdk2py/go2/video/video_api.py
+unitree_sdk2py/go2/video/video_client.py
+unitree_sdk2py/go2/vui/__init__.py
+unitree_sdk2py/go2/vui/vui_api.py
+unitree_sdk2py/go2/vui/vui_client.py
+unitree_sdk2py/idl/__init__.py
+unitree_sdk2py/idl/default.py
+unitree_sdk2py/idl/builtin_interfaces/__init__.py
+unitree_sdk2py/idl/builtin_interfaces/msg/__init__.py
+unitree_sdk2py/idl/builtin_interfaces/msg/dds_/_Time_.py
+unitree_sdk2py/idl/builtin_interfaces/msg/dds_/__init__.py
+unitree_sdk2py/idl/geometry_msgs/__init__.py
+unitree_sdk2py/idl/geometry_msgs/msg/__init__.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Point32_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PointStamped_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Point_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Pose2D_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PoseStamped_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PoseWithCovarianceStamped_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PoseWithCovariance_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Pose_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_QuaternionStamped_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Quaternion_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_TwistStamped_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_TwistWithCovarianceStamped_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_TwistWithCovariance_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Twist_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Vector3_.py
+unitree_sdk2py/idl/geometry_msgs/msg/dds_/__init__.py
+unitree_sdk2py/idl/nav_msgs/__init__.py
+unitree_sdk2py/idl/nav_msgs/msg/__init__.py
+unitree_sdk2py/idl/nav_msgs/msg/dds_/_MapMetaData_.py
+unitree_sdk2py/idl/nav_msgs/msg/dds_/_OccupancyGrid_.py
+unitree_sdk2py/idl/nav_msgs/msg/dds_/_Odometry_.py
+unitree_sdk2py/idl/nav_msgs/msg/dds_/__init__.py
+unitree_sdk2py/idl/sensor_msgs/__init__.py
+unitree_sdk2py/idl/sensor_msgs/msg/__init__.py
+unitree_sdk2py/idl/sensor_msgs/msg/dds_/_PointCloud2_.py
+unitree_sdk2py/idl/sensor_msgs/msg/dds_/_PointField_.py
+unitree_sdk2py/idl/sensor_msgs/msg/dds_/__init__.py
+unitree_sdk2py/idl/sensor_msgs/msg/dds_/PointField_Constants/_PointField_.py
+unitree_sdk2py/idl/sensor_msgs/msg/dds_/PointField_Constants/__init__.py
+unitree_sdk2py/idl/std_msgs/__init__.py
+unitree_sdk2py/idl/std_msgs/msg/__init__.py
+unitree_sdk2py/idl/std_msgs/msg/dds_/_Header_.py
+unitree_sdk2py/idl/std_msgs/msg/dds_/_String_.py
+unitree_sdk2py/idl/std_msgs/msg/dds_/__init__.py
+unitree_sdk2py/idl/unitree_api/__init__.py
+unitree_sdk2py/idl/unitree_api/msg/__init__.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestHeader_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestIdentity_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestLease_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestPolicy_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_Request_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_ResponseHeader_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_ResponseStatus_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/_Response_.py
+unitree_sdk2py/idl/unitree_api/msg/dds_/__init__.py
+unitree_sdk2py/idl/unitree_go/__init__.py
+unitree_sdk2py/idl/unitree_go/msg/__init__.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_AudioData_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_BmsCmd_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_BmsState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_Error_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_Go2FrontVideoData_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_HeightMap_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_IMUState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_InterfaceConfig_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_LidarState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_LowCmd_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_LowState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorCmd_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorCmds_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorStates_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_PathPoint_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_Req_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_Res_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_SportModeState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_TimeSpec_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_UwbState_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_UwbSwitch_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/_WirelessController_.py
+unitree_sdk2py/idl/unitree_go/msg/dds_/__init__.py
+unitree_sdk2py/idl/unitree_hg/__init__.py
+unitree_sdk2py/idl/unitree_hg/msg/__init__.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_BmsCmd_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_BmsState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_HandCmd_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_HandState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_IMUState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_LowCmd_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_LowState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_MainBoardState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_MotorCmd_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_MotorState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/_PressSensorState_.py
+unitree_sdk2py/idl/unitree_hg/msg/dds_/__init__.py
+unitree_sdk2py/rpc/__init__.py
+unitree_sdk2py/rpc/client.py
+unitree_sdk2py/rpc/client_base.py
+unitree_sdk2py/rpc/client_stub.py
+unitree_sdk2py/rpc/internal.py
+unitree_sdk2py/rpc/lease_client.py
+unitree_sdk2py/rpc/lease_server.py
+unitree_sdk2py/rpc/request_future.py
+unitree_sdk2py/rpc/server.py
+unitree_sdk2py/rpc/server_base.py
+unitree_sdk2py/rpc/server_stub.py
+unitree_sdk2py/utils/__init__.py
+unitree_sdk2py/utils/bqueue.py
+unitree_sdk2py/utils/clib_lookup.py
+unitree_sdk2py/utils/crc.py
+unitree_sdk2py/utils/future.py
+unitree_sdk2py/utils/hz_sample.py
+unitree_sdk2py/utils/joystick.py
+unitree_sdk2py/utils/singleton.py
+unitree_sdk2py/utils/thread.py
+unitree_sdk2py/utils/timerfd.py
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py.egg-info/top_level.txt =====
+unitree_sdk2py
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/g1/arm/g1_arm_action_api.py =====
+"""
+" service name
+"""
+ARM_ACTION_SERVICE_NAME = "arm"
+
+"""
+" service api version
+"""
+ARM_ACTION_API_VERSION = "1.0.0.14"
+
+"""
+" api id
+"""
+ROBOT_API_ID_ARM_ACTION_EXECUTE_ACTION = 7106
+ROBOT_API_ID_ARM_ACTION_GET_ACTION_LIST = 7107
+
+"""
+" error code
+"""
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/g1/arm/g1_arm_action_client.py =====
+import json
+
+from ...rpc.client import Client
+from .g1_arm_action_api import *
+
+action_map = {
+    "release arm": 99,
+    "two-hand kiss": 11,
+    "left kiss": 12,
+    "right kiss": 13,
+    "hands up": 15,
+    "clap": 17,
+    "high five": 18,
+    "hug": 19,
+    "heart": 20,
+    "right heart": 21,
+    "reject": 22,
+    "right hand up": 23,
+    "x-ray": 24,
+    "face wave": 25,
+    "high wave": 26,
+    "shake hand": 27,
+}
+
+
+"""
+" class SportClient
+"""
+class G1ArmActionClient(Client):
+    def __init__(self):
+        super().__init__(ARM_ACTION_SERVICE_NAME, False)
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(ARM_ACTION_API_VERSION)
+
+        # regist api
+        self._RegistApi(ROBOT_API_ID_ARM_ACTION_EXECUTE_ACTION, 0)
+        self._RegistApi(ROBOT_API_ID_ARM_ACTION_GET_ACTION_LIST, 0)
+
+    ## API Call ##
+    def ExecuteAction(self, action_id: int):
+        p = {}
+        p["data"] = action_id
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_ARM_ACTION_EXECUTE_ACTION, parameter)
+        return code
+    
+    def GetActionList(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_ARM_ACTION_GET_ACTION_LIST, parameter)
+        if code == 0:
+            return code, json.loads(data)
+        else:
+            return code, None
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/g1/audio/g1_audio_api.py =====
+"""
+" service name
+"""
+AUDIO_SERVICE_NAME = "voice"
+
+"""
+" service api version
+"""
+AUDIO_API_VERSION = "1.0.0.0"
+
+"""
+" api id
+"""
+ROBOT_API_ID_AUDIO_TTS = 1001
+ROBOT_API_ID_AUDIO_ASR = 1002
+ROBOT_API_ID_AUDIO_START_PLAY = 1003
+ROBOT_API_ID_AUDIO_STOP_PLAY = 1004
+ROBOT_API_ID_AUDIO_GET_VOLUME = 1005
+ROBOT_API_ID_AUDIO_SET_VOLUME = 1006 
+ROBOT_API_ID_AUDIO_SET_RGB_LED = 1010
+
+"""
+" error code
+"""
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/g1/audio/g1_audio_client.py =====
+import json
+
+from ...rpc.client import Client
+from .g1_audio_api import *
+
+"""
+" class SportClient
+"""
+class AudioClient(Client):
+    def __init__(self):
+        super().__init__(AUDIO_SERVICE_NAME, False)
+        self.tts_index = 0
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(AUDIO_API_VERSION)
+
+        # regist api
+        self._RegistApi(ROBOT_API_ID_AUDIO_TTS, 0)
+        self._RegistApi(ROBOT_API_ID_AUDIO_ASR, 0)
+        self._RegistApi(ROBOT_API_ID_AUDIO_START_PLAY, 0)
+        self._RegistApi(ROBOT_API_ID_AUDIO_STOP_PLAY, 0)
+        self._RegistApi(ROBOT_API_ID_AUDIO_GET_VOLUME, 0)
+        self._RegistApi(ROBOT_API_ID_AUDIO_SET_VOLUME, 0) 
+        self._RegistApi(ROBOT_API_ID_AUDIO_SET_RGB_LED, 0) 
+
+    ## API Call ##
+    def TtsMaker(self, text: str, speaker_id: int):
+        self.tts_index += self.tts_index
+        p = {}
+        p["index"] = self.tts_index
+        p["text"] = text
+        p["speaker_id"] = speaker_id
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_AUDIO_TTS, parameter)
+        return code
+
+    def GetVolume(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_AUDIO_GET_VOLUME, parameter)
+        if code == 0:
+            return code, json.loads(data)
+        else:
+            return code, None
+
+    def SetVolume(self, volume: int):
+        p = {}
+        p["volume"] = volume
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_AUDIO_SET_VOLUME, parameter)
+        return code
+
+    def LedControl(self, R: int, G: int, B: int):
+        p = {}
+        p["R"] = R
+        p["G"] = G
+        p["B"] = B
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_AUDIO_SET_RGB_LED, parameter)
+        return code
+    
+    def PlayStream(self, app_name: str, stream_id: str, pcm_data: bytes):
+        param = json.dumps({"app_name": app_name, "stream_id": stream_id})
+        pcm_list = list(pcm_data) 
+        return self._CallRequestWithParamAndBin(ROBOT_API_ID_AUDIO_START_PLAY, param, pcm_list)
+    
+    def PlayStop(self, app_name: str):
+        parameter = json.dumps({"app_name": app_name})
+        self._Call(ROBOT_API_ID_AUDIO_STOP_PLAY, parameter)
+        return 0
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/g1/loco/g1_loco_api.py =====
+"""
+" service name
+"""
+LOCO_SERVICE_NAME = "sport"
+
+
+"""
+" service api version
+"""
+LOCO_API_VERSION = "1.0.0.0"
+
+
+"""
+" api id
+"""
+ROBOT_API_ID_LOCO_GET_FSM_ID = 7001
+ROBOT_API_ID_LOCO_GET_FSM_MODE = 7002
+ROBOT_API_ID_LOCO_GET_BALANCE_MODE = 7003
+ROBOT_API_ID_LOCO_GET_SWING_HEIGHT = 7004
+ROBOT_API_ID_LOCO_GET_STAND_HEIGHT = 7005
+ROBOT_API_ID_LOCO_GET_PHASE = 7006 # deprecated
+
+ROBOT_API_ID_LOCO_SET_FSM_ID = 7101
+ROBOT_API_ID_LOCO_SET_BALANCE_MODE = 7102
+ROBOT_API_ID_LOCO_SET_SWING_HEIGHT = 7103
+ROBOT_API_ID_LOCO_SET_STAND_HEIGHT = 7104
+ROBOT_API_ID_LOCO_SET_VELOCITY = 7105
+ROBOT_API_ID_LOCO_SET_ARM_TASK = 7106
+
+"""
+" error code
+"""
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/g1/loco/g1_loco_client.py =====
+import json
+
+from ...rpc.client import Client
+from .g1_loco_api import *
+
+"""
+" class SportClient
+"""
+class LocoClient(Client):
+    def __init__(self):
+        super().__init__(LOCO_SERVICE_NAME, False)
+        self.first_shake_hand_stage_ = -1
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(LOCO_API_VERSION)
+
+        # regist api
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_FSM_ID, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_FSM_MODE, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_BALANCE_MODE, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_SWING_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_STAND_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_PHASE, 0) # deprecated
+
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_FSM_ID, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_BALANCE_MODE, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_SWING_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_STAND_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_VELOCITY, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_ARM_TASK, 0)
+
+    # 7101
+    def SetFsmId(self, fsm_id: int):
+        p = {}
+        p["data"] = fsm_id
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_FSM_ID, parameter)
+        return code
+
+    # 7102
+    def SetBalanceMode(self, balance_mode: int):
+        p = {}
+        p["data"] = balance_mode
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_BALANCE_MODE, parameter)
+        return code
+
+    # 7104
+    def SetStandHeight(self, stand_height: float):
+        p = {}
+        p["data"] = stand_height
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_STAND_HEIGHT, parameter)
+        return code
+
+    # 7105
+    def SetVelocity(self, vx: float, vy: float, omega: float, duration: float = 1.0):
+        p = {}
+        velocity = [vx,vy,omega]
+        p["velocity"] = velocity
+        p["duration"] = duration
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_VELOCITY, parameter)
+        return code
+    
+    # 7106
+    def SetTaskId(self, task_id: float):
+        p = {}
+        p["data"] = task_id
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_ARM_TASK, parameter)
+        return code
+
+    def Damp(self):
+        self.SetFsmId(1)
+    
+    def Start(self):
+        self.SetFsmId(200)
+
+    def Squat2StandUp(self):
+        self.SetFsmId(706)
+
+    def Lie2StandUp(self):
+        self.SetFsmId(702)
+
+    def Sit(self):
+        self.SetFsmId(3)
+
+    def StandUp2Squat(self):
+        self.SetFsmId(706)
+
+    def ZeroTorque(self):
+        self.SetFsmId(0)
+
+    def StopMove(self):
+        self.SetVelocity(0., 0., 0.)
+
+    def HighStand(self):
+        UINT32_MAX = (1 << 32) - 1
+        self.SetStandHeight(UINT32_MAX)
+
+    def LowStand(self):
+        UINT32_MIN = 0
+        self.SetStandHeight(UINT32_MIN)
+
+    def Move(self, vx: float, vy: float, vyaw: float, continous_move: bool = False):
+        duration = 864000.0 if continous_move else 1
+        self.SetVelocity(vx, vy, vyaw, duration)
+
+    def BalanceStand(self, balance_mode: int):
+        self.SetBalanceMode(balance_mode)
+
+    def WaveHand(self, turn_flag: bool = False):
+        self.SetTaskId(1 if turn_flag else 0)
+
+    def ShakeHand(self, stage: int = -1):
+        if stage == 0:
+            self.first_shake_hand_stage_ = False
+            self.SetTaskId(2)
+        elif stage == 1:
+            self.first_shake_hand_stage_ = True
+            self.SetTaskId(3)
+        else:
+            self.first_shake_hand_stage_ = not self.first_shake_hand_stage_
+            return self.SetTaskId(3 if self.first_shake_hand_stage_ else 2)
+    
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/obstacles_avoid/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/obstacles_avoid/obstacles_avoid_api.py =====
+"""
+" service name
+"""
+OBSTACLES_AVOID_SERVICE_NAME = "obstacles_avoid"
+
+
+"""
+" service api version
+"""
+OBSTACLES_AVOID_API_VERSION = "1.0.0.2"
+
+
+"""
+" api id
+"""
+OBSTACLES_AVOID_API_ID_SWITCH_SET = 1001
+OBSTACLES_AVOID_API_ID_SWITCH_GET = 1002
+OBSTACLES_AVOID_API_ID_MOVE = 1003
+OBSTACLES_AVOID_API_ID_USE_REMOTE_COMMAND_FROM_API = 1004
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/obstacles_avoid/obstacles_avoid_client.py =====
+import json
+
+from ...rpc.client import Client
+from .obstacles_avoid_api import *
+
+
+"""
+" class ObstaclesAvoidClient
+"""
+class ObstaclesAvoidClient(Client):
+    def __init__(self):
+        super().__init__(OBSTACLES_AVOID_SERVICE_NAME, False)
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(OBSTACLES_AVOID_API_VERSION)
+        # regist api
+        self._RegistApi(OBSTACLES_AVOID_API_ID_SWITCH_SET, 0)
+        self._RegistApi(OBSTACLES_AVOID_API_ID_SWITCH_GET, 0)
+        self._RegistApi(OBSTACLES_AVOID_API_ID_MOVE, 0)
+        self._RegistApi(OBSTACLES_AVOID_API_ID_USE_REMOTE_COMMAND_FROM_API, 0)
+
+    # 1001
+    def SwitchSet(self, on: bool):
+        p = {}
+        p["enable"] = on
+        parameter = json.dumps(p)
+
+        code, data = self._Call(OBSTACLES_AVOID_API_ID_SWITCH_SET, parameter)
+        return code
+
+    # 1002
+    def SwitchGet(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(OBSTACLES_AVOID_API_ID_SWITCH_GET, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["enable"]
+        else:
+            return code, None
+
+    # 1003
+    def Move(self, vx: float, vy: float, vyaw: float):
+        p = {}
+        p["x"] = vx
+        p["y"] = vy
+        p["yaw"] = vyaw
+        p["mode"] = 0
+        parameter = json.dumps(p)
+        code = self._CallNoReply(OBSTACLES_AVOID_API_ID_MOVE, parameter)
+        return code
+
+    def UseRemoteCommandFromApi(self, isRemoteCommandsFromApi: bool):
+        p = {}
+        p["is_remote_commands_from_api"] = isRemoteCommandsFromApi
+        parameter = json.dumps(p)
+        code, data = self._Call(OBSTACLES_AVOID_API_ID_USE_REMOTE_COMMAND_FROM_API, parameter)
+        return code
+    
+    def MoveToAbsolutePosition(self, vx: float, vy: float, vyaw: float):
+        p = {}
+        p["x"] = vx
+        p["y"] = vy
+        p["yaw"] = vyaw
+        p["mode"] = 2
+        parameter = json.dumps(p)
+        code = self._CallNoReply(OBSTACLES_AVOID_API_ID_MOVE, parameter)
+        return code
+        
+    def MoveToIncrementPosition(self, vx: float, vy: float, vyaw: float):
+        p = {}
+        p["x"] = vx
+        p["y"] = vy
+        p["yaw"] = vyaw
+        p["mode"] = 1
+        parameter = json.dumps(p)
+        code = self._CallNoReply(OBSTACLES_AVOID_API_ID_MOVE, parameter)
+        return code
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/robot_state/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/robot_state/robot_state_api.py =====
+"""
+" service name
+"""
+ROBOT_STATE_SERVICE_NAME = "robot_state"
+
+
+"""
+" service api version
+"""
+ROBOT_STATE_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+ROBOT_STATE_API_ID_SERVICE_SWITCH = 1001
+ROBOT_STATE_API_ID_REPORT_FREQ = 1002
+ROBOT_STATE_API_ID_SERVICE_LIST = 1003
+
+
+"""
+" error code
+"""
+ROBOT_STATE_ERR_SERVICE_SWITCH = 5201
+ROBOT_STATE_ERR_SERVICE_PROTECTED = 5202
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/robot_state/robot_state_client.py =====
+import json
+
+from ...rpc.client import Client
+from ...rpc.internal import *
+from .robot_state_api import *
+
+
+"""
+" class ServiceState
+"""
+class ServiceState:
+    def __init__(self, name: str = None, status: int = None, protect: bool = None):
+        self.name = name
+        self.status = status
+        self.protect = protect
+
+"""
+" class RobotStateClient
+"""
+class RobotStateClient(Client):
+    def __init__(self):
+        super().__init__(ROBOT_STATE_SERVICE_NAME, False)
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(ROBOT_STATE_API_VERSION)
+        # regist api
+        self._RegistApi(ROBOT_STATE_API_ID_SERVICE_SWITCH, 0)
+        self._RegistApi(ROBOT_STATE_API_ID_REPORT_FREQ, 0)
+        self._RegistApi(ROBOT_STATE_API_ID_SERVICE_LIST, 0)
+
+    def ServiceList(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(ROBOT_STATE_API_ID_SERVICE_LIST, parameter)
+
+        if code != 0:
+            return code, None
+
+        lst = []
+
+        d = json.loads(data)
+        for t in d:
+            s = ServiceState()
+            s.name = t["name"]
+            s.status = t["status"]
+            s.protect = t["protect"]
+            lst.append(s)
+            
+        return code, lst
+            
+
+    def ServiceSwitch(self, name: str, switch: bool):
+        p = {}
+        p["name"] = name
+        p["switch"] = int(switch)
+        parameter = json.dumps(p)
+        
+        code, data = self._Call(ROBOT_STATE_API_ID_SERVICE_SWITCH, parameter)
+        
+        if code != 0:
+            return code
+      
+        d = json.loads(data)
+
+        status = d["status"]
+    
+        if status == 5:
+            return ROBOT_STATE_ERR_SERVICE_PROTECTED
+
+        if status != 0 and status != 1:
+            return ROBOT_STATE_ERR_SERVICE_SWITCH
+        
+        return code
+
+    def SetReportFreq(self, interval: int, duration: int):
+        p = {}
+        p["interval"] = interval
+        p["duration"] = duration
+        parameter = json.dumps(p)
+        
+        code, data = self._Call(ROBOT_STATE_API_ID_REPORT_FREQ, p)
+        return code
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/sport/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/sport/sport_api.py =====
+"""
+" service name
+"""
+SPORT_SERVICE_NAME = "sport"
+
+
+"""
+" service api version
+"""
+SPORT_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+SPORT_API_ID_DAMP = 1001
+SPORT_API_ID_BALANCESTAND = 1002
+SPORT_API_ID_STOPMOVE = 1003
+SPORT_API_ID_STANDUP = 1004
+SPORT_API_ID_STANDDOWN = 1005
+SPORT_API_ID_RECOVERYSTAND = 1006
+SPORT_API_ID_EULER = 1007
+SPORT_API_ID_MOVE = 1008
+SPORT_API_ID_SIT = 1009
+SPORT_API_ID_RISESIT = 1010
+SPORT_API_ID_SPEEDLEVEL = 1015
+SPORT_API_ID_HELLO = 1016
+SPORT_API_ID_STRETCH = 1017
+SPORT_API_ID_CONTENT = 1020
+SPORT_API_ID_DANCE1 = 1022
+SPORT_API_ID_DANCE2 = 1023
+SPORT_API_ID_SWITCHJOYSTICK = 1027
+SPORT_API_ID_POSE = 1028
+SPORT_API_ID_SCRAPE = 1029
+SPORT_API_ID_FRONTFLIP = 1030
+SPORT_API_ID_FRONTJUMP = 1031
+SPORT_API_ID_FRONTPOUNCE = 1032
+SPORT_API_ID_HEART = 1036
+SPORT_API_ID_STATICWALK = 1061
+SPORT_API_ID_TROTRUN = 1062
+SPORT_API_ID_ECONOMICGAIT = 1063
+SPORT_API_ID_LEFTFLIP = 2041
+SPORT_API_ID_BACKFLIP = 2043
+SPORT_API_ID_HANDSTAND = 2044
+SPORT_API_ID_FREEWALK = 2045
+SPORT_API_ID_FREEBOUND = 2046
+SPORT_API_ID_FREEJUMP = 2047
+SPORT_API_ID_FREEAVOID = 2048
+SPORT_API_ID_CLASSICWALK = 2049
+SPORT_API_ID_WALKUPRIGHT = 2050
+SPORT_API_ID_CROSSSTEP = 2051
+SPORT_API_ID_AUTORECOVERY_SET = 2054
+SPORT_API_ID_AUTORECOVERY_GET = 2055
+SPORT_API_ID_SWITCHAVOIDMODE = 2058
+
+"""
+" error code
+"""
+# client side
+SPORT_ERR_CLIENT_POINT_PATH = 4101
+# server side
+SPORT_ERR_SERVER_OVERTIME = 4201
+SPORT_ERR_SERVER_NOT_INIT = 4202
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/sport/sport_client.py =====
+import json
+
+from ...rpc.client import Client
+from .sport_api import *
+
+"""
+" SPORT_PATH_POINT_SIZE
+"""
+SPORT_PATH_POINT_SIZE = 30
+
+
+"""
+" class PathPoint
+"""
+class PathPoint:
+    def __init__(self, timeFromStart: float, x: float, y: float, yaw: float, vx: float, vy: float, vyaw: float):
+        self.timeFromStart = timeFromStart
+        self.x = x
+        self.y = y
+        self.yaw = yaw
+        self.vx = vx
+        self.vy = vy
+        self.vyaw = vyaw
+
+
+"""
+" class SportClient
+"""
+class SportClient(Client):
+    def __init__(self, enableLease: bool = False):
+        super().__init__(SPORT_SERVICE_NAME, enableLease)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(SPORT_API_VERSION)
+        
+        # regist api
+        self._RegistApi(SPORT_API_ID_DAMP, 0)                  # Damp
+        self._RegistApi(SPORT_API_ID_BALANCESTAND, 0)          # BalanceStand
+        self._RegistApi(SPORT_API_ID_STOPMOVE, 0)              # StopMove
+        self._RegistApi(SPORT_API_ID_STANDUP, 0)               # StandUp
+        self._RegistApi(SPORT_API_ID_STANDDOWN, 0)             # StandDown
+        self._RegistApi(SPORT_API_ID_RECOVERYSTAND, 0)         # RecoveryStand
+        self._RegistApi(SPORT_API_ID_EULER, 0)                 # Euler
+        self._RegistApi(SPORT_API_ID_MOVE, 0)                  # Move
+        self._RegistApi(SPORT_API_ID_SIT, 0)                   # Sit
+        self._RegistApi(SPORT_API_ID_RISESIT, 0)               # RiseSit
+        self._RegistApi(SPORT_API_ID_SPEEDLEVEL, 0)            # SpeedLevel
+        self._RegistApi(SPORT_API_ID_HELLO, 0)                 # Hello
+        self._RegistApi(SPORT_API_ID_STRETCH, 0)               # Stretch
+        self._RegistApi(SPORT_API_ID_CONTENT, 0)               # Content
+        self._RegistApi(SPORT_API_ID_DANCE1, 0)                # Dance1
+        self._RegistApi(SPORT_API_ID_DANCE2, 0)                # Dance2
+        self._RegistApi(SPORT_API_ID_SWITCHJOYSTICK, 0)        # SwitchJoystick
+        self._RegistApi(SPORT_API_ID_POSE, 0)                  # Pose
+        self._RegistApi(SPORT_API_ID_SCRAPE, 0)                # Scrape
+        self._RegistApi(SPORT_API_ID_FRONTFLIP, 0)             # FrontFlip
+        self._RegistApi(SPORT_API_ID_FRONTJUMP, 0)             # FrontJump
+        self._RegistApi(SPORT_API_ID_FRONTPOUNCE, 0)           # FrontPounce
+        self._RegistApi(SPORT_API_ID_HEART, 0)                 # Heart
+        self._RegistApi(SPORT_API_ID_STATICWALK, 0)            # StaticWalk
+        self._RegistApi(SPORT_API_ID_TROTRUN, 0)               # TrotRun
+        self._RegistApi(SPORT_API_ID_ECONOMICGAIT, 0)          # EconomicGait
+        self._RegistApi(SPORT_API_ID_LEFTFLIP, 0)              # LeftFlip
+        self._RegistApi(SPORT_API_ID_BACKFLIP, 0)              # BackFlip
+        self._RegistApi(SPORT_API_ID_HANDSTAND, 0)             # HandStand
+        self._RegistApi(SPORT_API_ID_FREEWALK, 0)              # FreeWalk
+        self._RegistApi(SPORT_API_ID_FREEBOUND, 0)             # FreeBound
+        self._RegistApi(SPORT_API_ID_FREEJUMP, 0)              # FreeJump
+        self._RegistApi(SPORT_API_ID_FREEAVOID, 0)             # FreeAvoid
+        self._RegistApi(SPORT_API_ID_CLASSICWALK, 0)           # ClassicWalk
+        self._RegistApi(SPORT_API_ID_WALKUPRIGHT, 0)           # WalkUpright
+        self._RegistApi(SPORT_API_ID_CROSSSTEP, 0)             # CrossStep
+        self._RegistApi(SPORT_API_ID_AUTORECOVERY_SET, 0)      # AutoRecoverySet
+        self._RegistApi(SPORT_API_ID_AUTORECOVERY_GET, 0)      # AutoRecoveryGet
+        self._RegistApi(SPORT_API_ID_SWITCHAVOIDMODE, 0)       # SwitchAvoidMode
+
+    # 1001
+    def Damp(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_DAMP, parameter)
+        return code
+    
+    # 1002
+    def BalanceStand(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_BALANCESTAND, parameter)
+        return code
+    
+    # 1003
+    def StopMove(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_STOPMOVE, parameter)
+        return code
+
+    # 1004
+    def StandUp(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_STANDUP, parameter)
+        return code
+
+    # 1005
+    def StandDown(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_STANDDOWN, parameter)
+        return code
+
+    # 1006
+    def RecoveryStand(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_RECOVERYSTAND, parameter)
+        return code
+
+    # 1007
+    def Euler(self, roll: float, pitch: float, yaw: float):
+        p = {}
+        p["x"] = roll
+        p["y"] = pitch
+        p["z"] = yaw
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_EULER, parameter)
+        return code
+
+    # 1008
+    def Move(self, vx: float, vy: float, vyaw: float):
+        p = {}
+        p["x"] = vx
+        p["y"] = vy
+        p["z"] = vyaw
+        parameter = json.dumps(p)
+        code = self._CallNoReply(SPORT_API_ID_MOVE, parameter)
+        return code
+
+    # 1009
+    def Sit(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_SIT, parameter)
+        return code
+
+    #1010
+    def RiseSit(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_RISESIT, parameter)
+        return code
+
+    # 1015
+    def SpeedLevel(self, level: int):
+        p = {}
+        p["data"] = level
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_SPEEDLEVEL, parameter)
+        return code
+
+    # 1016
+    def Hello(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_HELLO, parameter)
+        return code
+
+    # 1017
+    def Stretch(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_STRETCH, parameter)
+        return code
+
+    # 1020
+    def Content(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_CONTENT, parameter)
+        return code
+
+    # 1022
+    def Dance1(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_DANCE1, parameter)
+        return code
+
+    # 1023
+    def Dance2(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_DANCE2, parameter)
+        return code
+
+    # 1027
+    def SwitchJoystick(self, on: bool):
+        p = {}
+        p["data"] = on
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_SWITCHJOYSTICK, parameter)
+        return code
+
+    # 1028
+    def Pose(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_POSE, parameter)
+        return code
+
+    # 1029
+    def Scrape(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_SCRAPE, parameter)
+        return code
+
+    # 1030
+    def FrontFlip(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FRONTFLIP, parameter)
+        return code
+
+    # 1031
+    def FrontJump(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FRONTJUMP, parameter)
+        return code
+
+    # 1032
+    def FrontPounce(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FRONTPOUNCE, parameter)
+        return code
+
+    # 1036
+    def Heart(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_HEART, parameter)
+        return code
+    
+    # 2041
+    def LeftFlip(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_LEFTFLIP, parameter)
+        return code
+
+    # 2043
+    def BackFlip(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_BACKFLIP, parameter)
+        return code
+
+    # 2045
+    def FreeWalk(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FREEWALK, parameter)
+        return code
+
+    # 2046
+    def FreeBound(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FREEBOUND, parameter)
+        return code
+    
+    # 2047
+    def FreeJump(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FREEJUMP, parameter)
+        return code
+
+    # 2048
+    def FreeAvoid(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_FREEAVOID, parameter)
+        return code
+    
+    # 2050
+    def WalkUpright(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_WALKUPRIGHT, parameter)
+        return code
+
+    # 2051
+    def CrossStep(self, flag: bool):  
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_CROSSSTEP, parameter)
+        return code
+    
+    # 1061
+    def StaticWalk(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_STATICWALK, parameter)
+        return code
+ 
+    # 1062
+    def TrotRun(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_TROTRUN, parameter)
+        return code
+
+    # 2044
+    def HandStand(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_HANDSTAND, parameter)
+        return code
+    # 2049
+    def ClassicWalk(self, flag: bool):
+        p = {}
+        p["data"] = flag
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_CLASSICWALK, parameter)
+        return code
+
+    # 2054
+    def AutoRecoverySet(self, enabled: bool):
+        p = {}
+        p["data"] = enabled
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_AUTORECOVERY_SET, parameter)
+        return code
+
+    # 2055
+    def AutoRecoveryGet(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_AUTORECOVERY_GET, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["data"]
+        else:
+            return code, None
+
+    # 2058
+    def SwitchAvoidMode(self):
+        p = {}
+        parameter = json.dumps(p)
+        code, data = self._Call(SPORT_API_ID_SWITCHAVOIDMODE, parameter)
+        return code
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/video/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/video/video_api.py =====
+"""
+" service name
+"""
+VIDEO_SERVICE_NAME = "videohub"
+
+
+"""
+" service api version
+"""
+VIDEO_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+VIDEO_API_ID_GETIMAGESAMPLE = 1001
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/video/video_client.py =====
+import json
+
+from ...rpc.client import Client
+from .video_api import *
+
+
+"""
+" class VideoClient
+"""
+class VideoClient(Client):
+    def __init__(self):
+        super().__init__(VIDEO_SERVICE_NAME, False)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(VIDEO_API_VERSION)
+        # regist api
+        self._RegistApi(VIDEO_API_ID_GETIMAGESAMPLE, 0)
+
+    # 1001
+    def GetImageSample(self):
+        return self._CallBinary(VIDEO_API_ID_GETIMAGESAMPLE, [])
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/vui/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/vui/vui_api.py =====
+"""
+" service name
+"""
+VUI_SERVICE_NAME = "vui"
+
+
+"""
+" service api version
+"""
+VUI_API_VERSION = "1.0.0.1"
+
+
+"""
+" api id
+"""
+VUI_API_ID_SETSWITCH = 1001
+VUI_API_ID_GETSWITCH = 1002
+VUI_API_ID_SETVOLUME = 1003
+VUI_API_ID_GETVOLUME = 1004
+VUI_API_ID_SETBRIGHTNESS = 1005
+VUI_API_ID_GETBRIGHTNESS = 1006
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/go2/vui/vui_client.py =====
+import json
+
+from ...rpc.client import Client
+from .vui_api import *
+
+
+"""
+" class VideoClient
+"""
+class VuiClient(Client):
+    def __init__(self):
+        super().__init__(VUI_SERVICE_NAME, False)
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(VUI_API_VERSION)
+        # regist api
+        self._RegistApi(VUI_API_ID_SETSWITCH, 0)
+        self._RegistApi(VUI_API_ID_GETSWITCH, 0)
+        self._RegistApi(VUI_API_ID_SETVOLUME, 0)
+        self._RegistApi(VUI_API_ID_GETVOLUME, 0)
+        self._RegistApi(VUI_API_ID_SETBRIGHTNESS, 0)
+        self._RegistApi(VUI_API_ID_GETBRIGHTNESS, 0)
+
+    # 1001
+    def SetSwitch(self, enable: int):
+        p = {}
+        p["enable"] = enable
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_SETSWITCH, parameter)
+        return code
+
+    # 1002
+    def GetSwitch(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_GETSWITCH, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["enable"]
+        else:
+            return code, None
+
+    # 1003
+    def SetVolume(self, level: int):
+        p = {}
+        p["volume"] = level
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_SETVOLUME, parameter)
+        return code
+
+    # 1006
+    def GetVolume(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_GETVOLUME, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["volume"]
+        else:
+            return code, None
+
+    # 1005
+    def SetBrightness(self, level: int):
+        p = {}
+        p["brightness"] = level
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_SETBRIGHTNESS, parameter)
+        return code
+
+    # 1006
+    def GetBrightness(self):
+        p = {}
+        parameter = json.dumps(p)
+
+        code, data = self._Call(VUI_API_ID_GETBRIGHTNESS, parameter)
+        if code == 0:
+            d = json.loads(data)
+            return code, d["brightness"]
+        else:
+            return code, None
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/h1/loco/h1_loco_api.py =====
+"""
+" service name
+"""
+LOCO_SERVICE_NAME = "loco"
+
+
+"""
+" service api version
+"""
+LOCO_API_VERSION = "2.0.0.0"
+
+
+"""
+" api id
+"""
+ROBOT_API_ID_LOCO_GET_FSM_ID = 8001
+ROBOT_API_ID_LOCO_GET_FSM_MODE = 8002
+ROBOT_API_ID_LOCO_GET_BALANCE_MODE = 8003
+ROBOT_API_ID_LOCO_GET_SWING_HEIGHT = 8004
+ROBOT_API_ID_LOCO_GET_STAND_HEIGHT = 8005
+ROBOT_API_ID_LOCO_GET_PHASE = 8006 # deprecated
+
+ROBOT_API_ID_LOCO_SET_FSM_ID = 8101
+ROBOT_API_ID_LOCO_SET_BALANCE_MODE = 8102
+ROBOT_API_ID_LOCO_SET_SWING_HEIGHT = 8103
+ROBOT_API_ID_LOCO_SET_STAND_HEIGHT = 8104
+ROBOT_API_ID_LOCO_SET_VELOCITY = 8105
+
+"""
+" error code
+"""
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/h1/loco/h1_loco_client.py =====
+import json
+
+from ...rpc.client import Client
+from .h1_loco_api import *
+
+"""
+" class SportClient
+"""
+class LocoClient(Client):
+    def __init__(self):
+        super().__init__(LOCO_SERVICE_NAME, False)
+
+
+    def Init(self):
+        # set api version
+        self._SetApiVerson(LOCO_API_VERSION)
+
+        # regist api
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_FSM_ID, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_FSM_MODE, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_BALANCE_MODE, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_SWING_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_STAND_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_GET_PHASE, 0) # deprecated
+
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_FSM_ID, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_BALANCE_MODE, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_SWING_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_STAND_HEIGHT, 0)
+        self._RegistApi(ROBOT_API_ID_LOCO_SET_VELOCITY, 0)
+
+    # 8101
+    def SetFsmId(self, fsm_id: int):
+        p = {}
+        p["data"] = fsm_id
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_FSM_ID, parameter)
+        return code
+
+    # 8104
+    def SetStandHeight(self, stand_height: float):
+        p = {}
+        p["data"] = stand_height
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_STAND_HEIGHT, parameter)
+        return code
+
+    # 8105
+    def SetVelocity(self, vx: float, vy: float, omega: float, duration: float = 1.0):
+        p = {}
+        velocity = [vx,vy,omega]
+        p["velocity"] = velocity
+        p["duration"] = duration
+        parameter = json.dumps(p)
+        code, data = self._Call(ROBOT_API_ID_LOCO_SET_VELOCITY, parameter)
+        return code
+
+    def Damp(self):
+        self.SetFsmId(1)
+    
+    def Start(self):
+        self.SetFsmId(204)
+
+    def StandUp(self):
+        self.SetFsmId(2)
+
+    def ZeroTorque(self):
+        self.SetFsmId(0)
+
+    def StopMove(self):
+        self.SetVelocity(0., 0., 0.)
+
+    def HighStand(self):
+        UINT32_MAX = (1 << 32) - 1
+        self.SetStandHeight(UINT32_MAX)
+
+    def LowStand(self):
+        UINT32_MIN = 0
+        self.SetStandHeight(UINT32_MIN)
+
+    def Move(self, vx: float, vy: float, vyaw: float, continous_move: bool = False):
+        duration = 864000.0 if continous_move else 1
+        self.SetVelocity(vx, vy, vyaw, duration)
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/builtin_interfaces/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: builtin_interfaces
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/builtin_interfaces/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: builtin_interfaces.msg.dds_
+
+"""
+
+from ._Time_ import Time_
+__all__ = ["Time_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/builtin_interfaces/msg/dds_/_Time_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: builtin_interfaces.msg.dds_
+  IDL file: Time_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import builtin_interfaces
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Time_(idl.IdlStruct, typename="builtin_interfaces.msg.dds_.Time_"):
+    sec: types.int32
+    nanosec: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/builtin_interfaces/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: builtin_interfaces.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/default.py =====
+from .builtin_interfaces.msg.dds_ import *
+from .std_msgs.msg.dds_ import *
+from .geometry_msgs.msg.dds_ import *
+from .nav_msgs.msg.dds_ import *
+from .sensor_msgs.msg.dds_ import *
+from .unitree_go.msg.dds_ import *
+from .unitree_api.msg.dds_ import *
+
+# IDL for unitree_hg
+from .unitree_hg.msg.dds_ import LowCmd_ as HGLowCmd_
+from .unitree_hg.msg.dds_ import LowState_ as HGLowState_
+from .unitree_hg.msg.dds_ import MotorCmd_ as HGMotorCmd_
+from .unitree_hg.msg.dds_ import MotorState_ as HGMotorState_
+from .unitree_hg.msg.dds_ import BmsState_ as HGBmsState_
+from .unitree_hg.msg.dds_ import IMUState_ as HGIMUState_
+from .unitree_hg.msg.dds_ import MainBoardState_ as HGMainBoardState_
+from .unitree_hg.msg.dds_ import PressSensorState_ as HGPressSensorState_
+from .unitree_hg.msg.dds_ import HandCmd_ as HGHandCmd_
+from .unitree_hg.msg.dds_ import HandState_ as HGHandState_
+
+"""
+" builtin_interfaces_msgs.msg.dds_ dafault

@@ -1,0 +1,3000 @@
+### Development guidelines
+* Be pragmatic. Use ifdefs (only) where it makes sense. Do not ifdef if target
+  implementations are completely different. Add a separate implementation. If
+  there are only minor differences, as is typically the case between unices,
+  use an ifdef.
+* Header and source files are not prefixed. Instead they reside in a directory
+  named after the module that serves as a namespace. e.g. the threads feature
+  interface is defined in `dds/ddsrt/threads.h`.
+* Macros that influence which implementation is used, must be prefixed by
+  *DDSRT_USE_* followed by the feature name. e.g. *DDSRT_USE_LWIP* to indicate
+  the lwIP TCP/IP stack must be used. Macros that are defined at compile time
+  to indicate whether or not a certain feature is available, must be prefixed
+  by *DDSR_HAVE_* followed by the feature name. e.g. *DDSRT_HAVE_IPV6* to
+  indicate the target supports IPv6 addresses.
+
+### Constructors and destructors
+The runtime module (on some targets) requires initialization. For that reason,
+`void ddsrt_init(void)` and `void ddsrt_fini(void)` are exported. They are
+called automatically when the library is loaded if the target supports it, but
+even if the target does not, the application should not need to invoke the
+functions as they are called by `dds_init` and `dds_fini` respectively.
+
+Of course, if the runtime module is used by itself, and the target does not
+support constructors and/or destructors, the application is required to call
+the functions before any of the features from the runtime module are used.
+
+> `ddsrt_init` and `ddsrt_fini` are idempotent. Meaning that, it is safe to
+> call `ddsrt_init` more than once. However, initialization is reference
+> counted and the number of calls to `ddsrt_init` must match the number of
+> calls to `ddsrt_fini`.
+
+#### Threads
+Threads require initialization and finalization if not created by the runtime
+module. `void ddsrt_thread_init(void)` and `void ddsrt_thread_fini(void)` are
+provided for that purpose. Initialization is always automatic, finalization is
+automatic if the target supports it. Finalization is primarily used to release
+thread-specific memory and call routines registered by
+`ddsrt_thread_cleanup_push`.
+
+
+## DDS Security 
+
+### Specification
+
+DDS Security is an [OMG specification](https://www.omg.org/spec/DDS-SECURITY/1.1/PDF) which adds several “DDS Security Support” 
+compliance points to the DDS Specification.
+The specification defines the Security Model and Service Plugin Interface (SPI) 
+architecture for compliant DDS implementations. The DDS Security Model is enforced 
+by the invocation of these SPIs by the DDS implementation.
+Security Model for DDS defines the security principals (users of the system), 
+the objects that are being secured, and the operations on the objects that are 
+to be restricted.
+
+SPIs are defined that when combined together provide Information Assurance to
+DDS systems:
+* Authentication Service Plugin. Provides the means to verify the identity of the 
+application and/or user that invokes operations on DDS. Includes facilities to 
+perform mutual authentication between participants and establish a shared secret.
+* AccessControl Service Plugin. Provides the means to enforce policy decisions on 
+what DDS related operations an authenticated user can perform. For example, which 
+domains it can join, which Topics it can publish or subscribe to, etc.
+* Cryptographic Service Plugin. Implements (or interfaces with libraries that 
+implement) all cryptographic operations including encryption, decryption,
+* Logging Service Plugin. Supports auditing of all DDS security-relevant events
+* Data Tagging Service Plugin. Provides a way to add tags to data samples.
+
+<img src="pictures/dds_security_plugin_components.png" alt="DDS Security Plugin Components">
+
+
+### Cyclone DDS Security 
+
+Cyclone DDS Security implementation is composed of the following components/modifications:
+
+* DDS Security plugin API
+* DDS Security built-in plugins that implement the API
+* DDS Security Core Library that is used by the plugins and DDSI.
+* Changes in the DDSI that moderate the specified security model.
+
+The dependency diagram:
+
+
+     DDSI  ---->     DDS Security API (headers only)  <----- DDS Security Plugins
+     |                    ^                                    |
+     |                    |                                    |
+     |                    |                                    |
+      ------->     DDS Security Core  <------------------------
+     |                    |                                    |
+     |                    |                                    |
+     |                    |                                    |
+     |                    v                                    |
+      ------->          DDS_RT        <------------------------
+   
+All security specific contents are under src/security.
+
+##### DDS Security API
+
+The DDS Security plugin API consists of just a few header files. There are separate 
+header files for each plugin: dds_security_api_authentication.h dds_security_api_cryptography.h 
+and dds_security_api_access_control.c
+
+The API functions and types are prepared from the IDL by adding DDS_Security_ namespace 
+prefix to functions and data types. Instead of extending DDS builtin topic data types, 
+separate DDS_Security_ data type is defined for the current type and the new secure data type.
+
+##### Built-in Plugins
+
+Cyclone DDS Security comes with three mandatory plugins: authentication, cryptography and access control.
+
+###### Authentication Plugin
+
+This plugin implements authentication using a trusted Certificate Authority (CA). It performs
+mutual authentication between discovered participants using the RSA or ECDSA Digital Signature 
+Algorithms and establishes a shared secret using Diffie-Hellman (DH) or Elliptic Curve Diffie-Hellman 
+(ECDH) Key Agreement Methods.
+
+<img src="pictures/dds_security_authentication_plugin.png" alt="DDS Security Plugin Components">
+
+###### Cryptography Plugin
+
+This plugin provides authenticated encryption using Advanced Encryption Standard (AES) in 
+Galois Counter Mode (AES-GCM). It supports two AES key sizes: 128 bits and 256 bits. It may 
+also provide additional reader-specific message authentication codes (MACs) using Galois MAC (AES-GMAC).
+
+<img src="pictures/dds_security_crypto_plugin.png" alt="DDS Security Plugin Components">
+
+
+###### Access Control Plugin
+
+<img src="pictures/dds_security_access_control_plugin.png" alt="DDS Security Plugin Components">
+
+
+
+===== FILE: ./cyclonedds/docs/dev/todo_list.md =====
+# TODO LIST
+
+## Security
+
+* Reassess Jeroen's comment:
+https://github.com/eclipse-cyclonedds/cyclonedds/pull/177#issuecomment-494040238
+> 5. If the security_api just becomes part of ddsc, and it should in my opinion, then I'd prefer you propagate the naming scheme as introduced in ddsrt etc and name the header files e.g. dds/ddssec/auth.h or something instead of dds/security/dds_security_api_authentication.h.
+
+* Reassess Jeroen's comment:
+https://github.com/eclipse-cyclonedds/cyclonedds/pull/177#issuecomment-494040238
+> I've spent a great deal of time stripping out all the various different error codes and make it so that we simply use DDS_RETCODE_ constants everywhere. This pull request reintroduces separate error codes and that's something I really don't approve of. The security error codes start at an offset of 100 and should nicely integrate with the other codes in dds/ddsrt/retcode.h. The messages should be retrievable using dds_strretcode if you ask me.
+
+
+* reassess Erik's comment
+https://github.com/eclipse-cyclonedds/cyclonedds/pull/177#issuecomment-490718462
+> GuidPrefix & BuiltinTopicKey change
+
+* reassess erik's comment
+https://github.com/eclipse-cyclonedds/cyclonedds/pull/177#issuecomment-490718462
+> ddsrt_strchrs
+
+* Reassess Jeroen's comment:
+https://github.com/eclipse-cyclonedds/cyclonedds/pull/177#issuecomment-494040238
+> If the security_api just becomes part of ddsc, and it should in my opinion, then I'd prefer you propagate the naming scheme as introduced in ddsrt etc and name the header files e.g. dds/ddssec/auth.h or something instead of dds/security/dds_security_api_authentication.h.
+
+* Reassess Jeroen's comment:
+https://github.com/eclipse-cyclonedds/cyclonedds/pull/177#issuecomment-494040238
+> If the security_api just becomes part of ddsc, and it should in my opinion, then I'd prefer you propagate the naming scheme as introduced in ddsrt etc and name the header files e.g. dds/ddssec/auth.h or something instead of dds/security/dds_security_api_authentication.h.
+
+
+
+
+
+
+===== FILE: ./cyclonedds/docs/dev/topic_discovery.md =====
+# Topic Discovery
+
+Topic discovery enables the exchange of topic information between endpoints using the built-in topic announcer and detector endpoints, as described in the DDS RTPS Specification section 8.5. Topic discovery is based on the SEDP protocol.
+
+This document describes the design of the topic discovery implementation in Cyclone DDS. First the types (entities) that are used in topic discovery in the DDSC and DDSI layers are described. Next section explains the design of topic discovery using the DDS SEDP protocol and after that the API functions and built-in writers are described.
+
+## DDSC types
+
+In the DDSC layer, the following types are related to topic discovery:
+
+### dds_topic
+
+A *dds_topic* has a counted reference to a *dds_ktopic*, which stores the type name and QoS for a topic. Topics that share the same type name and QoS have a reference to the same dds_ktopic. A topic also has a reference to the DDSI *sertype* it is associated with.
+
+### dds_ktopic
+
+A *dds_ktopic* maps the topic name to its corresponding type name and QoS, and contains a mapping to the associated DDSI topic entities. The mapping to DDSI topics uses the type identifier (of the sertype associated with the dds_topic) as the key and stores a pointer to the DDSI topic entity and the (DDSI) GUID of this entity.
+
+dds_ktopics are scoped to a participant: a dds_participant has an AVL tree to keep track of the ktopics
+
+## DDSI types
+
+This section describes the DDSI types that are used to represent local and discovered topics.
+
+### ddsi_topic_definition
+
+The topic discovery implementation introduces the *ddsi_topic_definition* type. A topic definition has a key, which is a hash value calculated from its type identifier and QoS (the latter also contains the topic name and type name for the topic). It also contains a reference to a DDSI sertype, a QoS struct and a type identifier. Topic definitions are stored in a domain scoped hash table (in the domain global variables).
+
+### topic
+
+A DDSI *topic* has a reference to a topic definition and a (back) reference to the participant. A DDSI topic is an entity: it has an entity_common element and is stored in the (domain scoped) entity index. As the DDS specification does not provide an entity kind for DDSI topic entities, vendor specific entity kinds `NN_ENTITYID_KIND_CYCLONE_TOPIC_BUILTIN` and `NN_ENTITYID_KIND_CYCLONE_TOPIC_USER` are used (different kinds for built-in and user topic are required here because `NN_ENTITYID_SOURCE_BUILTIN` and `NN_ENTITYID_SOURCE_VENDOR` cannot be combined).
+
+Multiple dds_topics can share a single DDSI topic entity. In that case the topics need to share their dds_ktopic, so they have the same type name and the same QoS. In case the type identifier of their types is also equal, the topics will get a reference to the same DDSI topic. In case the type identifiers are different, a DDSI topic will be created for each type identifier.
+
+### proxy_topic
+
+Topics that are discovered via received SEDP messages are stored as DDSI proxy topics. A proxy topic is not a DDSI entity: proxy topics are stored in a list in the proxy participant they belong to. A proxy topic object has an entity ID field that contains the entity ID part of its GUID (the prefix for the GUID is equal to the prefix of the participants GUID, so the complete GUID can be reconstructed using the 2 parts). A proxy topic also has a reference to a topic definition, which can be shared with other (proxy) topics.
+
+Proxy topic GUIDs are added in the proxy GUID list in the type lookup meta-data records, to keep track of the proxy topics that are referring to the type lookup meta-data (see type discovery documentation).
+
+## SEDP for topic discovery
+
+Topic discovery in Cyclone is implemented by SEDP writers and readers that exchange the topic information. The key for the SEDP samples is the topic definition hash that is described above. This key is sent in a vendor specific plist parameter `PID_CYCLONE_TOPIC_GUID` (vendor specific parameter 0x1b). The endpoint GUID parameter (as used for endpoint discovery) is not used here, because the value is a (16 bytes) hash value and not a GUID.
+
+Introducing a new DDSI topic triggers writing a SEDP (topic) sample. As DDSI topics can be shared over multiple dds_topics, this does not necessarily mean that for every dds_topic that is created in a node an SEDP sample will be written. E.g. when introducing a new dds_topic by calling the dds_find_topic function, this topic will be re-using an existing DDSI topic (as the topic is already known in the node).
+The built-in endpoints for exchanging topic discovery information can be enabled/disabled via the configuration option `//CycloneDDS/Domain/Discovery/EnableTopicDiscoveryEndpoints`. The default value of this setting is _disabled_, so there will be no overhead of topic discovery data exchange unless this option is explicitly enabled.
+
+### The built-in DCPSTopic topic
+
+Topic discovery uses a local built-in (orphan) writer that writes a DCPSTopic sample when a new topic is discovered. A _new topic_ in this context means that the topic definition for the topic (that was created locally or discovered by SEDP) was not yet in the topic definition administration, i.e. has a key that was not found in the global topic definition hash table. Subsequent topics (local or discovered) that are using the same topic definition are not reported by the built-in topics writer (possibly a new built-in writer that reports all topic instances may be added in a future release of Cyclone).
+
+Similar to the built-in publication and subscription writers, the topics writer is optimized so that it only creates and returns a sample when a reader requests data. The writer has a custom writer history cache implementation that enumerates the current set of topic definitions (for all participants) at the moment data is requested (i.e. a reader reads the data). This reduces the overhead of topic discovery significantly when there are no readers for this topic.
+
+### Find topic API
+
+The API for finding a topic is split into two functions: `dds_find_topic_locally` and `dds_find_topic_globally`. The former can be used to search for a topic that was locally created and the latter will search for topics that are discovered using the built-in SEDP endpoint, as well as for locally created topics. Both functions take an optional time-out parameter (can be 0 to disable) to allow waiting for the topic to become available in case no topic is found at the moment of calling the find function.
+
+The time-out mechanism is implemented using a condition variable that is triggered when new topic definitions are registered. When triggered, the find topic implementation will search again in the updated set of topic definitions.
+
+When a topic definition is found, the find topic implementation will look for the sertype. In case the topic that is found is a local topic, the sertype from that topic is used to create the topic that will be returned from the find function call. In case a remote (discovered) topic is found, the sertype may not be known. In that case, `dds_domain_resolve_type` will be used to retrieve the type using the type-identifier as key.
+
+The dds_find_topic functions require a dds_entity as first argument. This can be either a dds_domain or a dds_participant. In case a domain is provided, the topic that is found is created for the first (in the entity index) participant for this domain. If a participant is provided, the topic will be created for that participant.
+
+
+===== FILE: ./cyclonedds/docs/dev/type_discovery.md =====
+# Type Discovery
+
+Type discovery in Cyclone is based on the DDS-XTypes type discovery, as described in section 7.6.3 of the DDS-XTypes specification.
+
+Note: as Cyclone currently (end 2020) does not yet support the XTypes type system, the implementation of type discovery is based on the existing type system in Cyclone and is not interoperable with other vendors.
+
+## Type Identifiers
+
+As part of the type discovery implementation a _type identifier_ for a DDSI sertype is introduced. A type identifier field is added to the (proxy) endpoints and topics in DDSI, which stores the identifier of the type used by the endpoint. The type identifier is retrieved by using the `typeid_hash` function that is part of the `ddsi_sertype_ops` interface. Currently this hash function is only implemented for `ddsi_sertype_default`, as the other implementations in Cyclone (*sertype_builtin_topic*, *sertype_plist* and *sertype_pserop*) are not used for application types and these types are not exchanged using the type discovery protocol.
+
+The `ddsi_sertype_default` implementation of the sertype interface uses a MD5 hash of the (little endian) serialized sertype as the type identifier. This simplified approach (compared to TypeIdentifier and TypeObject definition in the XTypes specification) does not allow to include full type information in the hash (as is the case for the XTypes type system for certain types), and it also does not allow assignability checking for two type identifiers (see below).
+
+## Type resolving
+
+Discovery information (SEDP messages) for topics, publications, and subscriptions contains the type identifier and not the full type information. This allows remote nodes to identify the type used by a proxy reader/writer/topic, without the overhead of sending a full type descriptor over the wire. With the type identifier a node can do a lookup of the type in its local type lookup meta-data administration, which is implemented as a domain scoped hash table (`ddsi_domaingv.tl_admin`).
+
+A type lookup request can be triggered by the application, using the API function `dds_domain_resolve_type` or by the endpoint matching code (explained below). The API function for resolving a type takes an optional time-out, that allows the function call to wait for the requested type to become available. This is implemented by a condition variable `ddsi_domaingv.tl_resolved_cond`, which is triggered by the type lookup reply handler when type information is received.
+
+The type discovery implementation adds a set of built-in endpoints to a participant that can be used to lookup type information: the type lookup request reader/writer and the type lookup response reader/writer (see section 7.6.3.3 of the DDS XTypes specification). A type lookup request message contains a list of type identifiers to be resolved. A node that receives the request (and has a type lookup response writer) writes a reply with the serialized type information from its own type administration. Serializing and deserializing a sertype is also part of the sertype ops interface, using the serialize and deserialize functions. For `ddsi_sertype_default` (the only sertype implementation that currently supports this) the generic plist serializer is used using a predefined sequence of ops for serializing the sertype.
+
+Note: In the current type discovery implementation a type lookup request is sent to all nodes and any node that reads this request writes a type lookup reply message (in which the set of reply types can be empty if none of the request type ids are known in that node). This may be optimized in a future release, sending the request only to the node that has sent that specific type identifier in one of its SEDP messages.
+
+## QoS Matching
+
+The type discovery implementation introduces a number of additional checks in QoS matching in DDSI (function `qos_match_mask_p`). After the check for matching _topic name_ and _type name_ for reader and writer, the matching function checks if the type information is resolved for the type identifiers of both endpoints. In case any of the types (typically from the proxy endpoint) is not resolved, matching is delayed and a type lookup request for that type identifier is sent.
+
+An incoming type lookup reply triggers the (domain scoped) `tl_resolved_cond` condition variable (so that the type lookup API function can check if the requested type is resolved) and triggers the endpoint matching for all proxy endpoints that are using one of the resolved types. This list of proxy endpoints is retrieved from the type lookup meta-data administration. For each of these proxy endpoints the function `ddsi_update_proxy_endpoint_matching` is called, which tries to connect the proxy endpoint to local endpoints.
+
+
+===== FILE: ./cyclonedds/docs/dev/typesupport.md =====
+# Type support
+
+[DDS](https://www.omg.org/spec/DDS/) is data-centric. To communicate between
+applications, possibly written in different languages, either locally or
+remotely, the middleware must marshal the data to a Common Data Representation
+(CDR) suitable for transmission over a network.
+
+To marshal the data, the middleware must know how it is constructed. To achieve
+this, types communicated between applications are defined in the Interface
+Definition Language (IDL). The IDL type definitions are processed by an IDL
+compiler to generate language specific type definitions and
+instructions/routines to marshal in-memory data to/from CDR.
+
+> Until IDL 3.5, the "Interface Definition Language" (IDL) and "Common
+> Data Representation" (CDR) were part of the
+> *[CORBA](https://www.omg.org/spec/CORBA/)* > specification, but
+> the most recent version of the *Interface Definition Language*, IDL 4.2,
+> can be downloaded from [here](https://www.omg.org/spec/IDL/4.2/Beta1).
+
+
+## Runtime type generation
+
+Interpreted languages, or languages that are not compiled to machine-language
+instructions often allow type introspection (e.g. Java) or even reflection
+(e.g. Python).
+
+With the introduction of (Extensible and Dynamic Topic Types for DDS)
+[https://www.omg.org/spec/DDS-XTypes] \(XTypes\) type descriptions must be
+communicated with the topics so that applications can verify type compatibility
+and/or type assignability.
+
+The availability of all information required to (re)construct types from the
+topic description makes it possible to construct language native types at
+runtime, i.e. without the need for IDL type definitions being available at
+compile time. For languages that support introspection or reflection, this
+allows types to be introduced dynamically. Of course, if a language supports
+introspection or reflection it is also possible to introduce types into the
+system dynamically.
+
+
+## TypeTree
+
+Type generation at compile time and runtime share a lot of commonalities. As
+such, if cleverly constructed, it is expected that various parts can simply be
+shared between the two.
+
+As is customary in compiler design, the input must first be converted into a
+representation suitable for traversal in memory. This part of the process is
+handled by the *frontend*. The *frontent* takes a type definition, or set of
+type definitions, verify they are correct and store them in memory in an
+intermediate representation that is understood by the *backend*. The *backend*
+takes the intermediate format and uses it to generate one or more target
+representations. e.g. For native C types to be used, the *backend* would need
+to generate native C language representations (opcodes for the serialization
+VM included), the *TypeObject* representation for XTypes compatibility and
+the OpenSplice XML format for compatibility with OpenSplice.
+
+    --------                                -----
+    |  IDL |---------\                  /-- | C |
+    --------         |                  |   -----
+                     |                  |   -------
+                     |                  |-- | C++ |
+                     |                  |   -------
+    --------------   |   ------------   |   --------------
+    | TypeObject | -->-- | TypeTree | -->-- | TypeObject |
+    --------------   |   ------------   |   --------------
+                     |                  |   -------
+                     |                  |-- | XML |
+                     |                  |   -------
+    -------          |                  |   ------------------
+    | XML |----------/                  \-- | OpenSplice XML |
+    -------                                 ------------------
+
+The diagram above provides a very minimal overview of the different parts
+involved with translating language agnostic type definitions into language
+native type definitions. The diagram clearly shows the importance of the
+intermediate format, hereafter to be referred to as the *TypeTree*.
+XML stands for the XML Type Representation, which like the TypeObject, is
+a way to represent types as specified in the
+[Extensible and Dynamic Topic Types for DDS](https://www.omg.org/spec/DDS-XTypes/About-DDS-XTypes/)
+specification.
+
+
+### TypeTree design
+
+A backend, in essence, does nothing more than generate a native language
+representation of the TypeTree. But, the output and the internal flow vary
+greatly between languages.
+
+For instance, C++ requires only a header and a source file. Java, however,
+requires each (public) class to reside in a separate file.
+
+Previous incarnations of IDL compilers studied often used a visitor pattern.
+i.e. The backend registers a set of callback functions, usually one or more
+for each type, and the programmer calls a function that *visits* each type
+exactly once and calls the appropriate callback functions in order. However,
+this method is considered too rigid.
+
+1. There are cases where a part of the tree must be traversed several times
+   with different callback functions. For instance, when generating code for
+   for a struct in an object oriented language, all members must be traversed
+   before the class definition, constructors and destructors can be generated.
+
+2. There could be a need to adjust the order in which the tree is traversed.
+   For instance when a given language does not support nested structs. The
+   order in which the tree is traversed must be reversed to first emit the
+   definitions of the nested structs before the definition of the current
+   struct can be emitted.
+
+3. ...
+
+One of the design goals of the intermediate format and accompanying utilities
+is to facilitate efficient development of backends. Therefore, because there
+is no single pattern that works well for all supported languages, the TypeTree
+itself will be considered the API and basic utility functions will be offered
+to simplify traversing the TypeTree etc.
+
+
+### TypeTree structure
+
+The TypeTree, as indicated by the name, is a simple tree that closely follows
+IDL syntax. This is a requirement because the order has importance. A
+pseudocode example of how types are constructed is provided below.
+
+```C
+#define INT (1<<0)
+// ...
+#define TYPEDEF (1<<10)
+#define STRUCT (1<<11)
+#define MAP (1<<12)
+// ...
+#define ARRAY (1<<20)
+#define UNBOUND (1<<21)
+
+typedef union type type_t;
+
+typedef void(*dtor_t)(type_t *type, type_t *parent);
+
+typedef struct {
+  int flags;
+  char *name;
+  type_t *next;
+  type_t *parent;
+  dtor_t dtor;
+} typespec_t;
+
+typedef struct {
+  typespec_t type; /* ARRAY bit set icw. normal type flags and perhaps UNBOUND */
+  size_t size;
+} array_t;
+
+typedef struct { /* TYPEDEF bit set, name is name of typedef. */
+  typespec_t type;
+  typespec_t *target; /* Pointer to target type. */
+} typedef_t;
+
+typedef struct {
+  typespec_t type; /* FORWARD_DECL and type bits set. */
+  type_t *target;
+} forward_decl_t;
+
+/* Constructed types introduce a complexity when the TypeTree is destructed
+   because they can be both embedded and referenced. A constructed type must
+   only be destructed from the scope in which it is defined, never when merely
+   referenced. */
+typedef struct {
+  typespec_t type;
+  type_t *members;
+} struct_t;
+
+typedef struct {
+  typespec_t type;
+  type_t *key;
+  type_t *value;
+} map_t;
+
+typedef struct {
+  typespec_t type;
+  type_t *elem;
+} sequence_t;
+
+/* Allows dereference without a cast. e.g. type->tu_array.size. */
+union type {
+  typespec_t tu_spec;
+  array_t tu_array;
+  typedef_t tu_typedef;
+  struct_t tu_struct;
+  map_t tu_map;
+};
+```
+
+#### Details
+
+Although the TypeTree follows the IDL syntax, there is one notable
+exceptions. Consider for example, the following fragment of IDL:
+
+```C
+struct s {
+   short a[3], b[5][6];
+};
+```
+
+The the syntax tree would look like:
+```
+   struct 's'
+   |
+   +-- member
+       |
+       +-- type 'short'
+       |
+       +-- declarators
+           |
+           +-- declarator 'a'
+           |   |
+           |   +-- array size '3'
+           |
+           +-- declarator 'b'
+               |
+               +-- array size '5'
+               |
+               +-- array size '6'
+```
+
+But in the TypeTree it is better to use the following tree representation
+that follows the 'semantic' representation of a type better:
+
+```
+   struct 's'
+   |
+   +-- declaration 'a'
+   |   |
+   |   +-- array size '3'
+   |       |
+   |       +-- short   <-------+
+   |                           |
+   +-- declaration 'b'         |
+       |                       |
+       +-- array size '5'      |
+           |                   |
+           +-- array size '6'  |
+               |               |
+               +---------------+
+```
+
+Note that the type 'short' is shared between the two declarations and
+that a far more complex type could have been used instead.
+During the freeing of the TypeTree, some mechanism is needed to determine
+if a tree is shared or not. Although, reference counting is commonly used
+for this, we decide to use a special flag for this. In the above example
+this flag will be set on the type `array size '6'`. (Because a map has two
+types, it requires two different flags for this.)
+
+
+
+#### Examples with structs
+
+There are several ways to define the 'same' data structure with
+(anonymous) structs. Below three examples are given, together with
+the type trees.
+
+The first example defines a struct `A`, which is used in struct `B`.
+```C
+   struct A {
+     short a;
+   };
+   struct B {
+     A b;
+   };
+```
+This results in the following TypeTree:
+```
+  |
+  +-- struct 'A'  <---------+
+  |   |                     |
+  |   +-- declaration 'a'   |
+  |       |                 |
+  |       +-- short         |
+  |                         |
+  +-- struct 'B'            |
+      |                     |
+      +-- declaration 'b'   |
+          |                 |
+          +-----------------+
+```
+
+In the second example, the struct `A` appears as an embedded struct
+inside struct `B`.
+```C
+   struct B {
+     struct A {
+       short a;
+     };
+     A b;
+   };
+```
+This results in the following TypeTree:
+```
+  |
+  +-- struct 'B'
+      |
+      +-- struct 'A'  <---------+
+      |   |                     |
+      |   +-- declaration 'a'   |
+      |       |                 |
+      |       +-- short         |
+      |                         |
+      +-- declaration 'b'       |
+          |                     |
+          +---------------------+
+```
+
+In the third example, an anonymous struct is used in the declaration of `b`.
+```C
+   struct B {
+     struct {
+       short a;
+     } b;
+   };
+```
+This results in the following TypeTree:
+```
+  |
+  +-- struct 'B'
+      |
+      +-- declarator 'b'
+          |
+          +-- struct
+              |
+              +-- declarator 'a'
+                  |
+                  +-- short
+```
+
+
+
+
+===== FILE: ./cyclonedds/docs/dev/volatile_msg_secure.md =====
+# ParticipantVolatileMessageSecure Handling
+
+## Short Introduction
+
+It is expected to have some knowledge of DDSI builtin (security) endpoints.
+
+```cpp
+#define NN_ENTITYID_P2P_BUILTIN_PARTICIPANT_VOLATILE_SECURE_WRITER 0xff0202c3
+#define NN_ENTITYID_P2P_BUILTIN_PARTICIPANT_VOLATILE_SECURE_READER 0xff0202c4
+```
+These builtin endpoints have caused about the biggest code change in ddsi, regarding security.
+
+Chapters 7.4.4.3 and 7.4.4.4 in the DDS Security specification indicates the main issue why these builtin endpoints are different from all the others and somewhat more complex.
+
+> 7.4.4.3 Contents of the ParticipantVolatileMessageSecure
+> The ParticipantVolatileMessageSecure is intended as a holder of secure information that
+> is sent point-to-point from a DomainParticipant to another.
+>
+> [...]
+>
+> 7.4.4.4 Destination of the ParticipantVolatileMessageSecure
+>
+> If the destination_participant_guid member is not set to GUID_UNKNOWN, the message written is
+> intended only for the BuiltinParticipantVolatileMessageSecureReader belonging to the
+> DomainParticipant with a matching Participant Key.
+>
+> This is equivalent to saying that the BuiltinParticipantVolatileMessageSecureReader has an implied
+> content filter with the logical expression:
+>
+> “destination_participant_guid == GUID_UNKNOWN
+> || destination_participant_guid==BuiltinParticipantVolatileMessageSecureReader.participant.guid”
+>
+> Implementations of the specification can use this content filter or some other mechanism as long as the
+> resulting behavior is equivalent to having this filter.
+>
+> [...]
+
+The "point-to-point" and "content filter" remarks makes everything more elaborate.
+
+
+## Complexity
+
+It would be nice to be able to use the ```dds_set_topic_filter()``` functionality for these endpoints. However, that only works on the reader history cache (rhc), which is only available for ddsc entities and not for ddsi builtin entities. And it's the builtin entities that are being used.
+
+The ```dds_set_topic_filter()``` basically simulates that the sample was inserted into the rhc (but didn't insert it), which causes the rest of ddsi (regarding heartbeat, acknacks, gaps, etc) to work as normal while the sample just isn't provided to the reader.
+
+Unfortunately, the builtin volatile endpoints can not use that same simple sequence (just handle the sample but ignore it right at the end). Problem is, the sample is encoded. It can only decode samples that are intended for that reader. This would mean that it is best for the reader to only receive 'owned' samples that it can actually decode.
+
+This has all kinds of affects regarding the heartbeat, acknacks, gaps, etc. Basically, every writer/reader combination should have information regarding gaps and sequence numbers between them, while normally such information about proxies are combined.
+
+
+## Implementation Overview
+
+This only depicts an overview. Some details will have been omitted.
+
+
+### Writing
+
+The function ```write_crypto_exchange_message()``` takes care of generating the right sample information and pass it on to ```write_sample_p2p_wrlock_held()```.
+
+A proxy reader can now have a filter callback function (```proxy_reader::filter```). This indicates (on the writer side) if a sample will be accepted by the actual reader or not. This could be made more generic for proper 'writer side' content filter implementation. However, now it'll only be used by ParticipantVolatileMessageSecure and the filter is hardcoded to ```volatile_secure_data_filter()```.
+
+So, if ```write_sample_p2p_wrlock_held()``` is called with a proxy reader with a filter, it will get 'send/acked sequences' information between the writer and proxy reader. This is used to determine if gap information has to be send alongside the sample.
+
+Then, ```write_sample_p2p_wrlock_held()``` will enqueue the sample.
+
+Just before the submessage is added to the rtps message and send, it is encoded (todo).
+
+
+### Reading
+
+First things first, the submessage is decoded when the rtps message is received (todo).
+
+It is received on a builtin reader, so the builtin queue is used and ```builtins_dqueue_handler()``` is called. That will forward the sample to the token exchange functionality, ignoring every sample that isn't related to the related participant (todo).
+
+
+### Gaps on reader side
+
+The reader remembers the last_seq it knows from every connected proxy writer (```pwr_rd_match::last_seq```).
+This is updated when handling heartbeats, gaps and regular messages and used to check if there are gaps.
+Normally, the ```last_seq``` of a specific writer is used here. But when the reader knows that the writer uses a 'writer side content filter' (```proxy_writer::uses_filter```), it'll use the the ```last_seq``` that is related to the actual reader/writer match.
+It is used to generate the AckNack (which contains gap information) response to the writer.
+
+
+### Gaps on writer side
+
+The writer remembers which sample sequence it send the last to a specific reader through ```wr_prd_match::lst_seq```.
+This is used to determine if a reader has received all relevant samples (through handling of acknack).
+It is also used to determine the gap information that is added to samples to a specific reader when necessary.
+
+
+### Heartbeats
+
+A writer is triggered to send heartbeats once in a while. Normally, that is broadcasted. But, for the volatile secure writer, it has to be send to each reader specifically. The heartbeat submessage that is send to each reader individually is encoded with a reader specific key. This key is generated from the shared secret which was determined during the authentication phase.
+
+When a writer should send heartbeats, ```handle_xevk_heartbeat()``` is called. For the volatile secure writer, the control is immediately submitted to ```send_heartbeat_to_all_readers()```. This will add heartbeat submessages to an rtps message for every reader it deems necessary.
+
+
+### Reorder
+
+Normally received samples are placed in the reorder administration of the proxy_writer. However in this case the writer applies a content filter which is specific for each destinated reader. In that case the common reorder administration in the proxy_writer can not be used and the reader specific reorder administration must be used to handle the gap's which will be reader specific.
+
+</br>
+</br>
+</br>
+=================================================</br>
+Notes</br>
+=================================================</br>
+
+### Trying to put the security participant volatile endpoint implementation into context.
+
+The following elements are added to the data structures:
+
+* struct ddsi_wr_prd_match::lst_seq     : Highest seq send to this reader used when filter is applied
+* struct ddsi_pwr_rd_match::last_seq    : Reader specific last received sequence number from the writer.
+* struct ddsi_proxy_writer::uses_filter : Indicates that a content-filter is active
+* struct ddsi_proxy_reader::filter      : The filter to apply for this specific reader
+
+Functions added:
+
+* writer_hbcontrol_p2p : This function creates a heartbeat destined for a specific reader. The volatile secure writer will use an submessage encoding which uses a distinct key for each reader. Therefor a reader specific heartbeat is needed.
+* nn_defrag_prune : When a volatile secure reader is deleted then the defragmentation administration could still contain messages destined for this reader. This function removes these messages from the defragmentation administration.
+* volatile_secure_data_filter : The filter applied to the secure volatile messages which filters on the destination participant guid.
+* write_sample_p2p_wrlock_held : This function writes a message to a particular reader.
+
+The use of the content-filter for the volatile secure writer implies that for each destination reader which message from the writer history cache is valid and had to be sent.
+For messages that do not match this filter a GAP message should be sent to the reader. Each time a message is sent to a specific reader a possible gap message is added.
+For the volatile secure writer the sequence number of the last message send to a particular reader is maintained in ```wr_prd_match::lst_seq'''. It is used to determine if a
+HEARTBEAT has to send to this particular reader or that the reader has acknowledged all messages. At the reader side the sequence number of the last received message is
+maintained in ```pwr_rd_match::last_seq'''. It is used to determine the contents of the ACKNACK message as response to a received HEARTBEAT.
+When an ACKNACK (handle_AckNack) is received it is determined which samples should be resent related to the applied filter and for which sequence numbers a GAP message should be sent.
+
+
+===== FILE: ./cyclonedds/docs/dev/write-to-take.md =====
+## Write-to-take with memory allocations
+
+Path traversed by a sample, skipping some trivial functions and functions that are simply
+"more of the same", as well as with a bit of license in the "local subscription bypass"
+(skips straight from `write_sample_gc` to `rhc_store`, which is a bit of a lie when you
+look carefully at the code).  This is annotated with memory allocation activity.
+
+Currently in default configuration, everything from `dds_write` to `sendmsg` happens on
+the application thread.  With current "asynchronous" mode, outgoing packets get queued and
+are transmitted on a separate thread.
+
+    APPLICATION
+      |
+      v
+    dds_write
+      |
+      |  serdata: from_sample
+      |    - allocates "serdata" and serializes into it
+      |  key to instance_handle mapping (1)
+      |    allocates for a unique key
+      |    - tkmap_instance (entry in table)
+      |    - "untyped serdata" for insertion in table
+      |    - possibly resizes hash table
+      |    (if no readers, undoes the above)
+      |
+      v
+    write_sample_gc
+      |         \
+      |          \ (local subscriptiosn bypass)
+      |           \
+      |            \
+      |             |
+      |  whc_insert (for reliable data)
+      |    - allocates whc_node (2)
+      |    - inserts in seq# hash (which may grow hash table)
+      |    - adds to seq# interval tree (which may require an interval tree node)
+      |    - may push out old samples, which may cause frees
+      |    - if keyed topic: insert in index on instance_handle
+      |      - may grow hash table (1)
+      |             |
+      v             |
+    transmit_sample |
+      |             |
+      |  allocate and initialise new "xmsg" (3)
+      |    - large samples: needs many, for DATAFRAG and HEARTBEATFRAG
+      |    - serialised data integrated by-reference
+      |    - may also need one for a HEARTBEAT
+      |             |
+      |  xpack_add called for each "xmsg" to combine into RTPS messages
+      |    - fills a (lazily allocated per writer) scatter/gather list
+      |    - hands off the packet for synchronous/asynchronous publication
+      |      when full/flushed
+      |             |
+    nn_xpack_send.. | ......+ (*current* asynchronous mode)
+      |             |       |
+      |             |       v
+      |             |     nn_xpack_sendq_thread
+      |             |       |
+      |             |       |
+      v             |       v
+    nn_xpack_send_real    nn_xpack_send_real
+      |             |       |
+      |    - transmits the packet using sendmsg()
+      |    - releases record of samples just sent to track the highest seq#
+      |      that was actually transmitted, which may release samples if
+      |      these were ACK'd already (unlikely, but possible) (3)
+      |             |       |
+      |             |       |
+      v             |       v
+    sendmsg         |     sendmsg
+      .             |
+      .             |
+      .             |
+    [network]       | (local subscriptions bypass)
+      .             |
+      .             |
+      .             |
+    nn_rmsg_new     |
+      |             |
+      |  ensure receive buffer space is available (5)
+      |    - may allocate new buffers: data is left in these buffers while
+      |      defragmenting or dealing with samples received out-of-order
+      |    - these buffers are huge in the default config to reduce number of allocations
+      v             |
+    recvmsg         |
+      |             |
+      |             |
+      v             |
+    do_packet/handle_submsg_sequence (5)
+      |             |
+      |  typically allocates memory, typically contiguous with received datagram by
+      |  bumping a pointer
+      |    - COW receiver state on state changes
+      |             |
+      |  DATA/DATAFRAG/GAP:
+      |    - allocate message defragmenting state
+      |    - allocate message reordering state
+      |    - (typically GAP doesn't require the above)
+      |    - may result in delivering data or discarding fragments, which may free memory
+      |             |
+      |  ACKNACK:   |
+      |    - may drop messages from WHC, freeing (2):
+      |      - whc_node, interval tree entry, index entries, possibly serdata
+      |      - possible "keyless serdata" and instance_handle index entry
+      |  ACKNACK/NACKFRAG:
+      |    - possibly queues retransmits, GAPs and HEARTBEATs
+      |      - allocates "xmsg"s (like data path) (3)
+      |      - allocates queue entries (4)
+      |      - freed upon sending
+      |             |
+      |  HEARTBEAT: |
+      |    - may result in delivering data or discarding fragments, which may free memory
+      |             |
+      |             |
+      |  Note: asynchronous delivery queues samples ready for delivery; the
+      |  matching delivery thread then calls deliver_user_data_synchronously
+      |  to deliver the data (no allocations needed for enqueuing)
+      |             |
+      v             |
+    deliver_user_data_synchronously
+      |             |
+      |  serdata: from_ser
+      |    - allocates a "serdata" and, depending on the implementation,
+      |      validates the serialized data and stores it (e.g., the C version),
+      |      deserialises it immediately (e.g., the C++ version), or leaves
+      |      if in the receive buffers (incrementing refcounts; not done currently,
+      |      probably not a wise choice either)
+      |             |
+      |  frees receive buffer claims after having created the "serdata" (5)
+      |  typical synchronous delivery path without message loss:
+      |    - resets receive buffer allocator pointer to what it was prior to processing
+      |      datagram, re-using the memory for the next packet
+      |    - (but typical is not so interesting in a worst-case analysis ...)
+      |             |
+      |  key to instance_handle mapping (1)
+      |    allocates for a unique key
+      |    - tkmap_instance (entry in table)
+      |    - "untyped serdata" for insertion in table
+      |    - possibly resizes hash table
+      |    (if no readers, undoes the above)
+      |             |
+      |            /
+      |           /
+      |          / (local subscriptions bypass)
+      v         /
+    rhc_store (once per reader)
+      |
+      |  - allocates new "instance" if instance handle not yet present in its hash table
+      |    may grow instance hash table
+      |  - allocates new sample (typically, though never for KEEP_LAST with depth 1 nor
+      |    for pushing old samples out of the history
+      |  - may free serdatas that were pushed out of the history
+      |    this won't affect the instance_handle mappings nor the "untyped serdata"
+      |    because overwriting data in the history doesn't change the set of keys
+      |  - may require insertion of a "registration" in a hash table, which in turn
+      |    may require allocating/growing the hash table (the "registration" itself
+      |    is not allocated)
+      |
+      v
+    dds_take/dds_read
+      |
+      |  - serdata: to_sample, deserialises into application representation
+      |  dds_take:
+      |  - frees the "serdata" if the refcount drops to zero
+      |  - removes the sample from the reader history (possibly the instance as well)
+      |    which may involve
+      |  - freeing memory allocated for the instance handle mapping and the "untyped
+      |    serdata" (1)
+      |
+      v
+    APPLICATION
+
+There are a number of points worth noting in the above:
+
+* Cyclone defers freeing memory in some cases, relying on a garbage collector, but this
+  garbage collector is one in the sense of the garbage trucks that drive through the
+  streets collecting the garbage that has been put on the sidewalk, rather than the
+  stop-the-world/"thief in the night" model used in Java, C#, Haskell, &c.
+  
+  The deferring is so that some data can be used without having to do reference counting
+  for dynamic references caused by using some data for a very short period of time, as
+  well as, to some extent, to not incur the cost of freeing at the point of use.  This is
+  currently used for:
+  
+  * mapping entries for key value to instance handle
+  * all DDSI-level entities (writers, readers, participants, topics and their "proxy"
+    variants for remote ones)
+  * hash table buckets for the concurrent hash tables used to index the above
+  * active manual-by-participant lease objects in proxy participants
+  
+  Freeing these requires enqueueing them for the garbage collector; that in turn is
+  currently implemented by allocating a "gcreq" queue entry.
+
+* If one only uses keyless topics (like ROS 2 in its current version) for each topic there
+  is at most a single "instance" and consequently, at most a single instance handle and
+  mapping entry at any one time.  For administrating these instance handles, the
+  implementation reduces the sample to its key value and erases the topic from it (the
+  "untyped serdata" in the above).  This way, if different topics from the same underlying
+  type implementation have the same key value, they may get the same instance handle and
+  the same mapping entry.
+
+* The allocations of `whc_node` (marked `(2)`) for tracking individual samples in the
+  writer history cache potentially happen at very high rates (> 1M/s for throughput tests
+  with small samples) and I have seen the allocator becomes a bottleneck.  Caching is the
+  current trick to speed this up; the cache today is bounded by what can reasonably be
+  expected to be needed.
+  
+  The interval tree is allocated/freed without caching, because there is far less churn
+  for those (e.g., for a simple queue, there is only one interval needed).
+  
+  The number of samples in the writer history cache is, of course, bounded by history
+  settings, and so these could just as easily be pre-allocated.  Even better is to use the
+  fact that the WHC has been abstracted in the code.  A simple pre-allocated circular
+  array is sufficient for a implementing a queue with limited depth, and so using a
+  different implementation is altogether more sensible.
+
+* The "xmsg" (marked `(3)`) that represent RTPS submessages (or more precisely: groups of
+  submessages that must be kept together, like an INFO_TS and the DATA it applies to) are
+  cached for the same reason the WHC entries are cached.  Unlike the latter, the lifetime
+  of the "xmsg" is the actual sending of data.  The number of "xmsg" that can be packed
+  into a message is bounded, and certainly for the data path these can be preallocated.
+  Currently they are cached.
+  
+  For generating responses to ACKNACKs and HEARTBEATs and queueing them, maintaining a
+  pool with a sensible policy in case the pool is too small should be possible: not
+  sending a message in response because no "xmsg" is available is equivalent to it getting
+  lost on the network, and that is supported.  The "sensible" part of the policy is that
+  it may be better to prioritise some types over others, e.g., perhaps it would be better
+  to prioritise acknowledgements over retransmits.  That's something worth investigating.
+
+* Responses to received RTPS messages are not sent by the same thread, but rather by a
+  separate thread (marked `(4)`).  Retransmits (for example) are generated and queued by
+  the thread handling the incoming packet, but (for example) ACKNACKs are generated by
+  rescheduling a pre-existing event that then generates an "xmsg" in that separate thread
+  and transmits it similar to regular data transmission.
+  
+  Pre-allocating the queue entries (or better yet: turning the queue into a circular
+  array) has similar considerations to pre-allocating the "xmsg".
+
+* Receive buffers are troublesome (marked `(5)`): to support platforms without
+  scatter/gather support in the kernel (are there still any left?) it allocates large
+  chunks of memory so it can accept a full UDP datagram in it with some room to spare.
+  That room to spare is then used to store data generated as a consequence of interpreting
+  the packet: receiver state, sample information, administration for tracking fragments or
+  samples that were received out of order.  Data is the longest lived of all this, and so
+  releasing the memory happens when all data in the buffer has been delivered (or
+  discarded).
+  
+  If fragmented data is received or data is received out-of-order, that means the packets
+  can hang around for a while.  The benefit (and primary reason why I made this experiment
+  way back when) is that there is no copying of anything until the received data is turned
+  into "serdata"s by `from_ser`.  Even at that stage, it is still possible to not copy the
+  data but instead leave it in the receive buffer, but I have never actually tried that.
+ 
+  The allocator used within the buffers is a simple bump allocator with the optimisation
+  that it resets completely if no part of the packet remains live after processing all its
+  submessages, and so for non-fragmented data with negligible packet loss, you're
+  basically never allocating memory.  Conversely, when data is fragmented or there is
+  significant packet loss, it becomes a bit of a mess.
+  
+  Eliminating the allocating and freeing of these buffers needs some thought ... quite
+  possibly the best way is to assume scatter/gather support and accept an additional copy
+  if the data can't be delivered to the reader history immediately.
+
+* The reader history cache is really vastly overcomplicated for many simlpe use cases.
+  Similarly to the writer history cache, it can be replaced by an alternate
+  implementation, and that's probably the most straightforward path to eliminating
+  allocations.  Alternatively, one could pre-allocate instances and samples.
+  
+  The "registrations" that track which writer is writing which instances do not incur any
+  allocations unless there are multiple writers writing the same instance.  Cyclone
+  follows the DDS spec in treating topics that have no key fields as topics having a
+  single instance, and so multiple publishers for the same topic will cause these to be
+  tracked.  That means typical queuing patterns result in as many "registrations" for a
+  topic as there are writers for that topic.
+
+  It may be a good idea to add a setting to avoid tracking registrations.  Note that the
+  DDSI spec already describes a model wherein there are no registrations for keyless
+  topics.
+
+===== FILE: ./cyclonedds/docs/dev/xtypes_relnotes.md =====
+# Cyclone XTypes support
+
+## Release 0.9
+
+### Type System
+
+- The following data types are not supported: map, bitset, wide-strings, char16, float128
+- For the C language binding, additionally the following types are not supported as part of a type’s key: union, sequence
+- Union types:
+    - Using bitmask type as discriminator is not supported
+    - Inheritance (7.2.2.4.5) is not supported
+    - Extensibility `mutable` for unions is not supported
+- The Dynamic Language Binding (7.5.2) is not supported (7.6.6, DynamicData and DynamicType API). Note: the Python API supports dynamic types without requiring a separate API.
+- The built-in TypeLookup service (7.6.3.3) has no support for requesting type dependencies (service operation `getTypeDependencies`, section 7.6.3.3.4.1) and replying to a request of this type.
+    - Because of this, handling `PublicationBuiltinTopicData` or `SubscriptionBuiltinTopicData` with an incomplete set of dependent types (i.e. number of entries in `dependent_typeids` is less than `dependent_typeid_count`) may result in a failure to match a reader with a writer.
+- In case a union has a default case, the C (de)serializer requires that the default case comes last because of a limitation of the IDL compiler.
+- Using the `try_construct` annotation (7.2.2.7) with a parameter other than `DISCARD` (the default) is not supported.
+- The C deserializer does not support explicit defaults for members of an aggregated type (`default` annotation)
+- External (7.3.1.2.1.4) collections element types not supported (e.g. `sequence<@external b>`)
+- Using `default_literal` (7.3.1.2.1.10) to set the default for enumerated types is not supported
+- Default extensibility is `final` rather than `appendable` to maintain backwards compatibility with DDS implementations that do not support XTypes (including Cyclone DDS versions prior to 0.9.0). The IDL compiler has command-line option to select a different default.
+
+### Type Representation
+
+- Type Object type representation
+    - Recursive types are not supported (Strongly Connected Components, 7.3.4.9)
+    - User-defined annotations (7.3.1.2.4) and `verbatim` annotations (7.3.2.5.1.1) are not included in complete type objects
+- IDL type representation
+    - Pragma declarations other than `keylist` are not supported
+    - Alternative Annotation Syntax (7.3.1.2.3) is not supported
+    - `verbatim` annotation (7.3.2.5.1.1) is not supported
+    - `ignore_literal_names` annotation (7.3.1.2.1.11) is not supported
+    - `non_serialized` annotation (7.3.1.2.1.14) is not supported
+- XML (7.3.2) and XSD (7.3.3) type representation not supported
+
+### Data Representation
+
+- Default data representation is XCDR1 for `@final` types without optional members to maintain backwards compatibility with DDS implementations that do not support XTypes (including Cyclone DDS versions prior to 0.9.0).
+    
+    All other types require XCDR2: following 7.6.3.1.1 there is no need to support XCDR1 for interoperating with DDS implementations (ignoring those that only support XTypes 1.0 or 1.1, but not 1.2 or later).
+    
+    The C serializer does not support PL-CDR version 1 nor optional members in PLAIN-CDR version 1.
+    
+- XML data representation (7.4.4) is not supported
+
+===== FILE: ./cyclonedds/docs/manual/conf.py =====
+from pathlib import Path
+
+# -- Project information -----------------------------------------------------
+
+project = '@PROJECT_NAME@'
+copyright = '2021, @PROJECT_NAME@ committers'
+author = '@PROJECT_NAME@ committers'
+
+# The short X.Y version
+version = '@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@'
+
+# The full version, including alpha/beta/rc tags
+release = '@PROJECT_VERSION@'
+
+
+# -- General configuration ---------------------------------------------------
+
+extensions = [
+    'breathe',
+    'sphinx.ext.intersphinx',
+    "sphinx.ext.viewcode",
+    "sphinx.ext.autosummary"
+]
+
+templates_path = ['_templates']
+language = 'en'
+exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+
+
+# -- Options for HTML output -------------------------------------------------
+
+try:
+    import piccolo_theme
+    extensions.append('piccolo_theme')
+    html_theme = 'piccolo_theme'
+except ImportError:
+    import warnings
+    warnings.warn("piccolo_theme is not installed. Falling back to alabaster.")
+    html_theme = 'alabaster'
+
+
+html_static_path = ['_static']
+html_css_files = ['/_static/style.css']
+
+autosummary_generate=True
+
+# Tell sphinx what the primary language being documented is.
+primary_domain = 'c'
+
+# Tell sphinx what the pygments highlight language should be.
+highlight_language = 'c'
+
+breathe_domain_by_extension = { "h" : "c" , "c" : "c"}
+breathe_show_define_initializer = True
+breathe_show_include = True
+
+
+===== FILE: ./cyclonedds/docs/manual/options.md =====
+# //CycloneDDS
+Children: [Domain](#cycloneddsdomain)
+
+CycloneDDS configuration
+
+
+## //CycloneDDS/Domain
+Attributes: [Id](#cycloneddsdomainid)
+Children: [Compatibility](#cycloneddsdomaincompatibility), [Discovery](#cycloneddsdomaindiscovery), [General](#cycloneddsdomaingeneral), [Internal](#cycloneddsdomaininternal), [Partitioning](#cycloneddsdomainpartitioning), [SSL](#cycloneddsdomainssl), [Security](#cycloneddsdomainsecurity), [SharedMemory](#cycloneddsdomainsharedmemory), [Sizing](#cycloneddsdomainsizing), [TCP](#cycloneddsdomaintcp), [Threads](#cycloneddsdomainthreads), [Tracing](#cycloneddsdomaintracing)
+
+The General element specifying Domain related settings.
+
+
+## //CycloneDDS/Domain[@Id]
+Text
+
+Domain id this configuration applies to, or "any" if it applies to all domain ids.
+
+The default value is: "any".
+
+
+### //CycloneDDS/Domain/Compatibility
+Children: [AssumeRtiHasPmdEndpoints](#cycloneddsdomaincompatibilityassumertihaspmdendpoints), [ExplicitlyPublishQosSetToDefault](#cycloneddsdomaincompatibilityexplicitlypublishqossettodefault), [ManySocketsMode](#cycloneddsdomaincompatibilitymanysocketsmode), [StandardsConformance](#cycloneddsdomaincompatibilitystandardsconformance)
+
+The Compatibility elements allows specifying various settings related to compatibility with standards and with other DDSI implementations.
+
+
+#### //CycloneDDS/Domain/Compatibility/AssumeRtiHasPmdEndpoints
+Boolean
+
+This option assumes ParticipantMessageData endpoints required by the liveliness protocol are present in RTI participants even when not properly advertised by the participant discovery protocol.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Compatibility/ExplicitlyPublishQosSetToDefault
+Boolean
+
+This element specifies whether QoS settings set to default values are explicitly published in the discovery protocol. Implementations are to use the default value for QoS settings not published, which allows a significant reduction of the amount of data that needs to be exchanged for the discovery protocol, but this requires all implementations to adhere to the default values specified by the specifications.
+
+When interoperability is required with an implementation that does not follow the specifications in this regard, setting this option to true will help.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Compatibility/ManySocketsMode
+One of: false, true, single, none, many
+
+This option specifies whether a network socket will be created for each domain participant on a host. The specification seems to assume that each participant has a unique address, and setting this option will ensure this to be the case. This is not the default.
+
+Disabling it slightly improves performance and reduces network traffic somewhat. It also causes the set of port numbers needed by Cyclone DDS to become predictable, which may be useful for firewall and NAT configuration.
+
+The default value is: "single".
+
+
+#### //CycloneDDS/Domain/Compatibility/StandardsConformance
+One of: lax, strict, pedantic
+
+This element sets the level of standards conformance of this instance of the Cyclone DDS Service. Stricter conformance typically means less interoperability with other implementations. Currently three modes are defined:
+ * pedantic: very strictly conform to the specification, ultimately for compliancy testing, but currently of little value because it adheres even to what will most likely turn out to be editing errors in the DDSI standard. Arguably, as long as no errata have been published it is the current text that is in effect, and that is what pedantic currently does.
+
+ * strict: a slightly less strict view of the standard than does pedantic: it follows the established behaviour where the standard is obviously in error.
+
+ * lax: attempt to provide the smoothest possible interoperability, anticipating future revisions of elements in the standard in areas that other implementations do not adhere to, even though there is no good reason not to.
+
+The default value is: "lax".
+
+
+### //CycloneDDS/Domain/Discovery
+Children: [DSGracePeriod](#cycloneddsdomaindiscoverydsgraceperiod), [DefaultMulticastAddress](#cycloneddsdomaindiscoverydefaultmulticastaddress), [EnableTopicDiscoveryEndpoints](#cycloneddsdomaindiscoveryenabletopicdiscoveryendpoints), [ExternalDomainId](#cycloneddsdomaindiscoveryexternaldomainid), [LeaseDuration](#cycloneddsdomaindiscoveryleaseduration), [MaxAutoParticipantIndex](#cycloneddsdomaindiscoverymaxautoparticipantindex), [ParticipantIndex](#cycloneddsdomaindiscoveryparticipantindex), [Peers](#cycloneddsdomaindiscoverypeers), [Ports](#cycloneddsdomaindiscoveryports), [SPDPInterval](#cycloneddsdomaindiscoveryspdpinterval), [SPDPMulticastAddress](#cycloneddsdomaindiscoveryspdpmulticastaddress), [Tag](#cycloneddsdomaindiscoverytag)
+
+The Discovery element allows specifying various parameters related to the discovery of peers.
+
+
+#### //CycloneDDS/Domain/Discovery/DSGracePeriod
+Number-with-unit
+
+This setting controls for how long endpoints discovered via a Cloud discovery service will survive after the discovery service disappeared, allowing reconnect without loss of data when the discovery service restarts (or another instance takes over).
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "30 s".
+
+
+#### //CycloneDDS/Domain/Discovery/DefaultMulticastAddress
+Text
+
+This element specifies the default multicast address for all traffic other than participant discovery packets. It defaults to Discovery/SPDPMulticastAddress.
+
+The default value is: "auto".
+
+
+#### //CycloneDDS/Domain/Discovery/EnableTopicDiscoveryEndpoints
+Boolean
+
+This element controls whether the built-in endpoints for topic discovery are created and used to exchange topic discovery information.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Discovery/ExternalDomainId
+Text
+
+An override for the domain id, to be used in discovery and for determining the port number mapping. This allows creating multiple domains in a single process while making them appear as a single domain on the network. The value "default" disables the override.
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/Discovery/LeaseDuration
+Number-with-unit
+
+This setting controls the default participant lease duration.
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "10 s".
+
+
+#### //CycloneDDS/Domain/Discovery/MaxAutoParticipantIndex
+Integer
+
+This element specifies the maximum DDSI participant index selected by this instance of the Cyclone DDS service if the Discovery/ParticipantIndex is "auto".
+
+The default value is: "9".
+
+
+#### //CycloneDDS/Domain/Discovery/ParticipantIndex
+Text
+
+This element specifies the DDSI participant index used by this instance of the Cyclone DDS service for discovery purposes. Only one such participant id is used, independent of the number of actual DomainParticipants on the node. It is either:
+ * auto: which will attempt to automatically determine an available participant index (see also Discovery/MaxAutoParticipantIndex), or
+
+ * a non-negative integer less than 120, or
+
+ * none:, which causes it to use arbitrary port numbers for unicast sockets which entirely removes the constraints on the participant index but makes unicast discovery impossible.
+
+The default is auto. The participant index is part of the port number calculation and if predictable port numbers are needed and fixing the participant index has no adverse effects, it is recommended that the second be option be used.
+
+The default value is: "none".
+
+
+#### //CycloneDDS/Domain/Discovery/Peers
+Children: [Peer](#cycloneddsdomaindiscoverypeerspeer)
+
+This element statically configures addresses for discovery.
+
+
+##### //CycloneDDS/Domain/Discovery/Peers/Peer
+Attributes: [Address](#cycloneddsdomaindiscoverypeerspeeraddress)
+
+This element statically configures an addresses for discovery.
+
+
+##### //CycloneDDS/Domain/Discovery/Peers/Peer[@Address]
+Text
+
+This element specifies an IP address to which discovery packets must be sent, in addition to the default multicast address (see also General/AllowMulticast). Both a hostnames and a numerical IP address is accepted; the hostname or IP address may be suffixed with :PORT to explicitly set the port to which it must be sent. Multiple Peers may be specified.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Discovery/Ports
+Children: [Base](#cycloneddsdomaindiscoveryportsbase), [DomainGain](#cycloneddsdomaindiscoveryportsdomaingain), [MulticastDataOffset](#cycloneddsdomaindiscoveryportsmulticastdataoffset), [MulticastMetaOffset](#cycloneddsdomaindiscoveryportsmulticastmetaoffset), [ParticipantGain](#cycloneddsdomaindiscoveryportsparticipantgain), [UnicastDataOffset](#cycloneddsdomaindiscoveryportsunicastdataoffset), [UnicastMetaOffset](#cycloneddsdomaindiscoveryportsunicastmetaoffset)
+
+The Ports element allows specifying various parameters related to the port numbers used for discovery. These all have default values specified by the DDSI 2.1 specification and rarely need to be changed.
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/Base
+Integer
+
+This element specifies the base port number (refer to the DDSI 2.1 specification, section 9.6.1, constant PB).
+
+The default value is: "7400".
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/DomainGain
+Integer
+
+This element specifies the domain gain, relating domain ids to sets of port numbers (refer to the DDSI 2.1 specification, section 9.6.1, constant DG).
+
+The default value is: "250".
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/MulticastDataOffset
+Integer
+
+This element specifies the port number for multicast data traffic (refer to the DDSI 2.1 specification, section 9.6.1, constant d2).
+
+The default value is: "1".
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/MulticastMetaOffset
+Integer
+
+This element specifies the port number for multicast meta traffic (refer to the DDSI 2.1 specification, section 9.6.1, constant d0).
+
+The default value is: "0".
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/ParticipantGain
+Integer
+
+This element specifies the participant gain, relating p0, participant index to sets of port numbers (refer to the DDSI 2.1 specification, section 9.6.1, constant PG).
+
+The default value is: "2".
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/UnicastDataOffset
+Integer
+
+This element specifies the port number for unicast data traffic (refer to the DDSI 2.1 specification, section 9.6.1, constant d3).
+
+The default value is: "11".
+
+
+##### //CycloneDDS/Domain/Discovery/Ports/UnicastMetaOffset
+Integer
+
+This element specifies the port number for unicast meta traffic (refer to the DDSI 2.1 specification, section 9.6.1, constant d1).
+
+The default value is: "10".
+
+
+#### //CycloneDDS/Domain/Discovery/SPDPInterval
+Number-with-unit
+
+This element specifies the interval between spontaneous transmissions of participant discovery packets.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "30 s".
+
+
+#### //CycloneDDS/Domain/Discovery/SPDPMulticastAddress
+Text
+
+This element specifies the multicast address that is used as the destination for the participant discovery packets. In IPv4 mode the default is the (standardised) 239.255.0.1, in IPv6 mode it becomes ff02::ffff:239.255.0.1, which is a non-standardised link-local multicast address.
+
+The default value is: "239.255.0.1".
+
+
+#### //CycloneDDS/Domain/Discovery/Tag
+Text
+
+String extension for domain id that remote participants must match to be discovered.
+
+The default value is: "".
+
+
+### //CycloneDDS/Domain/General
+Children: [AllowMulticast](#cycloneddsdomaingeneralallowmulticast), [DontRoute](#cycloneddsdomaingeneraldontroute), [EnableMulticastLoopback](#cycloneddsdomaingeneralenablemulticastloopback), [EntityAutoNaming](#cycloneddsdomaingeneralentityautonaming), [ExternalNetworkAddress](#cycloneddsdomaingeneralexternalnetworkaddress), [ExternalNetworkMask](#cycloneddsdomaingeneralexternalnetworkmask), [FragmentSize](#cycloneddsdomaingeneralfragmentsize), [Interfaces](#cycloneddsdomaingeneralinterfaces), [MaxMessageSize](#cycloneddsdomaingeneralmaxmessagesize), [MaxRexmitMessageSize](#cycloneddsdomaingeneralmaxrexmitmessagesize), [MulticastRecvNetworkInterfaceAddresses](#cycloneddsdomaingeneralmulticastrecvnetworkinterfaceaddresses), [MulticastTimeToLive](#cycloneddsdomaingeneralmulticasttimetolive), [RedundantNetworking](#cycloneddsdomaingeneralredundantnetworking), [Transport](#cycloneddsdomaingeneraltransport), [UseIPv6](#cycloneddsdomaingeneraluseipv)
+
+The General element specifies overall Cyclone DDS service settings.
+
+
+#### //CycloneDDS/Domain/General/AllowMulticast
+One of:
+* Keyword: default
+* Comma-separated list of: false, spdp, asm, ssm, true
+
+This element controls whether Cyclone DDS uses multicasts for data traffic.
+
+It is a comma-separated list of some of the following keywords: "spdp", "asm", "ssm", or either of "false" or "true", or "default".
+
+ * spdp: enables the use of ASM (any-source multicast) for participant discovery, joining the multicast group on the discovery socket, transmitting SPDP messages to this group, but never advertising nor using any multicast address in any discovery message, thus forcing unicast communications for all endpoint discovery and user data.
+
+ * asm: enables the use of ASM for all traffic, including receiving SPDP but not transmitting SPDP messages via multicast
+
+ * ssm: enables the use of SSM (source-specific multicast) for all non-SPDP traffic (if supported)
+
+
+When set to "false" all multicasting is disabled. The default, "true" enables full use of multicasts. Listening for multicasts can be controlled by General/MulticastRecvNetworkInterfaceAddresses.
+
+"default" maps on spdp if the network is a WiFi network, on true if it is a wired network
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/General/DontRoute
+Boolean
+
+This element allows setting the SO\_DONTROUTE option for outgoing packets, to bypass the local routing tables. This is generally useful only when the routing tables cannot be trusted, which is highly unusual.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/General/EnableMulticastLoopback
+Boolean
+
+This element specifies whether Cyclone DDS allows IP multicast packets to be visible to all DDSI participants in the same node, including itself. It must be "true" for intra-node multicast communications, but if a node runs only a single Cyclone DDS service and does not host any other DDSI-capable programs, it should be set to "false" for improved performance.
+
+The default value is: "true".
+
+
+#### //CycloneDDS/Domain/General/EntityAutoNaming
+Attributes: [seed](#cycloneddsdomaingeneralentityautonamingseed)
+
+One of: empty, fancy
+
+This element specifies the entity autonaming mode. By default set to 'empty' which means no name will be set (but you can still use dds\_qset\_entity\_name). When set to 'fancy' participants, publishers, subscribers, writers and readers will get randomly generated names. An autonamed entity will share a 3-letter prefix with their parent entity.
+
+The default value is: "empty".
+
+
+#### //CycloneDDS/Domain/General/EntityAutoNaming[@seed]
+Text
+
+Provide an initial seed for the entity naming. Your string will be hashed to provided the random state. When provided the same sequence of names is generated every run. If you create your entities in the same order this will ensure they are the same between runs. If you run multiple nodes set this via environment variable to ensure every node generates unique names. When left empty (the default) a random starting seed is chosen.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/General/ExternalNetworkAddress
+Text
+
+This element allows explicitly overruling the network address Cyclone DDS advertises in the discovery protocol, which by default is the address of the preferred network interface (General/NetworkInterfaceAddress), to allow Cyclone DDS to communicate across a Network Address Translation (NAT) device.
+
+The default value is: "auto".
+
+
+#### //CycloneDDS/Domain/General/ExternalNetworkMask
+Text
+
+This element specifies the network mask of the external network address. This element is relevant only when an external network address (General/ExternalNetworkAddress) is explicitly configured. In this case locators received via the discovery protocol that are within the same external subnet (as defined by this mask) will be translated to an internal address by replacing the network portion of the external address with the corresponding portion of the preferred network interface address. This option is IPv4-only.
+
+The default value is: "0.0.0.0".
+
+
+#### //CycloneDDS/Domain/General/FragmentSize
+Number-with-unit
+
+This element specifies the size of DDSI sample fragments generated by Cyclone DDS. Samples larger than FragmentSize are fragmented into fragments of FragmentSize bytes each, except the last one, which may be smaller. The DDSI spec mandates a minimum fragment size of 1025 bytes, but Cyclone DDS will do whatever size is requested, accepting fragments of which the size is at least the minimum of 1025 and FragmentSize.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "1344 B".
+
+
+#### //CycloneDDS/Domain/General/Interfaces
+Children: [NetworkInterface](#cycloneddsdomaingeneralinterfacesnetworkinterface)
+
+This element specifies the network interfaces for use by Cyclone DDS. Multiple interfaces can be specified with an assigned priority. The list in use will be sorted by priority. If interfaces have an equal priority the specification order will be preserved.
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface
+Attributes: [address](#cycloneddsdomaingeneralinterfacesnetworkinterfaceaddress), [autodetermine](#cycloneddsdomaingeneralinterfacesnetworkinterfaceautodetermine), [multicast](#cycloneddsdomaingeneralinterfacesnetworkinterfacemulticast), [name](#cycloneddsdomaingeneralinterfacesnetworkinterfacename), [prefer_multicast](#cycloneddsdomaingeneralinterfacesnetworkinterfaceprefermulticast), [presence_required](#cycloneddsdomaingeneralinterfacesnetworkinterfacepresencerequired), [priority](#cycloneddsdomaingeneralinterfacesnetworkinterfacepriority)
+
+This element defines a network interface. You can set autodetermine="true" to autoselect the interface CycloneDDS deems to be the highest quality. If autodetermine="false" (the default), you must specify the name and/or address attribute. If you specify both they must match the same interface.
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@address]
+Text
+
+This attribute specifies the address of the interface. With ipv4 allows  matching on network part if host part is set to zero. 
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@autodetermine]
+Text
+
+If set to "true" an interface is automatically selected. Specifying a name or an address when automatic is set is considered an error.
+
+The default value is: "false".
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@multicast]
+Text
+
+This attribute specifies the whether the interface should use multicast. On its default setting 'default' it will use the value as return by the operating system. If set to 'true' the interface will be assumed to be multicast capable even when the interface flags returned by the operating system state it is not (this provides a workaround for some platforms). If set to 'false' the interface will never be used for multicast.
+The default value is: "default".
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@name]
+Text
+
+This attribute specifies the name of the interface. 
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@prefer_multicast]
+Boolean
+
+When false (default) Cyclone DDS uses unicast for data whenever there a single unicast suffices. Setting this to true makes it prefer multicasting data, falling back to unicast only when no multicast is available.
+
+The default value is: "false".
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@presence_required]
+Boolean
+
+By default all specified network interfaces must be present, if they are missing Cyclone will refuse to start. By explicitly setting this setting for an interface you can instruct Cyclone to simply ignore that interface if it is not present.
+
+The default value is: "true".
+
+
+##### //CycloneDDS/Domain/General/Interfaces/NetworkInterface[@priority]
+Text
+
+This attribute specifies the interface priority (decimal integer or default). The default value for loopback interfaces is 2, for all other interfaces it is 0.
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/General/MaxMessageSize
+Number-with-unit
+
+This element specifies the maximum size of the UDP payload that Cyclone DDS will generate. Cyclone DDS will try to maintain this limit within the bounds of the DDSI specification, which means that in some cases (especially for very low values of MaxMessageSize) larger payloads may sporadically be observed (currently up to 1192 B).
+
+On some networks it may be necessary to set this item to keep the packetsize below the MTU to prevent IP fragmentation.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "14720 B".
+
+
+#### //CycloneDDS/Domain/General/MaxRexmitMessageSize
+Number-with-unit
+
+This element specifies the maximum size of the UDP payload that Cyclone DDS will generate for a retransmit. Cyclone DDS will try to maintain this limit within the bounds of the DDSI specification, which means that in some cases (especially for very low values) larger payloads may sporadically be observed (currently up to 1192 B).
+
+On some networks it may be necessary to set this item to keep the packetsize below the MTU to prevent IP fragmentation.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "1456 B".
+
+
+#### //CycloneDDS/Domain/General/MulticastRecvNetworkInterfaceAddresses
+Text
+
+This element specifies on which network interfaces Cyclone DDS listens to multicasts. The following options are available:
+
+ * all: listen for multicasts on all multicast-capable interfaces; or
+
+ * any: listen for multicasts on the operating system default interface; or
+
+ * preferred: listen for multicasts on the preferred interface (General/Interface/NetworkInterface with highest priority); or
+
+ * none: does not listen for multicasts on any interface; or
+
+ * a comma-separated list of network addresses: configures Cyclone DDS to listen for multicasts on all of the listed addresses.
+
+
+If Cyclone DDS is in IPv6 mode and the address of the preferred network interface is a link-local address, "all" is treated as a synonym for "preferred" and a comma-separated list is treated as "preferred" if it contains the preferred interface and as "none" if not.
+
+The default value is: "preferred".
+
+
+#### //CycloneDDS/Domain/General/MulticastTimeToLive
+Integer
+
+This element specifies the time-to-live setting for outgoing multicast packets.
+
+The default value is: "32".
+
+
+#### //CycloneDDS/Domain/General/RedundantNetworking
+Boolean
+
+When enabled, use selected network interfaces in parallel for redundancy.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/General/Transport
+One of: default, udp, udp6, tcp, tcp6, raweth
+
+This element allows selecting the transport to be used (udp, udp6, tcp, tcp6, raweth)
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/General/UseIPv6
+One of: false, true, default
+
+Deprecated (use Transport instead)
+
+The default value is: "default".
+
+
+### //CycloneDDS/Domain/Internal
+Children: [AccelerateRexmitBlockSize](#cycloneddsdomaininternalacceleraterexmitblocksize), [AckDelay](#cycloneddsdomaininternalackdelay), [AutoReschedNackDelay](#cycloneddsdomaininternalautoreschednackdelay), [BuiltinEndpointSet](#cycloneddsdomaininternalbuiltinendpointset), [BurstSize](#cycloneddsdomaininternalburstsize), [ControlTopic](#cycloneddsdomaininternalcontroltopic), [DDSI2DirectMaxThreads](#cycloneddsdomaininternalddsidirectmaxthreads), [DefragReliableMaxSamples](#cycloneddsdomaininternaldefragreliablemaxsamples), [DefragUnreliableMaxSamples](#cycloneddsdomaininternaldefragunreliablemaxsamples), [DeliveryQueueMaxSamples](#cycloneddsdomaininternaldeliveryqueuemaxsamples), [EnableExpensiveChecks](#cycloneddsdomaininternalenableexpensivechecks), [GenerateKeyhash](#cycloneddsdomaininternalgeneratekeyhash), [HeartbeatInterval](#cycloneddsdomaininternalheartbeatinterval), [LateAckMode](#cycloneddsdomaininternallateackmode), [LivelinessMonitoring](#cycloneddsdomaininternallivelinessmonitoring), [MaxParticipants](#cycloneddsdomaininternalmaxparticipants), [MaxQueuedRexmitBytes](#cycloneddsdomaininternalmaxqueuedrexmitbytes), [MaxQueuedRexmitMessages](#cycloneddsdomaininternalmaxqueuedrexmitmessages), [MaxSampleSize](#cycloneddsdomaininternalmaxsamplesize), [MeasureHbToAckLatency](#cycloneddsdomaininternalmeasurehbtoacklatency), [MonitorPort](#cycloneddsdomaininternalmonitorport), [MultipleReceiveThreads](#cycloneddsdomaininternalmultiplereceivethreads), [NackDelay](#cycloneddsdomaininternalnackdelay), [PreEmptiveAckDelay](#cycloneddsdomaininternalpreemptiveackdelay), [PrimaryReorderMaxSamples](#cycloneddsdomaininternalprimaryreordermaxsamples), [PrioritizeRetransmit](#cycloneddsdomaininternalprioritizeretransmit), [RediscoveryBlacklistDuration](#cycloneddsdomaininternalrediscoveryblacklistduration), [RetransmitMerging](#cycloneddsdomaininternalretransmitmerging), [RetransmitMergingPeriod](#cycloneddsdomaininternalretransmitmergingperiod), [RetryOnRejectBestEffort](#cycloneddsdomaininternalretryonrejectbesteffort), [SPDPResponseMaxDelay](#cycloneddsdomaininternalspdpresponsemaxdelay), [ScheduleTimeRounding](#cycloneddsdomaininternalscheduletimerounding), [SecondaryReorderMaxSamples](#cycloneddsdomaininternalsecondaryreordermaxsamples), [SocketReceiveBufferSize](#cycloneddsdomaininternalsocketreceivebuffersize), [SocketSendBufferSize](#cycloneddsdomaininternalsocketsendbuffersize), [SquashParticipants](#cycloneddsdomaininternalsquashparticipants), [SynchronousDeliveryLatencyBound](#cycloneddsdomaininternalsynchronousdeliverylatencybound), [SynchronousDeliveryPriorityThreshold](#cycloneddsdomaininternalsynchronousdeliveryprioritythreshold), [Test](#cycloneddsdomaininternaltest), [UnicastResponseToSPDPMessages](#cycloneddsdomaininternalunicastresponsetospdpmessages), [UseMulticastIfMreqn](#cycloneddsdomaininternalusemulticastifmreqn), [Watermarks](#cycloneddsdomaininternalwatermarks), [WriterLingerDuration](#cycloneddsdomaininternalwriterlingerduration)
+
+The Internal elements deal with a variety of settings that evolving and that are not necessarily fully supported. For the vast majority of the Internal settings, the functionality per-se is supported, but the right to change the way the options control the functionality is reserved. This includes renaming or moving options.
+
+
+#### //CycloneDDS/Domain/Internal/AccelerateRexmitBlockSize
+Integer
+
+Proxy readers that are assumed to sill be retrieving historical data get this many samples retransmitted when they NACK something, even if some of these samples have sequence numbers outside the set covered by the NACK.
+
+The default value is: "0".
+
+
+#### //CycloneDDS/Domain/Internal/AckDelay
+Number-with-unit
+
+This setting controls the delay between sending identical acknowledgements.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "10 ms".
+
+
+#### //CycloneDDS/Domain/Internal/AutoReschedNackDelay
+Number-with-unit
+
+This setting controls the interval with which a reader will continue NACK'ing missing samples in the absence of a response from the writer, as a protection mechanism against writers incorrectly stopping the sending of HEARTBEAT messages.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "3 s".
+
+
+#### //CycloneDDS/Domain/Internal/BuiltinEndpointSet
+One of: full, writers, minimal
+
+This element controls which participants will have which built-in endpoints for the discovery and liveliness protocols. Valid values are:
+ * full: all participants have all endpoints;
+
+ * writers: all participants have the writers, but just one has the readers;
+
+ * minimal: only one participant has built-in endpoints.
+
+The default is writers, as this is thought to be compliant and reasonably efficient. Minimal may or may not be compliant but is most efficient, and full is inefficient but certain to be compliant. See also Internal/ConservativeBuiltinReaderStartup.
+
+The default value is: "writers".
+
+
+#### //CycloneDDS/Domain/Internal/BurstSize
+Children: [MaxInitTransmit](#cycloneddsdomaininternalburstsizemaxinittransmit), [MaxRexmit](#cycloneddsdomaininternalburstsizemaxrexmit)
+
+Setting for controlling the size of transmit bursts.
+
+
+##### //CycloneDDS/Domain/Internal/BurstSize/MaxInitTransmit
+Number-with-unit
+
+This element specifies how much more than the (presumed or discovered) receive buffer size may be sent when transmitting a sample for the first time, expressed as a percentage; the remainder will then be handled via retransmits. Usually the receivers can keep up with transmitter, at least on average, and so generally it is better to hope for the best and recover. Besides, the retransmits will be unicast, and so any multicast advantage will be lost as well.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "4294967295".
+
+
+##### //CycloneDDS/Domain/Internal/BurstSize/MaxRexmit
+Number-with-unit
+
+This element specifies the amount of data to be retransmitted in response to one NACK.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "1 MiB".
+
+
+#### //CycloneDDS/Domain/Internal/ControlTopic
+The ControlTopic element allows configured whether Cyclone DDS provides a special control interface via a predefined topic or not.
+
+
+#### //CycloneDDS/Domain/Internal/DDSI2DirectMaxThreads
+Integer
+
+This element sets the maximum number of extra threads for an experimental, undocumented and unsupported direct mode.
+
+The default value is: "1".
+
+
+#### //CycloneDDS/Domain/Internal/DefragReliableMaxSamples
+Integer
+
+This element sets the maximum number of samples that can be defragmented simultaneously for a reliable writer. This has to be large enough to handle retransmissions of historical data in addition to new samples.
+
+The default value is: "16".
+
+
+#### //CycloneDDS/Domain/Internal/DefragUnreliableMaxSamples
+Integer
+
+This element sets the maximum number of samples that can be defragmented simultaneously for a best-effort writers.
+
+The default value is: "4".
+
+
+#### //CycloneDDS/Domain/Internal/DeliveryQueueMaxSamples
+Integer
+
+This element controls the maximum size of a delivery queue, expressed in samples. Once a delivery queue is full, incoming samples destined for that queue are dropped until space becomes available again.
+
+The default value is: "256".
+
+
+#### //CycloneDDS/Domain/Internal/EnableExpensiveChecks
+One of:
+* Comma-separated list of: whc, rhc, xevent, all
+* Or empty
+
+This element enables expensive checks in builds with assertions enabled and is ignored otherwise. Recognised categories are:
+
+ * whc: writer history cache checking
+
+ * rhc: reader history cache checking
+
+ * xevent: xevent checking
+
+In addition, there is the keyword all that enables all checks.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Internal/GenerateKeyhash
+Boolean
+
+When true, include keyhashes in outgoing data for topics with keys.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/HeartbeatInterval
+Attributes: [max](#cycloneddsdomaininternalheartbeatintervalmax), [min](#cycloneddsdomaininternalheartbeatintervalmin), [minsched](#cycloneddsdomaininternalheartbeatintervalminsched)
+
+Number-with-unit
+
+This element allows configuring the base interval for sending writer heartbeats and the bounds within which it can vary.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "100 ms".
+
+
+#### //CycloneDDS/Domain/Internal/HeartbeatInterval[@max]
+Number-with-unit
+
+This attribute sets the maximum interval for periodic heartbeats.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "8 s".
+
+
+#### //CycloneDDS/Domain/Internal/HeartbeatInterval[@min]
+Number-with-unit
+
+This attribute sets the minimum interval that must have passed since the most recent heartbeat from a writer, before another asynchronous (not directly related to writing) will be sent.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "5 ms".
+
+
+#### //CycloneDDS/Domain/Internal/HeartbeatInterval[@minsched]
+Number-with-unit
+
+This attribute sets the minimum interval for periodic heartbeats. Other events may still cause heartbeats to go out.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "20 ms".
+
+
+#### //CycloneDDS/Domain/Internal/LateAckMode
+Boolean
+
+Ack a sample only when it has been delivered, instead of when committed to delivering it.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/LivelinessMonitoring
+Attributes: [Interval](#cycloneddsdomaininternallivelinessmonitoringinterval), [StackTraces](#cycloneddsdomaininternallivelinessmonitoringstacktraces)
+
+Boolean
+
+This element controls whether or not implementation should internally monitor its own liveliness. If liveliness monitoring is enabled, stack traces can be dumped automatically when some thread appears to have stopped making progress.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/LivelinessMonitoring[@Interval]
+Number-with-unit
+
+This element controls the interval at which to check whether threads have been making progress.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "1s".
+
+
+#### //CycloneDDS/Domain/Internal/LivelinessMonitoring[@StackTraces]
+Boolean
+
+This element controls whether or not to write stack traces to the DDSI2 trace when a thread fails to make progress (on select platforms only).
+
+The default value is: "true".
+
+
+#### //CycloneDDS/Domain/Internal/MaxParticipants
+Integer
+
+This elements configures the maximum number of DCPS domain participants this Cyclone DDS instance is willing to service. 0 is unlimited.
+
+The default value is: "0".
+
+
+#### //CycloneDDS/Domain/Internal/MaxQueuedRexmitBytes
+Number-with-unit
+
+This setting limits the maximum number of bytes queued for retransmission. The default value of 0 is unlimited unless an AuxiliaryBandwidthLimit has been set, in which case it becomes NackDelay \* AuxiliaryBandwidthLimit. It must be large enough to contain the largest sample that may need to be retransmitted.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "512 kB".
+
+
+#### //CycloneDDS/Domain/Internal/MaxQueuedRexmitMessages
+Integer
+
+This settings limits the maximum number of samples queued for retransmission.
+
+The default value is: "200".
+
+
+#### //CycloneDDS/Domain/Internal/MaxSampleSize
+Number-with-unit
+
+This setting controls the maximum (CDR) serialised size of samples that Cyclone DDS will forward in either direction. Samples larger than this are discarded with a warning.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "2147483647 B".
+
+
+#### //CycloneDDS/Domain/Internal/MeasureHbToAckLatency
+Boolean
+
+This element enables heartbeat-to-ack latency among Cyclone DDS services by prepending timestamps to Heartbeat and AckNack messages and calculating round trip times. This is non-standard behaviour. The measured latencies are quite noisy and are currently not used anywhere.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/MonitorPort
+Integer
+
+This element allows configuring a service that dumps a text description of part the internal state to TCP clients. By default (-1), this is disabled; specifying 0 means a kernel-allocated port is used; a positive number is used as the TCP port number.
+
+The default value is: "-1".
+
+
+#### //CycloneDDS/Domain/Internal/MultipleReceiveThreads
+Attributes: [maxretries](#cycloneddsdomaininternalmultiplereceivethreadsmaxretries)
+
+One of: false, true, default
+
+This element controls whether all traffic is handled by a single receive thread (false) or whether multiple receive threads may be used to improve latency (true). By default it is disabled on Windows because it appears that one cannot count on being able to send packets to oneself, which is necessary to stop the thread during shutdown. Currently multiple receive threads are only used for connectionless transport (e.g., UDP) and ManySocketsMode not set to single (the default).
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/Internal/MultipleReceiveThreads[@maxretries]
+Integer
+
+Receive threads dedicated to a single socket can only be triggered for termination by sending a packet. Reception of any packet will do, so termination failure due to packet loss is exceedingly unlikely, but to eliminate all risks, it will retry as many times as specified by this attribute before aborting.
+
+The default value is: "4294967295".
+
+
+#### //CycloneDDS/Domain/Internal/NackDelay
+Number-with-unit
+
+This setting controls the delay between receipt of a HEARTBEAT indicating missing samples and a NACK (ignored when the HEARTBEAT requires an answer). However, no NACK is sent if a NACK had been scheduled already for a response earlier than the delay requests: then that NACK will incorporate the latest information.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "100 ms".
+
+
+#### //CycloneDDS/Domain/Internal/PreEmptiveAckDelay
+Number-with-unit
+
+This setting controls the delay between the discovering a remote writer and sending a pre-emptive AckNack to discover the range of data available.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "10 ms".
+
+
+#### //CycloneDDS/Domain/Internal/PrimaryReorderMaxSamples
+Integer
+
+This element sets the maximum size in samples of a primary re-order administration. Each proxy writer has one primary re-order administration to buffer the packet flow in case some packets arrive out of order. Old samples are forwarded to secondary re-order administrations associated with readers in need of historical data.
+
+The default value is: "128".
+
+
+#### //CycloneDDS/Domain/Internal/PrioritizeRetransmit
+Boolean
+
+This element controls whether retransmits are prioritized over new data, speeding up recovery.
+
+The default value is: "true".
+
+
+#### //CycloneDDS/Domain/Internal/RediscoveryBlacklistDuration
+Attributes: [enforce](#cycloneddsdomaininternalrediscoveryblacklistdurationenforce)
+
+Number-with-unit
+
+This element controls for how long a remote participant that was previously deleted will remain on a blacklist to prevent rediscovery, giving the software on a node time to perform any cleanup actions it needs to do. To some extent this delay is required internally by Cyclone DDS, but in the default configuration with the 'enforce' attribute set to false, Cyclone DDS will reallow rediscovery as soon as it has cleared its internal administration. Setting it to too small a value may result in the entry being pruned from the blacklist before Cyclone DDS is ready, it is therefore recommended to set it to at least several seconds.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "0s".
+
+
+#### //CycloneDDS/Domain/Internal/RediscoveryBlacklistDuration[@enforce]
+Boolean
+
+This attribute controls whether the configured time during which recently deleted participants will not be rediscovered (i.e., "black listed") is enforced and following complete removal of the participant in Cyclone DDS, or whether it can be rediscovered earlier provided all traces of that participant have been removed already.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/RetransmitMerging
+One of: never, adaptive, always
+
+This elements controls the addressing and timing of retransmits. Possible values are:
+ * never: retransmit only to the NACK-ing reader;
+
+ * adaptive: attempt to combine retransmits needed for reliability, but send historical (transient-local) data to the requesting reader only;
+
+ * always: do not distinguish between different causes, always try to merge.
+
+The default is never. See also Internal/RetransmitMergingPeriod.
+
+The default value is: "never".
+
+
+#### //CycloneDDS/Domain/Internal/RetransmitMergingPeriod
+Number-with-unit
+
+This setting determines the size of the time window in which a NACK of some sample is ignored because a retransmit of that sample has been multicasted too recently. This setting has no effect on unicasted retransmits.
+
+See also Internal/RetransmitMerging.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "5 ms".
+
+
+#### //CycloneDDS/Domain/Internal/RetryOnRejectBestEffort
+Boolean
+
+Whether or not to locally retry pushing a received best-effort sample into the reader caches when resource limits are reached.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/SPDPResponseMaxDelay
+Number-with-unit
+
+Maximum pseudo-random delay in milliseconds between discovering aremote participant and responding to it.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "0 ms".
+
+
+#### //CycloneDDS/Domain/Internal/ScheduleTimeRounding
+Number-with-unit
+
+This setting allows the timing of scheduled events to be rounded up so that more events can be handled in a single cycle of the event queue. The default is 0 and causes no rounding at all, i.e. are scheduled exactly, whereas a value of 10ms would mean that events are rounded up to the nearest 10 milliseconds.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "0 ms".
+
+
+#### //CycloneDDS/Domain/Internal/SecondaryReorderMaxSamples
+Integer
+
+This element sets the maximum size in samples of a secondary re-order administration. The secondary re-order administration is per reader in need of historical data.
+
+The default value is: "128".
+
+
+#### //CycloneDDS/Domain/Internal/SocketReceiveBufferSize
+Attributes: [max](#cycloneddsdomaininternalsocketreceivebuffersizemax), [min](#cycloneddsdomaininternalsocketreceivebuffersizemin)
+
+The settings in this element control the size of the socket receive buffers. The operating system provides some size receive buffer upon creation of the socket, this option can be used to increase the size of the buffer beyond that initially provided by the operating system. If the buffer size cannot be increased to the requested minimum size, an error is reported.
+
+The default setting requests a buffer size of 1MiB but accepts whatever is available after that.
+
+
+#### //CycloneDDS/Domain/Internal/SocketReceiveBufferSize[@max]
+Number-with-unit
+
+This sets the size of the socket receive buffer to request, with the special value of "default" indicating that it should try to satisfy the minimum buffer size. If both are at "default", it will request 1MiB and accept anything. If the maximum is set to less than the minimum, it is ignored.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/Internal/SocketReceiveBufferSize[@min]
+Number-with-unit
+
+This sets the minimum acceptable socket receive buffer size, with the special value "default" indicating that whatever is available is acceptable.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/Internal/SocketSendBufferSize
+Attributes: [max](#cycloneddsdomaininternalsocketsendbuffersizemax), [min](#cycloneddsdomaininternalsocketsendbuffersizemin)
+
+The settings in this element control the size of the socket send buffers. The operating system provides some size send buffer upon creation of the socket, this option can be used to increase the size of the buffer beyond that initially provided by the operating system. If the buffer size cannot be increased to the requested minimum size, an error is reported.
+
+The default setting requires a buffer of at least 64KiB.
+
+
+#### //CycloneDDS/Domain/Internal/SocketSendBufferSize[@max]
+Number-with-unit
+
+This sets the size of the socket send buffer to request, with the special value of "default" indicating that it should try to satisfy the minimum buffer size. If both are at "default", it will use whatever is the system default. If the maximum is set to less than the minimum, it is ignored.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/Internal/SocketSendBufferSize[@min]
+Number-with-unit
+
+This sets the minimum acceptable socket send buffer size, with the special value "default" indicating that whatever is available is acceptable.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "64 KiB".
+
+
+#### //CycloneDDS/Domain/Internal/SquashParticipants
+Boolean
+
+This element controls whether Cyclone DDS advertises all the domain participants it serves in DDSI (when set to false), or rather only one domain participant (the one corresponding to the Cyclone DDS process; when set to true). In the latter case Cyclone DDS becomes the virtual owner of all readers and writers of all domain participants, dramatically reducing discovery traffic (a similar effect can be obtained by setting Internal/BuiltinEndpointSet to "minimal" but with less loss of information).
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Internal/SynchronousDeliveryLatencyBound
+Number-with-unit
+
+This element controls whether samples sent by a writer with QoS settings transport\_priority >= SynchronousDeliveryPriorityThreshold and a latency\_budget at most this element's value will be delivered synchronously from the "recv" thread, all others will be delivered asynchronously through delivery queues. This reduces latency at the expense of aggregate bandwidth.
+
+Valid values are finite durations with an explicit unit or the keyword 'inf' for infinity. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "inf".
+
+
+#### //CycloneDDS/Domain/Internal/SynchronousDeliveryPriorityThreshold
+Integer
+
+This element controls whether samples sent by a writer with QoS settings latency\_budget <= SynchronousDeliveryLatencyBound and transport\_priority greater than or equal to this element's value will be delivered synchronously from the "recv" thread, all others will be delivered asynchronously through delivery queues. This reduces latency at the expense of aggregate bandwidth.
+
+The default value is: "0".
+
+
+#### //CycloneDDS/Domain/Internal/Test
+Children: [XmitLossiness](#cycloneddsdomaininternaltestxmitlossiness)
+
+Testing options.
+
+
+##### //CycloneDDS/Domain/Internal/Test/XmitLossiness
+Integer
+
+This element controls the fraction of outgoing packets to drop, specified as samples per thousand.
+
+The default value is: "0".
+
+
+#### //CycloneDDS/Domain/Internal/UnicastResponseToSPDPMessages
+Boolean
+
+This element controls whether the response to a newly discovered participant is sent as a unicasted SPDP packet, instead of rescheduling the periodic multicasted one. There is no known benefit to setting this to false.
+
+The default value is: "true".
+
+
+#### //CycloneDDS/Domain/Internal/UseMulticastIfMreqn
+Integer
+
+Do not use.
+
+The default value is: "0".
+
+
+#### //CycloneDDS/Domain/Internal/Watermarks
+Children: [WhcAdaptive](#cycloneddsdomaininternalwatermarkswhcadaptive), [WhcHigh](#cycloneddsdomaininternalwatermarkswhchigh), [WhcHighInit](#cycloneddsdomaininternalwatermarkswhchighinit), [WhcLow](#cycloneddsdomaininternalwatermarkswhclow)
+
+Watermarks for flow-control.
+
+
+##### //CycloneDDS/Domain/Internal/Watermarks/WhcAdaptive
+Boolean
+
+This element controls whether Cyclone DDS will adapt the high-water mark to current traffic conditions, based on retransmit requests and transmit pressure.
+
+The default value is: "true".
+
+
+##### //CycloneDDS/Domain/Internal/Watermarks/WhcHigh
+Number-with-unit
+
+This element sets the maximum allowed high-water mark for the Cyclone DDS WHCs, expressed in bytes. A writer is suspended when the WHC reaches this size.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "500 kB".
+
+
+##### //CycloneDDS/Domain/Internal/Watermarks/WhcHighInit
+Number-with-unit
+
+This element sets the initial level of the high-water mark for the Cyclone DDS WHCs, expressed in bytes.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "30 kB".
+
+
+##### //CycloneDDS/Domain/Internal/Watermarks/WhcLow
+Number-with-unit
+
+This element sets the low-water mark for the Cyclone DDS WHCs, expressed in bytes. A suspended writer resumes transmitting when its Cyclone DDS WHC shrinks to this size.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "1 kB".
+
+
+#### //CycloneDDS/Domain/Internal/WriterLingerDuration
+Number-with-unit
+
+This setting controls the maximum duration for which actual deletion of a reliable writer with unacknowledged data in its history will be postponed to provide proper reliable transmission.
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "1 s".
+
+
+### //CycloneDDS/Domain/Partitioning
+Children: [IgnoredPartitions](#cycloneddsdomainpartitioningignoredpartitions), [NetworkPartitions](#cycloneddsdomainpartitioningnetworkpartitions), [PartitionMappings](#cycloneddsdomainpartitioningpartitionmappings)
+
+The Partitioning element specifies Cyclone DDS network partitions and how DCPS partition/topic combinations are mapped onto the network partitions.
+
+
+#### //CycloneDDS/Domain/Partitioning/IgnoredPartitions
+Children: [IgnoredPartition](#cycloneddsdomainpartitioningignoredpartitionsignoredpartition)
+
+The IgnoredPartitions element specifies DCPS partition/topic combinations that are not distributed over the network.
+
+
+##### //CycloneDDS/Domain/Partitioning/IgnoredPartitions/IgnoredPartition
+Attributes: [DCPSPartitionTopic](#cycloneddsdomainpartitioningignoredpartitionsignoredpartitiondcpspartitiontopic)
+
+Text
+
+This element can be used to prevent certain combinations of DCPS partition and topic from being transmitted over the network. Cyclone DDS will complete ignore readers and writers for which all DCPS partitions as well as their topic is ignored, not even creating DDSI readers and writers to mirror the DCPS ones.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Partitioning/IgnoredPartitions/IgnoredPartition[@DCPSPartitionTopic]
+Text
+
+This attribute specifies a partition and a topic expression, separated by a single '.', that are used to determine if a given partition and topic will be ignored or not. The expressions may use the usual wildcards '\*' and '?'. Cyclone DDS will consider an wildcard DCPS partition to match an expression iff there exists a string that satisfies both expressions.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Partitioning/NetworkPartitions
+Children: [NetworkPartition](#cycloneddsdomainpartitioningnetworkpartitionsnetworkpartition)
+
+The NetworkPartitions element specifies the Cyclone DDS network partitions.
+
+
+##### //CycloneDDS/Domain/Partitioning/NetworkPartitions/NetworkPartition
+Attributes: [Address](#cycloneddsdomainpartitioningnetworkpartitionsnetworkpartitionaddress), [Name](#cycloneddsdomainpartitioningnetworkpartitionsnetworkpartitionname)
+
+Text
+
+This element defines a Cyclone DDS network partition.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Partitioning/NetworkPartitions/NetworkPartition[@Address]
+Text
+
+This attribute specifies the multicast addresses associated with the network partition as a comma-separated list. Readers matching this network partition (cf. Partitioning/PartitionMappings) will listen for multicasts on all of these addresses and advertise them in the discovery protocol. The writers will select the most suitable address from the addresses advertised by the readers.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Partitioning/NetworkPartitions/NetworkPartition[@Name]
+Text
+
+This attribute specifies the name of this Cyclone DDS network partition. Two network partitions cannot have the same name.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Partitioning/PartitionMappings
+Children: [PartitionMapping](#cycloneddsdomainpartitioningpartitionmappingspartitionmapping)
+
+The PartitionMappings element specifies the mapping from DCPS partition/topic combinations to Cyclone DDS network partitions.
+
+
+##### //CycloneDDS/Domain/Partitioning/PartitionMappings/PartitionMapping
+Attributes: [DCPSPartitionTopic](#cycloneddsdomainpartitioningpartitionmappingspartitionmappingdcpspartitiontopic), [NetworkPartition](#cycloneddsdomainpartitioningpartitionmappingspartitionmappingnetworkpartition)
+
+Text
+
+This element defines a mapping from a DCPS partition/topic combination to a Cyclone DDS network partition. This allows partitioning data flows by using special multicast addresses for part of the data and possibly also encrypting the data flow.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Partitioning/PartitionMappings/PartitionMapping[@DCPSPartitionTopic]
+Text
+
+This attribute specifies a partition and a topic expression, separated by a single '.', that are used to determine if a given partition and topic maps to the Cyclone DDS network partition named by the NetworkPartition attribute in this PartitionMapping element. The expressions may use the usual wildcards '\*' and '?'. Cyclone DDS will consider a wildcard DCPS partition to match an expression if there exists a string that satisfies both expressions.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Partitioning/PartitionMappings/PartitionMapping[@NetworkPartition]
+Text
+
+This attribute specifies which Cyclone DDS network partition is to be used for DCPS partition/topic combinations matching the DCPSPartitionTopic attribute within this PartitionMapping element.
+
+The default value is: "".
+
+
+### //CycloneDDS/Domain/SSL
+Children: [CertificateVerification](#cycloneddsdomainsslcertificateverification), [Ciphers](#cycloneddsdomainsslciphers), [Enable](#cycloneddsdomainsslenable), [EntropyFile](#cycloneddsdomainsslentropyfile), [KeyPassphrase](#cycloneddsdomainsslkeypassphrase), [KeystoreFile](#cycloneddsdomainsslkeystorefile), [MinimumTLSVersion](#cycloneddsdomainsslminimumtlsversion), [SelfSignedCertificates](#cycloneddsdomainsslselfsignedcertificates), [VerifyClient](#cycloneddsdomainsslverifyclient)
+
+The SSL element allows specifying various parameters related to using SSL/TLS for DDSI over TCP.
+
+
+#### //CycloneDDS/Domain/SSL/CertificateVerification
+Boolean
+
+If disabled this allows SSL connections to occur even if an X509 certificate fails verification.
+
+The default value is: "true".
+
+
+#### //CycloneDDS/Domain/SSL/Ciphers
+Text
+
+The set of ciphers used by SSL/TLS
+
+The default value is: "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH".
+
+
+#### //CycloneDDS/Domain/SSL/Enable
+Boolean
+
+This enables SSL/TLS for TCP.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/SSL/EntropyFile
+Text
+
+The SSL/TLS random entropy file name.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/SSL/KeyPassphrase
+Text
+
+The SSL/TLS key pass phrase for encrypted keys.
+
+The default value is: "secret".
+
+
+#### //CycloneDDS/Domain/SSL/KeystoreFile
+Text
+
+The SSL/TLS key and certificate store file name. The keystore must be in PEM format.
+
+The default value is: "keystore".
+
+
+#### //CycloneDDS/Domain/SSL/MinimumTLSVersion
+Text
+
+The minimum TLS version that may be negotiated, valid values are 1.2 and 1.3.
+
+The default value is: "1.3".
+
+
+#### //CycloneDDS/Domain/SSL/SelfSignedCertificates
+Boolean
+
+This enables the use of self signed X509 certificates.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/SSL/VerifyClient
+Boolean
+
+This enables an SSL server checking the X509 certificate of a connecting client.
+
+The default value is: "true".
+
+
+### //CycloneDDS/Domain/Security
+Children: [AccessControl](#cycloneddsdomainsecurityaccesscontrol), [Authentication](#cycloneddsdomainsecurityauthentication), [Cryptographic](#cycloneddsdomainsecuritycryptographic)
+
+This element is used to configure Cyclone DDS with the DDS Security specification plugins and settings.
+
+
+#### //CycloneDDS/Domain/Security/AccessControl
+Children: [Governance](#cycloneddsdomainsecurityaccesscontrolgovernance), [Library](#cycloneddsdomainsecurityaccesscontrollibrary), [Permissions](#cycloneddsdomainsecurityaccesscontrolpermissions), [PermissionsCA](#cycloneddsdomainsecurityaccesscontrolpermissionsca)
+
+This element configures the Access Control plugin of the DDS Security specification.
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/Governance
+Text
+
+URI to the shared Governance Document signed by the Permissions CA in S/MIME format
+
+URI schemes: file, data<br>
+Examples file URIs:
+
+<Governance>file:governance.smime</Governance>
+
+<Governance>file:/home/myuser/governance.smime</Governance><br>
+<Governance><![CDATA[data:,MIME-Version: 1.0
+
+Content-Type: multipart/signed; protocol="application/x-pkcs7-signature"; micalg="sha-256"; boundary="----F9A8A198D6F08E1285A292ADF14DD04F"
+
+This is an S/MIME signed message 
+
+------F9A8A198D6F08E1285A292ADF14DD04F
+
+<?xml version="1.0" encoding="UTF-8"?>
+
+<dds xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+
+xsi:noNamespaceSchemaLocation="omg\_shared\_ca\_governance.xsd">
+
+<domain\_access\_rules>
+
+ . . . 
+
+</domain\_access\_rules>
+
+</dds>
+
+...
+
+------F9A8A198D6F08E1285A292ADF14DD04F
+
+Content-Type: application/x-pkcs7-signature; name="smime.p7s"
+
+Content-Transfer-Encoding: base64
+
+Content-Disposition: attachment; filename="smime.p7s"
+
+MIIDuAYJKoZIhv ...al5s=
+
+------F9A8A198D6F08E1285A292ADF14DD04F-]]</Governance>
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/Library
+Attributes: [finalizeFunction](#cycloneddsdomainsecurityaccesscontrollibraryfinalizefunction), [initFunction](#cycloneddsdomainsecurityaccesscontrollibraryinitfunction), [path](#cycloneddsdomainsecurityaccesscontrollibrarypath)
+
+Text
+
+This element specifies the library to be loaded as the DDS Security Access Control plugin.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/Library[@finalizeFunction]
+Text
+
+This element names the finalization function of Access Control plugin. This function is called to let the plugin release its resources.
+
+The default value is: "finalize\_access\_control".
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/Library[@initFunction]
+Text
+
+This element names the initialization function of Access Control plugin. This function is called after loading the plugin library for instantiation purposes. Init function must return an object that implements DDS Security Access Control interface.
+
+The default value is: "init\_access\_control".
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/Library[@path]
+Text
+
+This element points to the path of Access Control plugin library.
+
+It can be either absolute path excluding file extension ( /usr/lib/dds\_security\_ac ) or single file without extension ( dds\_security\_ac ).
+
+If single file is supplied, the library located by way of the current working directory, or LD\_LIBRARY\_PATH for Unix systems, and PATH for Windows systems.
+
+The default value is: "dds\_security\_ac".
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/Permissions
+Text
+
+URI to the DomainParticipant permissions document signed by the Permissions CA in S/MIME format
+
+The permissions document specifies the permissions to be applied to a domain.<br>
+Example file URIs:
+
+<Permissions>file:permissions\_document.p7s</Permissions>
+
+<Permissions>file:/path\_to/permissions\_document.p7s</Permissions>
+
+Example data URI:
+
+<Permissions><![CDATA[data:,.........]]</Permissions>
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/AccessControl/PermissionsCA
+Text
+
+URI to a X509 certificate for the PermissionsCA in PEM format.
+
+Supported URI schemes: file, data
+
+The file and data schemas shall refer to a X.509 v3 certificate (see X.509 v3 ITU-T Recommendation X.509 (2005) [39]) in PEM format.<br>
+Examples:<br>
+<PermissionsCA>file:permissions\_ca.pem</PermissionsCA>
+
+<PermissionsCA>file:/home/myuser/permissions\_ca.pem</PermissionsCA><br>
+<PermissionsCA>data:<strong>,</strong>-----BEGIN CERTIFICATE-----
+
+MIIC3DCCAcQCCQCWE5x+Z ... PhovK0mp2ohhRLYI0ZiyYQ==
+
+-----END CERTIFICATE-----</PermissionsCA>
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Security/Authentication
+Children: [CRL](#cycloneddsdomainsecurityauthenticationcrl), [IdentityCA](#cycloneddsdomainsecurityauthenticationidentityca), [IdentityCertificate](#cycloneddsdomainsecurityauthenticationidentitycertificate), [IncludeOptionalFields](#cycloneddsdomainsecurityauthenticationincludeoptionalfields), [Library](#cycloneddsdomainsecurityauthenticationlibrary), [Password](#cycloneddsdomainsecurityauthenticationpassword), [PrivateKey](#cycloneddsdomainsecurityauthenticationprivatekey), [TrustedCADirectory](#cycloneddsdomainsecurityauthenticationtrustedcadirectory)
+
+This element configures the Authentication plugin of the DDS Security specification.
+
+
+##### //CycloneDDS/Domain/Security/Authentication/CRL
+Text
+
+Optional URI to load an X509 Certificate Revocation List
+
+Supported URI schemes: file, data
+
+Examples:
+
+<CRL>file:crl.pem</CRL>
+
+<CRL>data:,-----BEGIN X509 CRL-----<br>
+MIIEpAIBAAKCAQEA3HIh...AOBaaqSV37XBUJg=<br>
+-----END X509 CRL-----</CRL>
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/IdentityCA
+Text
+
+URI to the X509 certificate [39] of the Identity CA that is the signer of Identity Certificate.
+
+Supported URI schemes: file, data
+
+The file and data schemas shall refer to a X.509 v3 certificate (see X.509 v3 ITU-T Recommendation X.509 (2005) [39]) in PEM format.
+
+Examples:
+
+<IdentityCA>file:identity\_ca.pem</IdentityCA>
+
+<IdentityCA>data:,-----BEGIN CERTIFICATE-----<br>
+MIIC3DCCAcQCCQCWE5x+Z...PhovK0mp2ohhRLYI0ZiyYQ==<br>
+-----END CERTIFICATE-----</IdentityCA>
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/IdentityCertificate
+Text
+
+Identity certificate that will be used for identifying all participants in the OSPL instance.<br>The content is URI to a X509 certificate signed by the IdentityCA in PEM format containing the signed public key.
+
+Supported URI schemes: file, data
+
+Examples:
+
+<IdentityCertificate>file:participant1\_identity\_cert.pem</IdentityCertificate>
+
+<IdentityCertificate>data:,-----BEGIN CERTIFICATE-----<br>
+MIIDjjCCAnYCCQDCEu9...6rmT87dhTo=<br>
+-----END CERTIFICATE-----</IdentityCertificate>
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/IncludeOptionalFields
+Boolean
+
+The authentication handshake tokens may contain optional fields to be included for finding interoperability problems. If this parameter is set to true the optional fields are included in the handshake token exchange.
+
+The default value is: "false".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/Library
+Attributes: [finalizeFunction](#cycloneddsdomainsecurityauthenticationlibraryfinalizefunction), [initFunction](#cycloneddsdomainsecurityauthenticationlibraryinitfunction), [path](#cycloneddsdomainsecurityauthenticationlibrarypath)
+
+Text
+
+This element specifies the library to be loaded as the DDS Security Access Control plugin.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/Library[@finalizeFunction]
+Text
+
+This element names the finalization function of Authentication plugin. This function is called to let the plugin release its resources.
+
+The default value is: "finalize\_authentication".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/Library[@initFunction]
+Text
+
+This element names the initialization function of Authentication plugin. This function is called after loading the plugin library for instantiation purposes. Init function must return an object that implements DDS Security Authentication interface.
+
+The default value is: "init\_authentication".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/Library[@path]
+Text
+
+This element points to the path of Authentication plugin library.
+
+It can be either absolute path excluding file extension ( /usr/lib/dds\_security\_auth ) or single file without extension ( dds\_security\_auth ).
+
+If single file is supplied, the library located by way of the current working directory, or LD\_LIBRARY\_PATH for Unix systems, and PATH for Windows system.
+
+The default value is: "dds\_security\_auth".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/Password
+Text
+
+A password used to decrypt the private\_key.
+
+The value of the password property shall be interpreted as the Base64 encoding of the AES-128 key that shall be used to decrypt the private\_key using AES128-CBC.
+
+If the password property is not present, then the value supplied in the private\_key property must contain the unencrypted private key.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/PrivateKey
+Text
+
+URI to access the private Private Key for all of the participants in the OSPL federation.
+
+Supported URI schemes: file, data
+
+Examples:
+
+<PrivateKey>file:identity\_ca\_private\_key.pem</PrivateKey>
+
+<PrivateKey>data:,-----BEGIN RSA PRIVATE KEY-----<br>
+MIIEpAIBAAKCAQEA3HIh...AOBaaqSV37XBUJg==<br>
+-----END RSA PRIVATE KEY-----</PrivateKey>
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Authentication/TrustedCADirectory
+Text
+
+Trusted CA Directory which contains trusted CA certificates as separated files.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Security/Cryptographic
+Children: [Library](#cycloneddsdomainsecuritycryptographiclibrary)
+
+This element configures the Cryptographic plugin of the DDS Security specification.
+
+
+##### //CycloneDDS/Domain/Security/Cryptographic/Library
+Attributes: [finalizeFunction](#cycloneddsdomainsecuritycryptographiclibraryfinalizefunction), [initFunction](#cycloneddsdomainsecuritycryptographiclibraryinitfunction), [path](#cycloneddsdomainsecuritycryptographiclibrarypath)
+
+Text
+
+This element specifies the library to be loaded as the DDS Security Cryptographic plugin.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Security/Cryptographic/Library[@finalizeFunction]
+Text
+
+This element names the finalization function of Cryptographic plugin. This function is called to let the plugin release its resources.
+
+The default value is: "finalize\_crypto".
+
+
+##### //CycloneDDS/Domain/Security/Cryptographic/Library[@initFunction]
+Text
+
+This element names the initialization function of Cryptographic plugin. This function is called after loading the plugin library for instantiation purposes. Init function must return an object that implements DDS Security Cryptographic interface.
+
+The default value is: "init\_crypto".
+
+
+##### //CycloneDDS/Domain/Security/Cryptographic/Library[@path]
+Text
+
+This element points to the path of Cryptographic plugin library.
+
+It can be either absolute path excluding file extension ( /usr/lib/dds\_security\_crypto ) or single file without extension ( dds\_security\_crypto ).
+
+If single file is supplied, the library located by way of the current working directory, or LD\_LIBRARY\_PATH for Unix systems, and PATH for Windows systems.
+
+The default value is: "dds\_security\_crypto".
+
+
+### //CycloneDDS/Domain/SharedMemory
+Children: [Enable](#cycloneddsdomainsharedmemoryenable), [Locator](#cycloneddsdomainsharedmemorylocator), [LogLevel](#cycloneddsdomainsharedmemoryloglevel), [Prefix](#cycloneddsdomainsharedmemoryprefix)
+
+The Shared Memory element allows specifying various parameters related to using shared memory.
+
+
+#### //CycloneDDS/Domain/SharedMemory/Enable
+Boolean
+
+This element allows to enable shared memory in Cyclone DDS.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/SharedMemory/Locator
+Text
+
+Explicitly set the Iceoryx locator used by Cyclone to check whether a pair of processes is attached to the same Iceoryx shared memory.  The default is to use one of the MAC addresses of the machine, which should work well in most cases.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/SharedMemory/LogLevel
+One of: off, fatal, error, warn, info, debug, verbose
+
+This element decides the verbosity level of shared memory message:
+ * off: no log
+
+ * fatal: show fatal log
+
+ * error: show error log
+
+ * warn: show warn log
+
+ * info: show info log
+
+ * debug: show debug log
+
+ * verbose: show verbose log
+
+If you don't want to see any log from shared memory, use off to disable log message.
+
+The default value is: "info".
+
+
+#### //CycloneDDS/Domain/SharedMemory/Prefix
+Text
+
+Override the Iceoryx service name used by Cyclone.
+
+The default value is: "DDS\_CYCLONE".
+
+
+### //CycloneDDS/Domain/Sizing
+Children: [ReceiveBufferChunkSize](#cycloneddsdomainsizingreceivebufferchunksize), [ReceiveBufferSize](#cycloneddsdomainsizingreceivebuffersize)
+
+The Sizing element specifies a variety of configuration settings dealing with expected system sizes, buffer sizes, &c.
+
+
+#### //CycloneDDS/Domain/Sizing/ReceiveBufferChunkSize
+Number-with-unit
+
+This element specifies the size of one allocation unit in the receive buffer. Must be greater than the maximum packet size by a modest amount (too large packets are dropped). Each allocation is shrunk immediately after processing a message, or freed straightaway.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "128 KiB".
+
+
+#### //CycloneDDS/Domain/Sizing/ReceiveBufferSize
+Number-with-unit
+
+This element sets the size of a single receive buffer. Many receive buffers may be needed. The minimum workable size a little bit larger than Sizing/ReceiveBufferChunkSize, and the value used is taken as the configured value and the actual minimum workable size.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "1 MiB".
+
+
+### //CycloneDDS/Domain/TCP
+Children: [AlwaysUsePeeraddrForUnicast](#cycloneddsdomaintcpalwaysusepeeraddrforunicast), [Enable](#cycloneddsdomaintcpenable), [NoDelay](#cycloneddsdomaintcpnodelay), [Port](#cycloneddsdomaintcpport), [ReadTimeout](#cycloneddsdomaintcpreadtimeout), [WriteTimeout](#cycloneddsdomaintcpwritetimeout)
+
+The TCP element allows specifying various parameters related to running DDSI over TCP.
+
+
+#### //CycloneDDS/Domain/TCP/AlwaysUsePeeraddrForUnicast
+Boolean
+
+Setting this to true means the unicast addresses in SPDP packets will be ignored and the peer address from the TCP connection will be used instead. This may help work around incorrectly advertised addresses when using TCP.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/TCP/Enable
+One of: false, true, default
+
+This element enables the optional TCP transport - deprecated, use General/Transport instead.
+
+The default value is: "default".
+
+
+#### //CycloneDDS/Domain/TCP/NoDelay
+Boolean
+
+This element enables the TCP\_NODELAY socket option, preventing multiple DDSI messages being sent in the same TCP request. Setting this option typically optimises latency over throughput.
+
+The default value is: "true".
+
+
+#### //CycloneDDS/Domain/TCP/Port
+Integer
+
+This element specifies the TCP port number on which Cyclone DDS accepts connections. If the port is set it is used in entity locators, published with DDSI discovery. Dynamically allocated if zero. Disabled if -1 or not configured. If disabled other DDSI services will not be able to establish connections with the service, the service can only communicate by establishing connections to other services.
+
+The default value is: "-1".
+
+
+#### //CycloneDDS/Domain/TCP/ReadTimeout
+Number-with-unit
+
+This element specifies the timeout for blocking TCP read operations. If this timeout expires then the connection is closed.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "2 s".
+
+
+#### //CycloneDDS/Domain/TCP/WriteTimeout
+Number-with-unit
+
+This element specifies the timeout for blocking TCP write operations. If this timeout expires then the connection is closed.
+
+The unit must be specified explicitly. Recognised units: ns, us, ms, s, min, hr, day.
+
+The default value is: "2 s".
+
+
+### //CycloneDDS/Domain/Threads
+Children: [Thread](#cycloneddsdomainthreadsthread)
+
+This element is used to set thread properties.
+
+
+#### //CycloneDDS/Domain/Threads/Thread
+Attributes: [Name](#cycloneddsdomainthreadsthreadname)
+Children: [Scheduling](#cycloneddsdomainthreadsthreadscheduling), [StackSize](#cycloneddsdomainthreadsthreadstacksize)
+
+This element is used to set thread properties.
+
+
+#### //CycloneDDS/Domain/Threads/Thread[@Name]
+Text
+
+The Name of the thread for which properties are being set. The following threads exist:
+
+ * gc: garbage collector thread involved in deleting entities;
+
+ * recv: receive thread, taking data from the network and running the protocol state machine;
+
+ * dq.builtins: delivery thread for DDSI-builtin data, primarily for discovery;
+
+ * lease: DDSI liveliness monitoring;
+
+ * tev: general timed-event handling, retransmits and discovery;
+
+ * fsm: finite state machine thread for handling security handshake;
+
+ * xmit.CHAN: transmit thread for channel CHAN;
+
+ * dq.CHAN: delivery thread for channel CHAN;
+
+ * tev.CHAN: timed-event thread for channel CHAN.
+
+The default value is: "".
+
+
+##### //CycloneDDS/Domain/Threads/Thread/Scheduling
+Children: [Class](#cycloneddsdomainthreadsthreadschedulingclass), [Priority](#cycloneddsdomainthreadsthreadschedulingpriority)
+
+This element configures the scheduling properties of the thread.
+
+
+###### //CycloneDDS/Domain/Threads/Thread/Scheduling/Class
+One of: realtime, timeshare, default
+
+This element specifies the thread scheduling class (realtime, timeshare or default). The user may need special privileges from the underlying operating system to be able to assign some of the privileged scheduling classes.
+
+The default value is: "default".
+
+
+###### //CycloneDDS/Domain/Threads/Thread/Scheduling/Priority
+Text
+
+This element specifies the thread priority (decimal integer or default). Only priorities that are supported by the underlying operating system can be assigned to this element. The user may need special privileges from the underlying operating system to be able to assign some of the privileged priorities.
+
+The default value is: "default".
+
+
+##### //CycloneDDS/Domain/Threads/Thread/StackSize
+Number-with-unit
+
+This element configures the stack size for this thread. The default value default leaves the stack size at the operating system default.
+
+The unit must be specified explicitly. Recognised units: B (bytes), kB & KiB (2^10 bytes), MB & MiB (2^20 bytes), GB & GiB (2^30 bytes).
+
+The default value is: "default".
+
+
+### //CycloneDDS/Domain/Tracing
+Children: [AppendToFile](#cycloneddsdomaintracingappendtofile), [Category](#cycloneddsdomaintracingcategory), [OutputFile](#cycloneddsdomaintracingoutputfile), [PacketCaptureFile](#cycloneddsdomaintracingpacketcapturefile), [Verbosity](#cycloneddsdomaintracingverbosity)
+
+The Tracing element controls the amount and type of information that is written into the tracing log by the DDSI service. This is useful to track the DDSI service during application development.
+
+
+#### //CycloneDDS/Domain/Tracing/AppendToFile
+Boolean
+
+This option specifies whether the output is to be appended to an existing log file. The default is to create a new log file each time, which is generally the best option if a detailed log is generated.
+
+The default value is: "false".
+
+
+#### //CycloneDDS/Domain/Tracing/Category
+One of:
+* Comma-separated list of: fatal, error, warning, info, config, discovery, data, radmin, timing, traffic, topic, tcp, plist, whc, throttle, rhc, content, shm, malformed, trace
+* Or empty
+
+This element enables individual logging categories. These are enabled in addition to those enabled by Tracing/Verbosity. Recognised categories are:
+
+ * fatal: all fatal errors, errors causing immediate termination
+
+ * error: failures probably impacting correctness but not necessarily causing immediate termination
+
+ * warning: abnormal situations that will likely not impact correctness
+
+ * config: full dump of the configuration
+
+ * info: general informational notices
+
+ * discovery: all discovery activity
+
+ * data: include data content of samples in traces
+
+ * radmin: receive buffer administration
+
+ * timing: periodic reporting of CPU loads per thread
+
+ * traffic: periodic reporting of total outgoing data
+
+ * throttle: tracing of throttling events
+
+ * whc: tracing of writer history cache changes
+
+ * rhc: tracing of reader history cache changes
+
+ * tcp: tracing of TCP-specific activity
+
+ * topic: tracing of topic definitions
+
+ * plist: tracing of discovery parameter list interpretation
+
+ * content: tracing of sample contents
+
+ * shm: tracing of Iceoryx integration
+
+ * malformed: dump malformed full packet as warning
+
+
+In addition, there is the keyword trace that enables: fatal, error, warning, info, config, discovery, data, trace, timing, traffic, tcp, throttle, content..
+The categorisation of tracing output is incomplete and hence most of the verbosity levels and categories are not of much use in the current release. This is an ongoing process and here we describe the target situation rather than the current situation. Currently, the most useful is trace.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Tracing/OutputFile
+Text
+
+This option specifies where the logging is printed to. Note that stdout and stderr are treated as special values, representing "standard out" and "standard error" respectively. No file is created unless logging categories are enabled using the Tracing/Verbosity or Tracing/EnabledCategory settings.
+
+The default value is: "cyclonedds.log".
+
+
+#### //CycloneDDS/Domain/Tracing/PacketCaptureFile
+Text
+
+This option specifies the file to which received and sent packets will be logged in the "pcap" format suitable for analysis using common networking tools, such as WireShark. IP and UDP headers are fictitious, in particular the destination address of received packets. The TTL may be used to distinguish between sent and received packets: it is 255 for sent packets and 128 for received ones. Currently IPv4 only.
+
+The default value is: "".
+
+
+#### //CycloneDDS/Domain/Tracing/Verbosity
+One of: finest, finer, fine, config, info, warning, severe, none
+
+This element enables standard groups of categories, based on a desired verbosity level. This is in addition to the categories enabled by the Tracing/Category setting. Recognised verbosity levels and the categories they map to are:
+ * none: no Cyclone DDS log
+
+ * severe: error and fatal
+
+ * warning: severe + warning
+
+ * info: warning + info
+
+ * config: info + config
+
+ * fine: config + discovery
+
+ * finer: fine + traffic and timing
+
+ * finest: finer + trace
+
+While none prevents any message from being written to a DDSI2 log file.
+
+The categorisation of tracing output is incomplete and hence most of the verbosity levels and categories are not of much use in the current release. This is an ongoing process and here we describe the target situation rather than the current situation. Currently, the most useful verbosity levels are config, fine and finest.
+
+The default value is: "none".
+<!--- generated from ddsi_config.h[87da706bc9c463a87326e87b311d8291d5761d43] -->
+<!--- generated from ddsi_cfgunits.h[fc550f1620aa20dcd9244ef4e24299d5001efbb4] -->
+<!--- generated from ddsi_cfgelems.h[779636e47ae3db4f970aae732353db6d7ba9583f] -->
+<!--- generated from ddsi_config.c[f1481cfdb01fe1010eabd34a879d5aa2c2262bec] -->
+<!--- generated from _confgen.h[01ffa8a2e53b2309451756861466551cfe28c8ce] -->
+<!--- generated from _confgen.c[13cd40932d695abae1470202a42c18dc4d09ea84] -->
+<!--- generated from generate_rnc.c[a2ec6e48d33ac14a320c8ec3f320028a737920e0] -->
+<!--- generated from generate_md.c[a61b6a9649d18afeca4c73b5784f36989d7994e0] -->
+<!--- generated from generate_xsd.c[45064e8869b3c00573057d7c8f02d20f04b40e16] -->
+<!--- generated from generate_defconfig.c[421f8c9fd9bbfe320f985463dbe8f09c849ed166] -->
+
+
+===== FILE: ./cyclonedds/examples/CMakeLists.txt =====
+#

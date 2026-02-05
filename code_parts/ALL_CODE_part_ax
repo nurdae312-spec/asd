@@ -1,0 +1,3000 @@
+
+```
+# for jetson orin nx (ARM architecture)
+unitree@ubuntu:~$ mkdir -p ~/miniconda3
+unitree@ubuntu:~$ wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-aarch64.sh -O ~/miniconda3/miniconda.sh
+unitree@ubuntu:~$ bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
+unitree@ubuntu:~$ rm ~/miniconda3/miniconda.sh
+unitree@ubuntu:~$ source ~/miniconda3/bin/activate
+(base) unitree@ubuntu:~$ conda init --all
+```
+
+2. 创建并激活 conda 环境：
+
+```
+(base) unitree@ubuntu:~$ conda create -n teleimager python=3.10 -y
+(base) unitree@ubuntu:~$ conda activate teleimager
+```
+
+3. 安装项目与依赖：
+
+```
+(teleimager) unitree@ubuntu:~$ sudo apt install -y libusb-1.0-0-dev libturbojpeg-dev
+(teleimager) unitree@ubuntu:~$ git clone https://github.com/unitreerobotics/teleimager.git
+(teleimager) unitree@ubuntu:~$ cd teleimager
+# 假如您只使用客户端
+(teleimager) unitree@ubuntu:~/teleimager$ pip install -e .
+# 假如您还使用服务端
+(teleimager) unitree@ubuntu:~/teleimager$ pip install -e ".[server]"
+```
+
+4. 添加 video 权限（非 root 用户运行）：
+
+```
+bash setup_uvc.sh
+```
+
+5. 配置证书路径（WebRTC 模式需要）
+    证书通常由 [televuer](https://github.com/unitreerobotics/televuer) 仓库生成。
+
+   你可以通过 **用户配置目录** 或 **环境变量** 两种方式指定证书路径。
+
+   方法 1：用户配置目录（推荐）
+
+   ```bash
+   mkdir -p ~/.config/xr_teleoperate/
+   cp cert.pem key.pem ~/.config/xr_teleoperate/
+   ```
+
+   方法 2：环境变量方式
+
+   ```bash
+   echo 'export XR_TELEOP_CERT="your_file_path/cert.pem"' >> ~/.bashrc
+   echo 'export XR_TELEOP_KEY="your_file_path/key.pem"' >> ~/.bashrc
+   source ~/.bashrc
+   ```
+
+   方法 3：默认行为
+    若不配置，Tele Imager 会从默认模块路径查找证书。
+
+
+
+### 1.2 🔍 查找已连接的摄像头
+
+运行以下命令可以自动发现已连接摄像头：
+
+```bash
+python -m teleimager.image_server --cf
+# 或
+teleimager-server --cf
+```
+
+你将看到类似下面的输出：
+ ```bash
+ (teleimager) unitree@ubuntu:~$ python -m teleimager.image_server --cf
+ 10:24:35:849900 INFO     ======================= Camera Discovery Start ================================== image_server.py:216
+ 10:24:35:851008 INFO     Found video devices: ['/dev/video0', '/dev/video1', '/dev/video2', '/dev/video3', image_server.py:217
+                          '/dev/video4', '/dev/video5']                                                                        
+ 10:24:35:852089 INFO     Found RGB video devices: ['/dev/video0', '/dev/video2', '/dev/video4']            image_server.py:218
+ 10:24:35:852280 INFO     ------------------------- UVC Camera 1 ------------------------------------       image_server.py:227
+ 10:24:35:852575 INFO     video_path    : /dev/video0                                                       image_server.py:228
+ 10:24:35:852759 INFO     video_id      : 0                                                                 image_server.py:229
+ 10:24:35:852844 INFO     serial_number : 200901010002                                                      image_server.py:230
+ 10:24:35:852919 INFO     physical_path : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-5/1-5:1.0             image_server.py:231
+ 10:24:35:852989 INFO     extra_info:                                                                       image_server.py:232
+ 10:24:35:853062 INFO         name: USB HDR Camera                                                          image_server.py:239
+ 10:24:35:853133 INFO         manufacturer: Generic                                                         image_server.py:239
+ 10:24:35:853198 INFO         serialNumber: 200901010002                                                    image_server.py:239
+ 10:24:35:853261 INFO         idProduct: 8272                                                               image_server.py:239
+ 10:24:35:853336 INFO         idVendor: 7749                                                                image_server.py:239
+ 10:24:35:853399 INFO         device_address: 4                                                             image_server.py:239
+ 10:24:35:853735 INFO         bus_number: 1                                                                 image_server.py:239
+ 10:24:35:853829 INFO         uid: 1:4                                                                      image_server.py:239
+ ...
+ 10:24:36:033234 INFO         format: 480x640@30 MJPG                                                       image_server.py:243
+ 10:24:36:033249 INFO         format: 480x640@60 MJPG                                                       image_server.py:243
+ ...
+ 10:24:36:034519 INFO     ------------------------- UVC Camera 2 ------------------------------------       image_server.py:227
+ 10:24:36:034551 INFO     video_path    : /dev/video2                                                       image_server.py:228
+ 10:24:36:034567 INFO     video_id      : 2                                                                 image_server.py:229
+ 10:24:36:034582 INFO     serial_number : 01.00.00                                                          image_server.py:230
+ 10:24:36:034595 INFO     physical_path : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-11/1-11.1/1-11.1:1.0  image_server.py:231
+ 10:24:36:034608 INFO     extra_info:                                                                       image_server.py:232
+ 10:24:36:034622 INFO         name: Cherry Dual Camera                                                      image_server.py:239
+ 10:24:36:034635 INFO         manufacturer: DECXIN                                                          image_server.py:239
+ 10:24:36:034647 INFO         serialNumber: 01.00.00                                                        image_server.py:239
+ 10:24:36:034658 INFO         idProduct: 11599                                                              image_server.py:239
+ 10:24:36:034670 INFO         idVendor: 7119                                                                image_server.py:239
+ 10:24:36:034683 INFO         device_address: 9                                                             image_server.py:239
+ 10:24:36:034695 INFO         bus_number: 1                                                                 image_server.py:239
+ 10:24:36:034710 INFO         uid: 1:9                                                                      image_server.py:239
+ ...
+ 10:24:36:435928 INFO         format: 480x1280@10 MJPG                                                      image_server.py:243
+ 10:24:36:435988 INFO         format: 480x1280@15 MJPG                                                      image_server.py:243
+ 10:24:36:436047 INFO         format: 480x1280@20 MJPG                                                      image_server.py:243
+ 10:24:36:436108 INFO         format: 480x1280@25 MJPG                                                      image_server.py:243
+ 10:24:36:436168 INFO         format: 480x1280@30 MJPG                                                      image_server.py:243
+ 10:24:36:436227 INFO         format: 480x1280@60 MJPG                                                      image_server.py:243
+ 10:24:36:436286 INFO         format: 480x1280@120 MJPG                                                     image_server.py:243
+ ...
+ 10:24:36:524038 INFO     ------------------------- UVC Camera 3 ------------------------------------       image_server.py:227
+ 10:24:36:524203 INFO     video_path    : /dev/video4                                                       image_server.py:228
+ 10:24:36:524282 INFO     video_id      : 4                                                                 image_server.py:229
+ 10:24:36:524345 INFO     serial_number : 200901010001                                                      image_server.py:230
+ 10:24:36:524398 INFO     physical_path : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-11/1-11.2/1-11.2:1.0  image_server.py:231
+ 10:24:36:524449 INFO     extra_info:                                                                       image_server.py:232
+ 10:24:36:524531 INFO         name: USB HDR Camera                                                          image_server.py:239
+ 10:24:36:524672 INFO         manufacturer: Generic                                                         image_server.py:239
+ 10:24:36:524734 INFO         serialNumber: 200901010001                                                    image_server.py:239
+ 10:24:36:524789 INFO         idProduct: 8272                                                               image_server.py:239
+ 10:24:36:524843 INFO         idVendor: 7749                                                                image_server.py:239
+ 10:24:36:524893 INFO         device_address: 10                                                            image_server.py:239
+ 10:24:36:524942 INFO         bus_number: 1                                                                 image_server.py:239
+ 10:24:36:524989 INFO         uid: 1:10                                                                     image_server.py:239
+ 10:24:36:688311 INFO         format: 240x320@30 MJPG                                                       image_server.py:243
+ ...
+ 10:24:36:689031 INFO         format: 480x640@30 MJPG                                                       image_server.py:243
+ 10:24:36:689089 INFO         format: 480x640@60 MJPG                                                       image_server.py:243
+ ...
+ 10:24:36:714374 INFO     =========================== Camera Discovery End ================================
+ ```
+
+如果存在 RealSense 设备并加上 `--rs` 参数，也会看到 RealSense 摄像头的搜索结果。
+
+------
+
+### 1.3 📡 启动图像服务器
+
+根据摄像头搜索结果配置 `cam_config_server.yaml`。
+ （示例配置见原文，此处不重复）
+
+启动服务器：
+
+```
+python -m teleimager.image_server
+python -m teleimager.image_server --rs   # 若使用 RealSense
+
+# 或
+teleimager-server
+teleimager-server --rs
+```
+
+
+
+## 2. 图像客户端（Image Client）
+
+该模块提供图像客户端，用于连接图像服务器并接收显示多路视频流。
+ 专为远程操作场景设计，与图像服务器配合使用。
+
+所有可调用 API 都在 `# public api` 注释下。
+
+------
+
+### 2.1 🌀  ZMQ 使用方式
+
+服务器运行后，在另一个终端启动客户端：
+
+```
+python -m teleimager.image_client
+# 或
+teleimager-client --host 127.0.0.1
+```
+
+若服务器运行在例如 `192.168.123.164` 的 G1 Jetson 上，则：
+
+```
+teleimager-client --host 192.168.123.164
+```
+
+然后你将看到各路 ZMQ 摄像头的视频窗口。
+
+> 需要确保环境中安装了 opencv-python
+
+### 2.2  🌀 WebRTC 使用方式
+
+若使用 WebRTC，可通过浏览器访问：
+
+```
+https://<host_ip>:<webrtc_port>
+# 例如
+https://192.168.123.164:60001
+```
+
+点击左上角`start` 按钮
+
+
+
+## 3. 🚀🚀🚀 自动启动服务
+
+完成上述配置并测试成功后，可以通过以下脚本配置系统自动启动：
+
+```
+bash setup_autostart.sh
+```
+
+根据提示完成配置即可。
+
+
+
+## 4. 🧠 设计原理
+
+
+
+### 4.1 为什么需要多种摄像头识别方式？
+
+在 Linux 系统中，一个摄像头设备可能对应多个不同的识别方式，例如：
+
+- **物理路径 (physical_path)**
+- **序列号 (serial_number)**
+- **video 设备路径 (video_id → /dev/videoX)**
+
+不同方式各有优缺点，因此 Tele Imager 同时支持三种方式，为用户提供最稳定、最灵活的摄像头识别能力。
+
+------
+
+#### 1. 物理路径（physical_path）
+
+🎯 优点
+
+- 不会随重启、插拔顺序变化
+- 不依赖厂商是否提供唯一序列号
+- 特别适合 **低成本摄像头序列号重复** 的场景
+- 非常适合 **多摄像头固定部署**（比如机器人头部 + 双腕摄像头）
+
+⚠️ 缺点
+
+- 不灵活：换 USB 口就必须修改配置
+
+------
+
+#### 2. 序列号（serial_number）
+
+🎯 优点
+
+- 即使换 USB 口也不会变
+- 识别准确性高
+- 配置最简单
+- RealSense 原生推荐使用 serial
+
+⚠️ 缺点
+
+- 许多廉价摄像头会“复用同一个序列号”
+- 部分摄像头序列号格式奇怪或读取不稳定
+
+------
+
+#### 3. video 设备路径（video_id: /dev/videoX）
+
+🎯 优点
+
+- 使用最直接：看到 `/dev/video2` 就填 `video_id: 2`
+- 适用于只有单摄像头或临时测试时使用
+
+⚠️ 缺点（非常重要）
+
+- 插拔顺序一变，videoX 就会改变
+- 重启后也可能变
+- Linux 内核枚举不同摄像头时顺序不固定
+- 在多摄像头场景下极易错乱
+
+------
+
+#### 4. 三种方式定位
+
+| 方式         | 稳定性 | 灵活度 | 推荐场景                           |
+| ------------ | ------ | ------ | ---------------------------------- |
+| **物理路径** | ⭐⭐⭐⭐⭐  | ⭐      | 机器人部署、多摄像头、低成本摄像头 |
+| **序列号**   | ⭐⭐⭐⭐   | ⭐⭐⭐    | RealSense、拥有唯一序列号的摄像头  |
+| **video_id** | ⭐⭐     | ⭐⭐⭐⭐⭐  | 临时调试、单摄像头使用             |
+
+
+
+### 4.2 为什么需要三种图像传输方式？
+
+本图像服务有两大用途：
+
+1. **录制高质量数据 → 用于模型训练**
+2. **实时可视化（XR / UI） → 用于调试、状态监控、远程操作界面**
+
+不同传输场景（本地 / 局域网 / 远程网络）对延迟和带宽的要求不同，因此系统提供三种图像传输方式。
+
+------
+
+#### 1. ZeroMQ PUB–SUB
+
+**适用于：服务器与客户端**不在同一台机器**，需要通过局域网传输时使用**。ZeroMQ 模式主要用于 **跨机器** 的图像传输，例如图像服务器在 A 电脑，数据记录程序在 B 电脑。
+
+🎯 优点
+
+- 在局域网（LAN）内传输高质量图像
+- 尽可能减少包开销，提高吞吐
+- 不牺牲图像质量的前提下保持低延迟
+
+------
+
+#### 2. WebRTC
+
+**适用于：实时监控预览、VR 遥操作、UI 调试**。WebRTC 不是为训练数据设计的，而是为 **实时可视化流** 设计的：
+
+🎯 优点
+
+- 自动码率控制的前提下低延迟
+- H.264(默认) / VP8
+- 适用于浏览器、VR 设备等
+
+------
+
+#### 3. 共享内存
+
+**适用于：服务器与客户端在同一台机器上运行时，获得最高性能**。如果图像服务器和图像查看器都运行在**同一台机器**，则 ZeroMQ 或 WebRTC 都会有不必要的开销：消息序列化（ZeroMQ）、视频编码/解码（WebRTC）和内核网络栈（socket buffer / scheduler）等。共享内存方式绕过这些开销。
+
+🎯 优点
+
+- 最高带宽（受限于内存带宽）
+- μs 级延迟
+- 可实现零拷贝（Zero-copy）或单拷贝
+- CPU 占用低
+
+
+
+### 4.3 Triple Ring Buffer 有什么好处？
+
+- **非阻塞读写 (Non-blocking):**
+
+  **写入者（Writer）** 不需要等待读取者读完。只要有空闲缓冲区，它就一直写。即便读取者卡住了，写入者也可以跳过被占用的槽位，继续在另外两个槽位间轮转。
+
+  **读取者（Reader）** 不需要等待写入者写完。它总是能立即拿到最近一次**完整**写入的一帧数据。
+
+- **消除“画面撕裂” (No Tearing):**
+
+  由于读取和写入永远不会发生在同一个索引（`write` 函数中有专门的 `if write_index == read_index` 避让逻辑），读取者永远不会读到一张“写了一半”的图片。
+
+- **始终最新 (Always Fresh):**
+
+  与标准的队列（Queue）不同，队列是先进先出（FIFO），如果处理慢，队列会积压，导致读取者看到的画面有延迟。
+
+  三重缓冲允许**丢帧**。如果写入太快，旧的帧会被覆盖，读取者永远拿到的是 `latest_index` 指向的那一帧。这对实时性至关重要。
+
+
+## 5. 🧐 FAQ
+
+1. 为什么 teleimager-server --cf 输出的信息中序列号等内容为 unknown？
+
+    您可以尝试添加 `sudo` 权限运行该命令，某些摄像头需要更高权限才能读取完整信息。
+    例如：
+
+    ```bash
+    sudo $(which teleimager-server) --cf
+    ```
+
+## 6. 🙏 Acknowledgement
+
+
+
+部分代码参考了 https://github.com/ARCLab-MIT/beavr-bot
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/setup_autostart.sh =====
+#!/bin/bash
+
+# ==============================================================
+# Teleimager Auto-Start Setup Script
+# --------------------------------------------------------------
+# This script sets up a systemd service to automatically start
+# the Teleimager image server on system boot.
+#
+# Features:
+#   - Automatically detects your Conda installation path.
+#   - Prompts for or detects the Conda environment to use.
+#   - Checks for the 'teleimager-server' command availability.
+#   - Optionally enables RealSense camera support (--rs).
+#   - Creates a persistent systemd service at:
+#         /etc/systemd/system/teleimager.service
+#   - Enables, starts, and verifies the service.
+#
+# Requirements:
+#   - Must be run with a user that has sudo privileges.
+#   - The selected Conda environment must contain 'teleimager-server'.
+#   - The script will prompt for your sudo password once.
+#
+# Usage:
+#   bash setup_autostart.sh
+#
+# After setup, manage the service with:
+#   sudo systemctl status teleimager.service     # Check status
+#   sudo journalctl -u teleimager.service -f     # View logs
+#   sudo systemctl restart teleimager.service    # Restart service
+#   sudo systemctl disable teleimager.service    # Disable auto-start
+#
+# Author: https://github.com/silencht
+# Company: Unitree Robotics
+# Copyright © 2016–2025 YuShu Technology Co., Ltd. All Rights Reserved.
+# ==============================================================
+
+set -e
+echo "=== Setting up Teleimager auto-start service ==="
+
+# Step 0: Detect script directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "Script directory detected: $SCRIPT_DIR"
+
+# Ensure PYTHONPATH target exists
+if [ ! -d "$SCRIPT_DIR/src" ]; then
+    echo "Warning: $SCRIPT_DIR/src not found. Creating it..."
+    mkdir -p "$SCRIPT_DIR/src"
+fi
+
+# Step 1: Detect Conda installation (robust way)
+if command -v conda >/dev/null 2>&1; then
+    CONDA_BIN_PATH="$(which conda)"
+    # Example: /home/changhe/miniforge3/envs/tv/bin/conda
+    if [[ "$CONDA_BIN_PATH" == *"/envs/"* ]]; then
+        # remove everything from /envs/... onward, leaving the base prefix
+        CONDA_PATH="${CONDA_BIN_PATH%/envs/*}"
+    else
+        # fallback: go up two directories from conda binary
+        CONDA_PATH="$(dirname "$(dirname "$CONDA_BIN_PATH")")"
+    fi
+    echo "Detected Conda base path: $CONDA_PATH"
+else
+    read -p "Conda not detected automatically. Please enter the full Conda base path: " CONDA_PATH
+    if [ ! -d "$CONDA_PATH" ]; then
+        echo "Error: Conda path does not exist: $CONDA_PATH"
+        exit 1
+    fi
+fi
+
+# Step 2: Determine Conda environment
+CURRENT_ENV="${CONDA_DEFAULT_ENV:-}"
+if [ -n "$CURRENT_ENV" ]; then
+    echo "Current Conda environment detected: $CURRENT_ENV"
+    read -p "Use this environment for Teleimager? (y for yes, n/anything else for no): " USE_CURRENT
+    if [[ "$USE_CURRENT" =~ ^([yY])$ ]]; then
+        CONDA_ENV="$CURRENT_ENV"
+    fi
+fi
+
+# If CONDA_ENV not set, ask user
+if [ -z "$CONDA_ENV" ]; then
+    read -p "Enter the Conda environment name for Teleimager (e.g., tv): " CONDA_ENV
+fi
+
+# Verify environment exists
+if ! "$CONDA_PATH/bin/conda" env list | grep -qE "^[[:space:]]*$CONDA_ENV[[:space:]]+"; then
+    echo "Error: Conda environment '$CONDA_ENV' not found."
+    exit 1
+fi
+echo "Using Conda environment: $CONDA_ENV"
+
+# Step 3: Test teleimager-server availability
+echo "Checking teleimager-server command in environment '$CONDA_ENV'..."
+source "$CONDA_PATH/etc/profile.d/conda.sh"
+conda activate "$CONDA_ENV"
+
+if ! command -v teleimager-server >/dev/null 2>&1; then
+    echo "Error: teleimager-server command not found in '$CONDA_ENV'."
+    exit 1
+fi
+echo "teleimager-server command found successfully."
+
+# Step 4: Ask if RealSense cameras are used
+read -p "Are you using RealSense cameras? (y for yes, n/anything else for no): " USE_RS_INPUT
+if [[ "$USE_RS_INPUT" =~ ^([yY])$ ]]; then
+    USE_RS="--rs"
+else
+    USE_RS=""
+fi
+echo "RealSense option: $USE_RS"
+
+# Step 5: Create systemd service file
+SERVICE_NAME="teleimager.service"
+SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME"
+CMD_WITH_ARGS="teleimager-server $USE_RS"
+
+echo "Creating systemd service file at $SERVICE_FILE..."
+sudo tee "$SERVICE_FILE" > /dev/null << EOL
+[Unit]
+Description=Teleimager Image Server
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=$SCRIPT_DIR
+CPUAffinity=0 1 2
+ExecStart=/bin/bash -lc "source $CONDA_PATH/etc/profile.d/conda.sh && conda activate $CONDA_ENV && $CMD_WITH_ARGS"
+Restart=always
+RestartSec=5
+Environment="PATH=$CONDA_PATH/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+Environment="PYTHONPATH=$SCRIPT_DIR/src"
+Environment="XR_TELEOP_CERT=/home/unitree/.config/xr_teleoperate/cert.pem"
+Environment="XR_TELEOP_KEY=/home/unitree/.config/xr_teleoperate/key.pem"
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
+EOL
+
+# Step 6: Enable service
+echo "Reloading systemd daemon..."
+sudo systemctl daemon-reload
+
+echo "Enabling $SERVICE_NAME to start on boot..."
+sudo systemctl enable "$SERVICE_NAME"
+
+echo "Starting $SERVICE_NAME..."
+sudo systemctl restart "$SERVICE_NAME"
+
+echo "Checking service status..."
+sleep 2
+sudo systemctl status "$SERVICE_NAME" --no-pager
+
+echo ""
+echo "=== Teleimager auto-start service setup completed successfully! ==="
+echo "You can manage the service using:"
+echo "  sudo systemctl status $SERVICE_NAME      # Check status"
+echo "  sudo journalctl -u $SERVICE_NAME -f      # View logs in real-time"
+echo "  sudo systemctl restart $SERVICE_NAME     # Restart service"
+echo "  sudo systemctl stop $SERVICE_NAME        # Stop service"
+echo "  sudo systemctl disable $SERVICE_NAME     # Disable auto-start on boot"
+echo "================================================================"
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/setup_uvc.sh =====
+#!/bin/bash
+# =============================================================================
+# Script to setup UVC camera access for non-root users and allow
+# passwordless modprobe reload of the UVC driver.
+#
+# This will:
+# 1. Add udev rules so users in the 'video' group can access USB cameras.
+# 2. Add the current user to the 'video' group.
+# 3. Grant passwordless sudo permission to reload the uvcvideo kernel module.
+# 4. Reload the UVC driver immediately.
+
+# Author: https://github.com/silencht
+# Company: Unitree Robotics
+# Copyright © 2016–2025 YuShu Technology Co., Ltd. All Rights Reserved.
+# =============================================================================
+
+set -e
+
+# Step 1: udev rules for USB video devices
+echo 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", GROUP="video", MODE="0664"' | sudo tee /etc/udev/rules.d/10-libuvc.rules > /dev/null
+
+# Apply udev rules immediately
+sudo udevadm trigger
+
+# Step 2: add current user to the 'video' group
+sudo usermod -a -G video $USER
+echo "User $USER added to 'video' group. Please logout and login again to apply."
+
+# Step 3: grant passwordless sudo for modprobe
+MODPROBE_PATH=$(which modprobe)
+echo "ALL ALL=(ALL) NOPASSWD: $MODPROBE_PATH -r uvcvideo, $MODPROBE_PATH uvcvideo debug=*" | sudo tee /etc/sudoers.d/uvc_modprobe > /dev/null
+sudo chmod 0440 /etc/sudoers.d/uvc_modprobe
+
+# Step 4: reload UVC driver
+sudo $MODPROBE_PATH -r uvcvideo
+sudo $MODPROBE_PATH uvcvideo debug=0
+
+echo "UVC setup completed successfully."
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager.egg-info/dependency_links.txt =====
+
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager.egg-info/entry_points.txt =====
+[console_scripts]
+teleimager-client = teleimager.image_client:main
+teleimager-server = teleimager.image_server:main
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager.egg-info/requires.txt =====
+logging_mp
+opencv-python
+numpy<2,>=1.21
+pyyaml
+pyzmq
+
+[server]
+aiohttp
+aiortc
+pupil-labs-uvc
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager.egg-info/SOURCES.txt =====
+LICENSE
+README.md
+pyproject.toml
+src/teleimager/__init__.py
+src/teleimager/image_client.py
+src/teleimager/image_server.py
+src/teleimager.egg-info/PKG-INFO
+src/teleimager.egg-info/SOURCES.txt
+src/teleimager.egg-info/dependency_links.txt
+src/teleimager.egg-info/entry_points.txt
+src/teleimager.egg-info/requires.txt
+src/teleimager.egg-info/top_level.txt
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager.egg-info/top_level.txt =====
+teleimager
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager/image_client.py =====
+# Copyright 2025 YuShu TECHNOLOGY CO.,LTD ("Unitree Robotics")
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# ------------------------------------------------------------------------------
+# NOTICE: This file is modified by Unitree Robotics based on portions of 
+# the "beavr-bot" project (https://github.com/ARCLab-MIT/beavr-bot),
+# which is licensed under the MIT License.
+# ------------------------------------------------------------------------------
+
+import cv2
+import time
+import contextlib
+import queue
+import threading
+from typing import Any, Dict, Optional, Tuple
+import zmq
+import numpy as np
+import yaml
+import os
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__, level=logging_mp.INFO)
+
+# ========================================================
+# Utility tools
+# ========================================================
+class TripleRingBuffer:
+    def __init__(self):
+        self.buffer = [None, None, None]
+        self.write_index = 0            # Index where the next write will occur
+        self.latest_index = -1          # Index of the latest written data
+        self.read_index = -1            # Index of the current read data
+        self.lock = threading.Lock()
+
+    def write(self, data):
+        with self.lock:
+            self.buffer[self.write_index] = data
+            self.latest_index = self.write_index
+            self.write_index = (self.write_index + 1) % 3
+            if self.write_index == self.read_index:
+                self.write_index = (self.write_index + 1) % 3
+
+    def read(self):
+        with self.lock:
+            if self.latest_index == -1:
+                return None  # No data has been written yet
+            self.read_index = self.latest_index
+        return self.buffer[self.read_index]
+
+# ========================================================
+# ZMQ publish
+# ========================================================
+class ZMQ_PublisherThread(threading.Thread):
+    """Thread that owns a PUB socket and handles publishing via a queue."""
+
+    def __init__(self, port: int, host: str = "0.0.0.0", context: Optional[zmq.Context] = None):
+        """Initialize publisher thread.
+
+        Args:
+            port: The port number to bind to.
+            host: The host address to bind to (default: all interfaces "*").
+        """
+        super().__init__(daemon=True)
+        self._port = port
+        self._host = host
+        self._context = context
+        self._socket = None
+        self._running = True
+        self._queue = queue.Queue(maxsize=10)  # Limit queue size to prevent memory issues
+        self._started = threading.Event()
+
+    def send(self, data: Any) -> None:
+        """Send data to the publisher queue (thread-safe).
+
+        Args:
+            data: The data to publish
+        """
+        if not isinstance(data, (bytes, bytearray, memoryview)):
+            raise TypeError(f"PublisherThread expects bytes, got {type(data)}")
+
+        try:
+            self._queue.put_nowait(data)
+        except queue.Full:
+            logger_mp.warning(f"Publisher queue full for {self._host}:{self._port}, dropping message")
+        except Exception as e:
+            logger_mp.error(f"Error serializing data for publisher: {e}")
+
+    def stop(self) -> None:
+        """Stop the publisher thread gracefully."""
+        self._running = False
+        # Put a sentinel value(None) to unblock the queue if needed
+        with contextlib.suppress(queue.Full):
+            self._queue.put_nowait(None)
+        self.join(timeout=1)
+        if self.is_alive():
+            logger_mp.warning("Publisher thread did not stop gracefully")
+
+    def run(self) -> None:
+        """Main publisher loop with socket creation in worker thread."""
+        try:
+            # Create socket in the worker thread
+            self._socket = self._context.socket(zmq.PUB)
+            self._socket.setsockopt(zmq.SNDHWM, 1)  # Only keep latest message
+            self._socket.setsockopt(zmq.LINGER, 0)
+            self._socket.bind(f"tcp://{self._host}:{self._port}")
+
+            # Signal that socket is ready
+            self._started.set()
+            while self._running:
+                try:
+                    # Get data from queue with timeout to allow checking _running
+                    data = self._queue.get(timeout=0.1)
+
+                    # Check for sentinel value
+                    if data is None:
+                        break
+
+                    try:
+                        self._socket.send(data, zmq.NOBLOCK)
+                    except zmq.Again:
+                        logger_mp.warning(f"High water mark reached for at {self._host}:{self._port}, dropping message")
+                    except zmq.ZMQError as e:
+                        logger_mp.error(f"Failed to publish to at {self._host}:{self._port}: {e}")
+                        break
+
+                except queue.Empty:
+                    # Queue was empty, just continue
+                    continue
+                except Exception as e:
+                    if self._running:
+                        logger_mp.error(f"Error in publisher loop: {e}")
+                    break
+
+        except Exception as e:
+            logger_mp.error(f"Failed to initialize publisher socket: {e}")
+        finally:
+            # Ensure socket is closed when thread exits
+            if self._socket:
+                try:
+                    self._socket.close()
+                except Exception as e:
+                    logger_mp.warning(f"Error closing socket in cleanup: {e}")
+                self._socket = None
+
+    def wait_for_start(self, timeout: float = 1.0) -> bool:
+        """Wait until socket context is ready"""
+        return self._started.wait(timeout=timeout)
+
+class ZMQ_PublisherManager:
+    """Centralized management of ZMQ publishers"""
+
+    _instance: Optional["ZMQ_PublisherManager"] = None
+    _publisher_threads: Dict[Tuple[str, int], ZMQ_PublisherThread] = {}
+    _lock = threading.Lock()
+    _running = True
+
+    def __init__(self):
+        self._context = zmq.Context()
+
+    def _create_publisher_thread(self, port: int, host: str = "0.0.0.0") -> ZMQ_PublisherThread:
+        try:
+            publisher_thread = ZMQ_PublisherThread(port, host, self._context)
+            publisher_thread.start()
+            # Wait for the thread to start and socket to be ready
+            if not publisher_thread.wait_for_start(timeout=1.0):
+                raise ConnectionError(f"Publisher thread failed to start for {host}:{port}")
+
+            return publisher_thread
+        except Exception as e:
+            logger_mp.error(f"Failed to create publisher thread for {host}:{port}: {e}")
+            raise
+
+    def _get_publisher_thread(self, port: int, host: str = "0.0.0.0") -> ZMQ_PublisherThread:
+        key = (host, port)
+        with self._lock:
+            if key not in self._publisher_threads:
+                self._publisher_threads[key] = self._create_publisher_thread(port, host)
+            return self._publisher_threads[key]
+
+    def _close_publisher(self, key: Tuple[str, int]) -> None:
+        with self._lock:
+            if key in self._publisher_threads:
+                try:
+                    self._publisher_threads[key].stop()
+                except Exception as e:
+                    logger_mp.error(f"Error stopping publisher at {key[0]}:{key[1]}: {e}")
+                del self._publisher_threads[key]
+    
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    @classmethod
+    def get_instance(cls) -> "ZMQ_PublisherManager":
+        """Get or create the singleton instance with thread safety.
+        Returns:
+            The singleton ZMQPublisherManager instance
+        """
+        if cls._instance is None:
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = cls()
+        return cls._instance
+
+    def publish(self, data: Any, port: int, host: str = "0.0.0.0") -> None:
+        """Publish data to queue-based communication.
+
+        Args:
+            data: The data to publish
+            port: The port number
+            host: The host address
+
+        Raises:
+            ConnectionError: If publishing fails
+            SerializationError: If data serialization fails
+        """
+        if not self._running:
+            raise RuntimeError("ZMQPublisherManager is closed")
+
+        try:
+            publisher_thread = self._get_publisher_thread(port, host)
+            publisher_thread.send(data)
+        except Exception as e:
+            logger_mp.error(f"Unexpected error in publish: {e}")
+            raise
+
+    def close(self) -> None:
+        """Close all publishers."""
+        self._running = False
+        # close all publishers
+        with self._lock:
+            for key, publisher_thread in list(self._publisher_threads.items()):
+                try:
+                    publisher_thread.stop()
+                except Exception as e:
+                    logger_mp.error(f"Error stopping publisher at {key[0]}:{key[1]}: {e}")
+            self._publisher_threads.clear()
+
+# ========================================================
+# ZMQ subscribe
+# ========================================================
+class ZMQ_SubscriberThread(threading.Thread):
+    """Thread that owns a SUB socket and handles receiving the latest message."""
+
+    def __init__(self, host: str, port: int, context: Optional[zmq.Context] = None):
+        """Initialize subscriber thread.
+
+        Args:
+            port: The port number to connect to.
+            host: The server host address to connect to.
+        """
+        super().__init__(daemon=True)
+        self._host = host
+        self._port = port
+        self._context = context
+        self._socket = None
+        self._running = True
+        self._triple_ring_buffer = TripleRingBuffer()
+        self._started = threading.Event()
+        # for fps calculation
+        self._image_fps = 0.0
+        self._t0 = None
+        self._fps_count = 0
+        self._fps_interval = 8  # update fps every 8 frames
+
+    def _decode_image(self, jpg_bytes):
+        """Decode JPEG bytes to OpenCV image."""
+        if jpg_bytes is None:
+            return None
+        try:
+            np_img = np.frombuffer(jpg_bytes, dtype=np.uint8)
+            return cv2.imdecode(np_img, cv2.IMREAD_COLOR)
+        except Exception as e:
+            logger_mp.warning(f"[ZMQ_SubscriberThread] Failed to decode image: {e}")
+            return None
+        
+    def _wait_for_start(self, timeout: float = 1.0) -> bool:
+        """Wait until socket context is ready"""
+        return self._started.wait(timeout=timeout)
+    
+    def _update_fps(self):
+        now = time.monotonic()
+        if self._t0 is None:
+            self._t0 = now
+
+        self._fps_count += 1
+        if self._fps_count >= self._fps_interval:
+            dt = now - self._t0
+            if dt > 0:
+                self._image_fps = self._fps_interval / dt
+            self._t0 = now
+            self._fps_count = 0
+
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    def get_fps(self) -> float:
+        """Get the current image receiving FPS."""
+        return self._image_fps
+
+    def recv(self) -> Optional[bytes]:
+        """Get the latest received message.
+
+        Returns:
+            The latest message as an OpenCV image, or None if no message has been received.
+        """
+        return self._triple_ring_buffer.read()
+
+    def stop(self) -> None:
+        """Stop the subscriber thread gracefully."""
+        self._running = False
+        self.join(timeout=1.0)
+        if self.is_alive():
+            logger_mp.warning("Subscriber thread did not stop gracefully")
+
+    def run(self) -> None:
+        """Main subscriber loop with socket creation in worker thread."""
+        try:
+            # Create socket in the worker thread
+            self._socket = self._context.socket(zmq.SUB)
+            self._socket.setsockopt(zmq.RCVHWM, 1)  # Only keep latest message
+            self._socket.setsockopt(zmq.LINGER, 0)
+            self._socket.connect(f"tcp://{self._host}:{self._port}")
+            self._socket.setsockopt_string(zmq.SUBSCRIBE, "")
+
+            poller = zmq.Poller()
+            poller.register(self._socket, zmq.POLLIN)
+
+            # Signal that socket is ready
+            self._started.set()
+            while self._running:
+                events = dict(poller.poll(timeout=100))
+                if self._socket in events:
+                    try:
+                        # receive the latest message
+                        img_bytes = self._socket.recv()
+                        img_numpy = self._decode_image(img_bytes)  # decode JPEG bytes to bgr image
+                        self._update_fps()                         # update fps
+                        self._triple_ring_buffer.write(img_numpy)  # write to 3-ring-buffer
+                    except Exception as e:
+                        if self._running:
+                            logger_mp.error(f"Error in subscriber loop: {e}")
+                        break
+                else:
+                    self._triple_ring_buffer.write(None)
+                    logger_mp.debug(f"No message received from {self._host}:{self._port} within timeout.")
+        except Exception as e:
+            logger_mp.error(f"Failed to initialize subscriber socket: {e}")
+        finally:
+            # Ensure socket is closed when thread exits
+            if self._socket:
+                try:
+                    self._socket.close()
+                except Exception as e:
+                    logger_mp.warning(f"Error closing socket in cleanup: {e}")
+                self._socket = None
+
+class ZMQ_SubscriberManager:
+    """Centralized management of ZMQ subscribers."""
+
+    _instance: Optional["ZMQ_SubscriberManager"] = None
+    _subscriber_threads: Dict[Tuple[str, int], ZMQ_SubscriberThread] = {}
+    _lock = threading.Lock()
+    _running = True
+
+    def __init__(self):
+        self._context = zmq.Context()
+
+    def _create_subscriber_thread(self, host: str, port: int) -> ZMQ_SubscriberThread:
+        try:
+            subscriber_thread = ZMQ_SubscriberThread(host, port, self._context)
+            subscriber_thread.start()
+            # Wait for the thread to start and socket to be ready
+            if not subscriber_thread._wait_for_start(timeout=1.0):
+                raise ConnectionError(f"Subscriber thread failed to start for {host}:{port}")
+            return subscriber_thread
+        except Exception as e:
+            logger_mp.error(f"Failed to create subscriber thread for {host}:{port}: {e}")
+            raise 
+
+    def _get_subscriber_thread(self, host: str, port: int) -> ZMQ_SubscriberThread:
+        key = (host, port)
+        with self._lock:
+            if key not in self._subscriber_threads:
+                self._subscriber_threads[key] = self._create_subscriber_thread(host, port)
+            return self._subscriber_threads[key]
+        
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    @classmethod
+    def get_instance(cls) -> "ZMQ_SubscriberManager":
+        """Get or create the singleton instance with thread safety."""
+        if cls._instance is None:
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = cls()
+        return cls._instance
+
+    def subscribe(self, host: str, port: int) -> Tuple[Optional[np.ndarray], float]:
+        """Receive the latest message from the specified subscriber.
+        Args:
+            host: The server address
+            port: The port number
+
+        Returns:
+            img: The latest message as an BGR OpenCV image, or None if no message has been received.
+            fps: The current receiving frame per second (FPS).
+        """
+        if not self._running:
+            raise RuntimeError("SubscriberManager is closed.")
+
+        subscriber_thread = self._get_subscriber_thread(host, port)
+        return subscriber_thread.recv(), subscriber_thread.get_fps()
+
+    def close(self) -> None:
+        """Close all subscribers."""
+        self._running = False
+        # close all subscribers
+        with self._lock:
+            for key, subscriber in self._subscriber_threads.items():
+                try:
+                    subscriber.stop()
+                except Exception as e:
+                    logger_mp.error(f"Error stopping subscriber at {key[0]}:{key[1]}: {e}")
+            self._subscriber_threads.clear()
+
+# ========================================================
+# ZMQ response
+# ========================================================
+class ZMQ_Responser:
+    """ ZMQ REP socket to respond with camera configuration upon request."""
+    def __init__(self, cam_config, host: str = "0.0.0.0", port: int = 60000):
+        """
+        Args:
+            cam_config: The cam_config to send in response to requests.
+            host: Host/IP to bind.
+            port: TCP port to bind.
+            poll_timeout: Timeout in milliseconds for poll() to check for requests.
+        """
+        self._cam_config = cam_config
+        self._host = host
+        self._port = port
+        self._context = zmq.Context()
+        self._socket = self._context.socket(zmq.REP)
+        self._socket.bind(f"tcp://{self._host}:{self._port}")
+        self._running = True
+
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        logger_mp.info(f"[Responser] Camera Config Responser initialized at {self._host}:{self._port}")
+
+    def _run(self):
+        poller = zmq.Poller()
+        poller.register(self._socket, zmq.POLLIN)
+        while self._running:
+            try:
+                socks = dict(poller.poll(timeout=200))
+                if self._socket in socks and socks[self._socket] == zmq.POLLIN:
+                    _ = self._socket.recv()  # receive request
+                    self._socket.send_json(self._cam_config)
+            except zmq.ZMQError as e:
+                if not self._running:
+                    break  # normal exit when stopping
+                logger_mp.error(f"ZMQError in Responser: {e}")
+            except Exception as e:
+                logger_mp.error(f"Unexpected error in Responser: {e}")
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    def get_port(self):
+        return self._port
+
+    def stop(self):
+        """Stop the Responser thread and close ZMQ resources."""
+        self._running = False
+        self._thread.join(timeout=1)
+        if self._thread.is_alive():
+            logger_mp.warning("Responser thread did not stop gracefully")
+        try:
+            self._socket.close()
+            self._context.term()
+        except Exception as e:
+            logger_mp.warning(f"Error closing Responser socket: {e}")
+
+# ========================================================
+# ZMQ request
+# ========================================================
+class ZMQ_Requester:
+    """ ZMQ REQ socket to request camera configuration from server. If server is unreachable,
+        try to load from local cam_config_client.yaml or cam_config_server.yaml."""
+    def __init__(self, host: str, port: int):
+        """
+        Args:
+            host: IP or hostname of the server.
+            port: TCP port of the server.
+        """
+        self._host = host
+        self._port = port
+        self._context = zmq.Context()
+        self._socket = self._context.socket(zmq.REQ)
+        self._socket.setsockopt(zmq.LINGER, 0)  # do not wait on close
+        self._socket.connect(f"tcp://{self._host}:{self._port}")
+
+        self._poller = zmq.Poller()
+        self._poller.register(self._socket, zmq.POLLIN)
+
+        self._current_dir = os.path.dirname(os.path.abspath(__file__))
+        self._package_dir = os.path.abspath(os.path.join(self._current_dir, "../../"))
+        self._config_client_path = os.path.join(self._package_dir, "cam_config_client.yaml")
+        self._config_server_path = os.path.join(self._package_dir, "cam_config_server.yaml")
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    def request(self) -> Optional[Dict[str, Any]]:
+        cam_config = None
+        try:
+            msg = b"GET_DATA"
+            self._socket.send(msg)
+            socks = dict(self._poller.poll(timeout=1000))
+
+            if self._socket in socks and socks[self._socket] == zmq.POLLIN:
+                cam_config = self._socket.recv_json()
+                if cam_config is not None:
+                    logger_mp.info(f"Received camera config from server {self._host}:{self._port}")
+                    with open(self._config_client_path, "w") as f:
+                        yaml.safe_dump(cam_config, f, sort_keys=False, allow_unicode=True)
+                    logger_mp.info(f"Saved camera config to local {self._config_client_path}")
+            else:
+                logger_mp.warning(f"Request to {self._host}:{self._port} timed out or no response, using local config.")
+                if os.path.exists(self._config_client_path):
+                    try:
+                        with open(self._config_client_path, "r") as f:
+                            cam_config = yaml.safe_load(f)
+                        logger_mp.info(f"Loaded camera config from local {self._config_client_path}")
+                    except Exception as e:
+                        logger_mp.warning(f"Failed to load local cam_config_client.yaml: {e}")
+                elif os.path.exists(self._config_server_path):
+                    try:
+                        with open(self._config_server_path, "r") as f:
+                            cam_config = yaml.safe_load(f)
+                        logger_mp.info(f"Loaded camera config from local {self._config_server_path}")
+                    except Exception as e:
+                        logger_mp.warning(f"Failed to load local cam_config_server.yaml: {e}")
+                else:
+                    logger_mp.error("No camera configuration file found locally.")
+            return cam_config
+        except Exception as e:
+            logger_mp.error(f"Unexpected error in Requester: {e}")
+            return cam_config
+
+    def close(self):
+        """Close the requester socket and terminate context."""
+        try:
+            self._socket.close()
+            self._context.term()
+        except Exception as e:
+            logger_mp.warning(f"Error closing Requester socket: {e}")
+
+
+# ========================================================
+# image client
+# ========================================================
+class ImageClient:
+    def __init__(self, host="192.168.123.164", request_port=60000):
+        """
+        Args:
+            server_address:   IP address of image host server
+            requset_port:     Port for request camera configuration
+        """
+        self._host = host
+        self._request_port = request_port
+
+        # subscriber and requester setup
+        self._subscriber_manager = ZMQ_SubscriberManager.get_instance()
+        self._requester  = ZMQ_Requester(self._host, self._request_port)
+        self._cam_config = self._requester.request()
+
+        if self._cam_config is None:
+            raise RuntimeError("Failed to get camera configuration.")
+        
+        if self._cam_config['head_camera']['enable_zmq']:
+            self._subscriber_manager.subscribe(self._host, self._cam_config['head_camera']['zmq_port'])
+
+        if self._cam_config['left_wrist_camera']['enable_zmq']:
+            self._subscriber_manager.subscribe(self._host, self._cam_config['left_wrist_camera']['zmq_port'])
+
+        if self._cam_config['right_wrist_camera']['enable_zmq']:
+            self._subscriber_manager.subscribe(self._host, self._cam_config['right_wrist_camera']['zmq_port'])
+
+        if not self._cam_config['head_camera']['enable_zmq'] and not self._cam_config['head_camera']['enable_webrtc']:
+            logger_mp.warning("[Image Client] NOTICE! Head camera is not enabled on both ZMQ and WebRTC.")
+
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    def get_cam_config(self):
+        return self._cam_config
+
+    def get_head_frame(self):
+        return self._subscriber_manager.subscribe(self._host, self._cam_config['head_camera']['zmq_port'])
+    
+    def get_left_wrist_frame(self):
+        return self._subscriber_manager.subscribe(self._host, self._cam_config['left_wrist_camera']['zmq_port'])
+    
+    def get_right_wrist_frame(self):
+        return self._subscriber_manager.subscribe(self._host, self._cam_config['right_wrist_camera']['zmq_port'])
+        
+    def close(self):
+        self._subscriber_manager.close()
+        logger_mp.info("Image client has been closed.")
+
+def main():
+    # command line args
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--host', type=str, default='192.168.123.164', help='IP address of image server')
+    args = parser.parse_args()
+
+    # Example usage with three camera streams
+    client = ImageClient(host=args.host)
+    cam_config = client.get_cam_config()
+
+    running = True
+    while running:
+        if cam_config['head_camera']['enable_zmq']:
+            head_img, head_fps = client.get_head_frame()
+            if head_img is not None:
+                logger_mp.info(f"Head Camera FPS: {head_fps:.2f}")
+                logger_mp.debug(f"Head Camera Shape: {cam_config['head_camera']['image_shape']}")
+                logger_mp.debug(f"Head Camera Binocular: {cam_config['head_camera']['binocular']}")
+                cv2.imshow("Head Camera", head_img)
+
+        if cam_config['left_wrist_camera']['enable_zmq']:
+            left_wrist_img, left_wrist_fps = client.get_left_wrist_frame()
+            if left_wrist_img is not None:
+                logger_mp.info(f"Left Wrist Camera FPS: {left_wrist_fps:.2f}")
+                logger_mp.debug(f"Left Wrist Camera Shape: {cam_config['left_wrist_camera']['image_shape']}")
+                cv2.imshow("Left Wrist Camera", left_wrist_img)
+
+        if cam_config['right_wrist_camera']['enable_zmq']:
+            right_wrist_img, right_wrist_fps = client.get_right_wrist_frame()
+            if right_wrist_img is not None:
+                logger_mp.info(f"Right Wrist Camera FPS: {right_wrist_fps:.2f}")
+                logger_mp.debug(f"Right Wrist Camera Shape: {cam_config['right_wrist_camera']['image_shape']}")
+                cv2.imshow("Right Wrist Camera", right_wrist_img)
+
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            logger_mp.info("Exiting image client on user request.")
+            running = False
+            # clean up
+            client.close()
+            cv2.destroyAllWindows()
+        # Small delay to prevent excessive CPU usage
+        time.sleep(0.002)
+
+if __name__ == "__main__":
+    main()
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager/image_server.py =====
+# Copyright 2025 YuShu TECHNOLOGY CO.,LTD ("Unitree Robotics")
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+import os
+import argparse
+import glob
+import cv2
+import numpy as np
+import uvc
+import yaml
+import time
+import threading
+import signal
+import functools
+import subprocess
+import platform
+from .image_client import TripleRingBuffer, ZMQ_PublisherManager, ZMQ_Responser
+# webrtc dependencies
+import asyncio
+import json
+from aiohttp import web
+from aiortc import RTCPeerConnection, RTCSessionDescription, MediaStreamTrack
+from aiortc.rtcrtpsender import RTCRtpSender
+from aiortc.contrib.media import MediaRelay
+from aiortc.codecs import h264
+import av
+import ssl
+from pathlib import Path
+import queue
+import fractions
+from typing import Dict, Optional, Tuple, Any
+import logging_mp
+logging_mp.basic_config(level=logging_mp.INFO)
+logger_mp = logging_mp.get_logger(__name__)
+
+# ========================================================
+# cam_config_server.yaml path
+# ========================================================
+from pathlib import Path
+CONFIG_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "..", "..", "cam_config_server.yaml"
+)
+CONFIG_PATH = os.path.normpath(CONFIG_PATH)
+
+# ========================================================
+# certificate and key paths
+# ========================================================
+module_dir = Path(__file__).resolve().parent.parent.parent
+default_cert = module_dir / "cert.pem"
+default_key = module_dir / "key.pem"
+env_cert = os.getenv("XR_TELEOP_CERT")
+env_key = os.getenv("XR_TELEOP_KEY")
+user_config_dir = Path.home() / ".config" / "xr_teleoperate"
+user_cert = user_config_dir / "cert.pem"
+user_key = user_config_dir / "key.pem"
+CERT_PEM_PATH = Path(env_cert or (user_cert if user_cert.exists() else default_cert))
+KEY_PEM_PATH = Path(env_key or (user_key if user_key.exists() else default_key))
+CERT_PEM_PATH = CERT_PEM_PATH.resolve()
+KEY_PEM_PATH = KEY_PEM_PATH.resolve()
+
+# ========================================================
+# libx264 for Jetson (Patch h264 Encoder)
+# ========================================================
+def jetson_software_encode_frame(self, frame: av.VideoFrame, force_keyframe: bool):
+    if self.codec and (frame.width != self.codec.width or frame.height != self.codec.height):
+        self.codec = None
+
+    if self.codec is None:
+        try:
+            self.codec = av.CodecContext.create("libx264", "w")
+            self.codec.width = frame.width
+            self.codec.height = frame.height
+            self.codec.bit_rate = self.target_bitrate
+            self.codec.pix_fmt = "yuv420p"
+            self.codec.framerate = fractions.Fraction(30, 1)
+            self.codec.time_base = fractions.Fraction(1, 30)
+        
+            self.codec.options = {
+                "preset": "ultrafast",
+                "tune": "zerolatency",
+                "threads": "1",
+                "g": "60",
+            }
+            self.frame_count = 0
+            force_keyframe = True
+        except Exception as e:
+            logger_mp.error(f"[H264 Patch] Initialization failed: {e}")
+            return
+
+    if not force_keyframe and hasattr(self, "frame_count") and self.frame_count % 60 == 0:
+        force_keyframe = True
+    
+    self.frame_count = self.frame_count + 1 if hasattr(self, "frame_count") else 1
+    frame.pict_type = av.video.frame.PictureType.I if force_keyframe else av.video.frame.PictureType.NONE
+
+    try:
+        for packet in self.codec.encode(frame):
+            data = bytes(packet)
+            if data:
+                yield from self._split_bitstream(data)
+    except Exception as e:
+        logger_mp.warning(f"[H264 Patch] Encode error: {e}")
+
+h264.H264Encoder._encode_frame = jetson_software_encode_frame
+
+# ========================================================
+# Embed HTML and JS directly
+# ========================================================
+INDEX_HTML = """
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebRTC Stream</title>
+    <style>
+    body { 
+        font-family: sans-serif; 
+        background: #fff; 
+        color: #000; 
+        text-align: center; 
+    }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    video { width: 100%; max-width: 1280px; background: #000; margin-top: 10px; }
+    
+    /* Title link style */
+    h1 a {
+        text-decoration: none;
+        color: #000;
+    }
+    h1 a:hover {
+        color: #555;
+    }
+    </style>
+</head>
+<body>
+    <h1>
+        <a href="https://github.com/unitreerobotics/teleimager" target="_blank">
+            XR Teleoperation WebRTC Camera Stream
+        </a>
+    </h1>
+
+    <div style="margin-bottom: 20px;">
+        <a href="https://www.unitree.com/" target="_blank">
+            <img src="https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg" alt="Unitree LOGO" width="10%">
+        </a>
+    </div>
+
+    <button id="start" onclick="start()">Start</button>
+    <button id="stop" style="display: none" onclick="stop()">Stop</button>
+    
+    <div id="media">
+        <video id="video" autoplay playsinline muted></video>
+        <audio id="audio" autoplay></audio>
+    </div>
+    
+    <script src="client.js"></script>
+</body>
+</html>
+"""
+
+CLIENT_JS = """
+var pc = null;
+
+function negotiate() {
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    return pc.createOffer().then((offer) => {
+        return pc.setLocalDescription(offer);
+    }).then(() => {
+        return new Promise((resolve) => {
+            if (pc.iceGatheringState === 'complete') {
+                resolve();
+            } else {
+                const checkState = () => {
+                    if (pc.iceGatheringState === 'complete') {
+                        pc.removeEventListener('icegatheringstatechange', checkState);
+                        resolve();
+                    }
+                };
+                pc.addEventListener('icegatheringstatechange', checkState);
+            }
+        });
+    }).then(() => {
+        var offer = pc.localDescription;
+        return fetch('/offer', {
+            body: JSON.stringify({
+                sdp: offer.sdp,
+                type: offer.type,
+            }),
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            method: 'POST'
+        });
+    }).then((response) => {
+        return response.json();
+    }).then((answer) => {
+        return pc.setRemoteDescription(answer);
+    }).catch((e) => {
+        alert(e);
+    });
+}
+
+function start() {
+    var config = {
+        sdpSemantics: 'unified-plan'
+    };
+
+    // Removed STUN server check logic completely
+
+    pc = new RTCPeerConnection(config);
+
+    pc.addEventListener('track', (evt) => {
+        if (evt.track.kind == 'video') {
+            document.getElementById('video').srcObject = evt.streams[0];
+        } else {
+            document.getElementById('audio').srcObject = evt.streams[0];
+        }
+    });
+
+    document.getElementById('start').style.display = 'none';
+    negotiate();
+    document.getElementById('stop').style.display = 'inline-block';
+}
+
+function stop() {
+    document.getElementById('stop').style.display = 'none';
+    document.getElementById('start').style.display = 'inline-block';
+    if (pc) {
+        pc.close();
+        pc = null;
+    }
+}
+"""
+
+# ========================================================
+# WebRTC publish
+# ========================================================
+class BGRArrayVideoStreamTrack(MediaStreamTrack):
+    """MediaStreamTrack exposing BGR ndarrays as av.VideoFrame (latest-frame semantics)."""
+    kind = "video"
+
+    def __init__(self):
+        super().__init__()
+        self._queue: asyncio.Queue = asyncio.Queue(maxsize=1)
+        self._start_time = None
+        self._pts = 0
+
+    async def recv(self) -> av.VideoFrame:
+        # This will suspend execution until a frame is available
+        # preventing CPU busy-waiting
+        frame = await self._queue.get()
+        return frame
+
+    def push_frame(self, bgr_numpy: np.ndarray, loop: Optional[asyncio.AbstractEventLoop] = None):
+        if bgr_numpy is None:
+            return
+
+        # 1. Convert and calculate PTS immediately
+        # MediaRelay requires consistent PTS to function correctly
+        try:
+            video_frame = av.VideoFrame.from_ndarray(bgr_numpy, format="bgr24")
+            
+            if self._start_time is None:
+                self._start_time = time.time()
+                self._pts = 0
+            else:
+                # 90000 is the standard RTP clock rate for video
+                # This ensures smooth playback
+                self._pts = int((time.time() - self._start_time) * 90000)
+            
+            video_frame.pts = self._pts
+            video_frame.time_base = fractions.Fraction(1, 90000)
+            
+        except Exception as e:
+            logger_mp.debug(f"Conversion failed: {e}")
+            return
+
+        # 2. Push to queue thread-safely
+        target_loop = loop or asyncio.get_event_loop()
+        if target_loop.is_closed():
+            return
+            
+        def _put():
+            try:
+                # Drop old frame if queue is full (Low Latency strategy)
+                if self._queue.full():
+                    self._queue.get_nowait()
+                self._queue.put_nowait(video_frame)
+            except Exception:
+                pass
+
+        target_loop.call_soon_threadsafe(_put)
+
+
+class WebRTC_PublisherThread(threading.Thread):
+    """
+    Runs aiohttp + aiortc in a separate THREAD (not Process).
+    This enables shared memory and removes Pickling overhead.
+    """
+    def __init__(self, port: int, host: str = "0.0.0.0", codec_pref: str = None):
+        super().__init__(daemon=True)
+        self._host = host
+        self._port = port
+        self._codec_pref = codec_pref
+        self._app = web.Application()
+        self._runner: Optional[web.AppRunner] = None
+        self._pcs = set()
+        self._start_event = threading.Event()
+        self._stop_event = threading.Event()
+        self._frame_queue = queue.Queue(maxsize=1)
+
+        self._bgr_track: Optional[BGRArrayVideoStreamTrack] = None
+        self._relay: Optional[MediaRelay] = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+
+        # register routes
+        self._app.router.add_get("/", self._index)
+        self._app.router.add_get("/client.js", self._javascript)
+        self._app.router.add_post("/offer", self._offer)
+
+        self._app.router.add_options("/", self._options)
+        self._app.router.add_options("/client.js", self._options)
+        self._app.router.add_options("/offer", self._options)
+
+    async def _index(self, request: web.Request) -> web.Response:
+        return web.Response(content_type="text/html", text=INDEX_HTML)
+    
+    async def _javascript(self, request: web.Request) -> web.Response:
+        return web.Response(content_type="application/javascript", text=CLIENT_JS)
+
+    async def _options(self, request):
+        return web.Response(
+            status=200,
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            }
+        )
+
+    async def _offer(self, request: web.Request) -> web.Response:
+        params = await request.json()
+        offer = RTCSessionDescription(sdp=params["sdp"], type=params["type"])
+
+        pc = RTCPeerConnection()
+        self._pcs.add(pc)
+
+        # CORE LOGIC: Use MediaRelay to subscribe
+        # This ensures encoding happens only once globally
+        if self._bgr_track and self._relay:
+            try:
+                relayed_track = self._relay.subscribe(self._bgr_track)
+                transceiver = pc.addTransceiver(relayed_track, direction="sendonly")
+                capabilities = RTCRtpSender.getCapabilities("video")
+                pref = (self._codec_pref or "h264").lower()
+
+                if pref == "h264":
+                    h264_codecs = [c for c in capabilities.codecs if c.mimeType == "video/H264"]
+                    if h264_codecs:
+                        transceiver.setCodecPreferences(h264_codecs)
+                        logger_mp.info(f"[WebRTC] Preferred H264 for port:{self._port}")
+                    else:
+                        logger_mp.warning(f"[WebRTC] H264 preferred but not found, using auto-negotiation for port:{self._port}")
+                        
+                elif pref == "vp8":
+                    vp8_codecs = [c for c in capabilities.codecs if c.mimeType == "video/VP8"]
+                    if vp8_codecs:
+                        transceiver.setCodecPreferences(vp8_codecs)
+                        logger_mp.info(f"[WebRTC] Preferred VP8 for port:{self._port}")
+                    else:
+                        logger_mp.warning(f"[WebRTC] VP8 preferred but not found, using auto-negotiation for port:{self._port}")
+                
+                else:
+                    h264_codecs = [c for c in capabilities.codecs if c.mimeType == "video/H264"]
+                    if h264_codecs:
+                        transceiver.setCodecPreferences(h264_codecs)
+                        logger_mp.info(f"[WebRTC] Preferred codec '{pref}' not found, falling back to H264 for port:{self._port}")
+                    else:
+                        logger_mp.warning(f"[WebRTC] Preferred codec '{pref}' not found, using auto-negotiation for port:{self._port}")
+                    
+            except Exception as e:
+                logger_mp.error(f"Relay subscription failed: {e}")
+
+        @pc.on("connectionstatechange")
+        async def on_connectionstatechange():
+            if pc.connectionState in ["failed", "closed"]:
+                await self._cleanup_pc(pc)
+
+        await pc.setRemoteDescription(offer)
+        answer = await pc.createAnswer()
+        await pc.setLocalDescription(answer)
+
+        return web.Response(
+            content_type="application/json",
+            text=json.dumps({"sdp": pc.localDescription.sdp, "type": pc.localDescription.type}),
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            }
+        )
+
+    async def _cleanup_pc(self, pc):
+        self._pcs.discard(pc)
+        try:
+            await pc.close()
+        except: pass
+
+    def wait_for_start(self, timeout=1.0):
+        return self._start_event.wait(timeout=timeout)
+
+    def run(self):
+        # Create a new Event Loop for this thread
+        self._loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(self._loop)
+        
+        async def _main():
+            self._runner = web.AppRunner(self._app)
+            await self._runner.setup()
+            
+            # Init Track and Relay inside the loop
+            self._bgr_track = BGRArrayVideoStreamTrack()
+            self._relay = MediaRelay()
+
+            ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ssl_context.load_cert_chain(CERT_PEM_PATH, KEY_PEM_PATH)
+            site = web.TCPSite(self._runner, self._host, self._port, ssl_context=ssl_context)
+            await site.start()
+            self._start_event.set()
+            
+            # Frame Pushing Loop
+            while not self._stop_event.is_set():
+                try:
+                    # Non-blocking check for new frames
+                    if not self._frame_queue.empty():
+                        # Get frame (no pickling overhead in Threads!)
+                        frame = self._frame_queue.get_nowait()
+                        self._bgr_track.push_frame(frame, loop=self._loop)
+                    
+                    # CRITICAL: Yield control to asyncio loop to handle WebRTC packets
+                    await asyncio.sleep(0.005)
+                except Exception:
+                    await asyncio.sleep(0.005)
+
+        try:
+            self._loop.run_until_complete(_main())
+        except Exception as e:
+            logger_mp.error(f"WebRTC Thread Error: {e}")
+        finally:
+            if self._loop: self._loop.close()
+
+    def send(self, data: np.ndarray):
+        """Send data to the processing thread."""
+        # Simple drop-frame logic if queue is full
+        if not self._frame_queue.full():
+            self._frame_queue.put(data)
+        else:
+            try:
+                self._frame_queue.get_nowait()
+                self._frame_queue.put(data)
+            except: pass
+
+    def stop(self):
+        self._stop_event.set()
+        self.join(timeout=1.0)
+
+
+# ========================================================
+# WebRTC Manager
+# ========================================================
+class WebRTC_PublisherManager:
+    """Manages WebRTC_PublisherThreads."""
+    _instance: Optional["WebRTC_PublisherManager"] = None
+    _publisher_threads: Dict[Tuple[str, int], WebRTC_PublisherThread] = {}
+    _lock = threading.Lock()
+    _running = True
+
+    def __init__(self):
+        pass
+
+    @classmethod
+    def get_instance(cls) -> "WebRTC_PublisherManager":
+        if cls._instance is None:
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = cls()
+        return cls._instance
+
+    def _create_publisher(self, port: int, host: str, codec_pref: str):
+        t = WebRTC_PublisherThread(port, host, codec_pref)
+        t.start()
+        if not t.wait_for_start(timeout=5.0):
+             raise ConnectionError("Publisher failed to start (Timeout)")
+        return t
+
+    def _get_publisher(self, port, host, codec_pref):
+        key = (host, port)
+        with self._lock:
+            if key not in self._publisher_threads:
+                self._publisher_threads[key] = self._create_publisher(port, host, codec_pref)
+            return self._publisher_threads[key]
+
+    def publish(self, data: Any, port: int, host: str = "0.0.0.0", codec_pref: str = None) -> None:
+        if not self._running: return
+        try:
+            pub = self._get_publisher(port, host, codec_pref)
+            pub.send(data)
+        except Exception as e:
+            logger_mp.error(f"Unexpected error in publish: {e}")
+            pass
+
+    def close(self) -> None:
+        self._running = False
+        with self._lock:
+            for key, pub in list(self._publisher_threads.items()):
+                try:
+                    pub.stop()
+                except Exception: pass
+            self._publisher_threads.clear()
+
+# ========================================================
+# UVC driver reload
+# ========================================================
+def reload_uvc_driver():
+    try:
+        subprocess.run("sudo modprobe -r uvcvideo", shell=True, check=True)
+        time.sleep(1)
+        subprocess.run("sudo modprobe uvcvideo debug=0", shell=True, check=True)
+        time.sleep(1)
+        logger_mp.info("UVC driver reloaded successfully.")
+    except subprocess.CalledProcessError as e:
+        logger_mp.error(f"Failed to reload driver: {e}")
+
+# ========================================================
+# camera finder and cameras
+# ========================================================
+class CameraFinder:
+    """
+    Discover connected cameras and their properties.
+    vpath: /dev/videoX
+    ppath: physical path in /sys/class/video4linux, e.g. /sys/devices/pci0000:00/0000:00:14.0/usb1/1-11/1-11.2/1-11.2:1.0
+    uid: USB unique ID, e.g. "001:002"
+    dev_info: extra info from uvc
+    sn: serial number of the camera
+    """
+    def __init__(self, realsense_enable=False, verbose=False):
+        self.verbose = verbose
+        # uvc
+        reload_uvc_driver()
+        self.uvc_devices = uvc.device_list()
+        self.uid_map = {dev["uid"]: dev for dev in self.uvc_devices}
+        # all video devices
+        self.video_paths = self._list_video_paths()
+        # realsense
+        if realsense_enable:
+            self.rs_serial_numbers = self._list_realsense_serial_numbers()
+            self.rs_video_paths = self._list_realsense_video_paths()
+            self.rs_rgb_video_paths = [p for p in self.rs_video_paths if self._is_like_rgb(p)]
+        else:
+            self.rs_serial_numbers = []
+            self.rs_video_paths = []
+            self.rs_rgb_video_paths = []
+        # rgb & uvc
+        self.uvc_rgb_video_paths = self._list_uvc_rgb_video_paths()
+        self.uvc_rgb_video_ids = [int(v.replace("/dev/video", "")) for v in self.uvc_rgb_video_paths]
+        self.uvc_rgb_physical_paths = [self._get_ppath_from_vpath(v) for v in self.uvc_rgb_video_paths]
+        self.uvc_rgb_uids = [self._get_uid_from_ppath(p) for p in self.uvc_rgb_physical_paths]
+        self.uvc_rgb_dev_info = [self.uid_map.get(uid) for uid in self.uvc_rgb_uids]
+        self.uvc_rgb_serial_numbers = [dev_info.get("serialNumber") if dev_info else None for dev_info in self.uvc_rgb_dev_info]
+        # all uvc cameras
+        self.uvc_rgb_cameras = {}
+        for vpath, vid, ppath, uid, dev_info, sn in zip(
+            self.uvc_rgb_video_paths,
+            self.uvc_rgb_video_ids,
+            self.uvc_rgb_physical_paths,
+            self.uvc_rgb_uids,
+            self.uvc_rgb_dev_info,
+            self.uvc_rgb_serial_numbers,
+        ):
+            self.uvc_rgb_cameras[vpath] = {
+                "video_id": vid,
+                "physical_path": ppath,
+                "uid": uid,
+                "dev_info": dev_info,
+                "serial_number": sn
+            }
+        if self.verbose:
+            self.info()
+
+    # utils
+    def _list_video_paths(self):
+        base = "/sys/class/video4linux/"
+        if not os.path.exists(base):
+            return []
+        return [f"/dev/{x}" for x in sorted(os.listdir(base)) if x.startswith("video")]
+
+    def _list_uvc_rgb_video_paths(self):
+        return [p for p in self.video_paths if self._is_like_rgb(p) and p not in self.rs_video_paths]
+
+    def _list_realsense_video_paths(self):
+        def _read_text(path):
+            try:
+                with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                    return f.read().strip()
+            except Exception:
+                return None
+
+        def _parent_usb_device_sysdir(video_sysdir):
+            d = os.path.realpath(os.path.join(video_sysdir, "device"))
+            for _ in range(10):
+                if d is None or d == "/" or not os.path.isdir(d):
+                    break
+                id_vendor = _read_text(os.path.join(d, "idVendor"))
+                id_product = _read_text(os.path.join(d, "idProduct"))
+                if id_vendor and id_product:
+                    return d
+                d_next = os.path.dirname(d)
+                if d_next == d:
+                    break
+                d = d_next
+            return None
+
+        ports = []
+        for devnode in sorted(glob.glob("/dev/video*")):
+            sysdir = f"/sys/class/video4linux/{os.path.basename(devnode)}"
+            name = _read_text(os.path.join(sysdir, "name"))
+            usb_dir = _parent_usb_device_sysdir(sysdir)
+            vendor_id = _read_text(os.path.join(usb_dir, "idVendor")) if usb_dir else None
+
+            # Match RealSense by name and Intel vendor ID
+            if name and "realsense" in name.lower() and (vendor_id or "").lower() in ("8086", "32902"):
+                ports.append(devnode)
+
+        return ports
+    
+    def get_realsense_module(self) -> object:
+        try:
+            import pyrealsense2 as rs
+            return rs
+        except ImportError:
+            arch = platform.machine()
+            system = platform.system()
+            print(f"[RealSense] Platform: {system} / {arch}")
+
+            if system == "Linux" and arch.startswith("aarch64"):
+                # Jetson NX / arm64
+                msg = (
+                    "[RealSense] pyrealsense2 not installed. please build from source:\n"
+                    "    cd ~\n"
+                    "    git clone https://github.com/IntelRealSense/librealsense.git\n"
+                    "    cd librealsense\n"
+                    "    git checkout v2.50.0\n"
+                    "    mkdir build && cd build\n"
+                    "    cmake .. -DBUILD_PYTHON_BINDINGS=ON -DPYTHON_EXECUTABLE=$(which python3)\n"
+                    "    make -j$(nproc)\n"
+                    "    sudo make install\n"
+                )
+            else:
+                # x86/x64
+                msg = (
+                    "[RealSense] pyrealsense2 not installed. You can try:\n"
+                    "    pip install pyrealsense2\n"
+                )
+            raise RuntimeError(msg)
+
+    def _list_realsense_serial_numbers(self):
+        rs = self.get_realsense_module()
+        ctx = rs.context()
+        devices = ctx.query_devices()
+        serials = []
+        for dev in devices:
+            try:
+                serials.append(dev.get_info(rs.camera_info.serial_number))
+            except Exception:
+                continue
+        return serials
+
+    def _get_ppath_from_vpath(self, video_path):
+        sysfs_path = f"/sys/class/video4linux/{os.path.basename(video_path)}/device"
+        return os.path.realpath(sysfs_path)
+
+    def _get_uid_from_ppath(self, physical_path):
+        def read_file(path):
+            return open(path).read().strip() if os.path.exists(path) else None
+
+        busnum_file = os.path.join(physical_path, "busnum")
+        devnum_file = os.path.join(physical_path, "devnum")
+
+        if not (os.path.exists(busnum_file) and os.path.exists(devnum_file)):
+            parent = os.path.dirname(physical_path)
+            busnum_file = os.path.join(parent, "busnum")
+            devnum_file = os.path.join(parent, "devnum")
+
+        if os.path.exists(busnum_file) and os.path.exists(devnum_file):
+            bus = read_file(busnum_file)
+            dev = read_file(devnum_file)
+            return f"{bus}:{dev}"
+        return None
+
+    def _is_like_rgb(self, video_path):
+        cap = cv2.VideoCapture(video_path)
+        if not cap.isOpened():
+            return False
+        ret, frame = cap.read()
+        cap.release()
+        return ret and frame is not None and frame.ndim == 3 and frame.shape[2] == 3
+
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    def is_rs_serial_exist(self, serial_number):
+        return str(serial_number) in self.rs_serial_numbers
+
+    def is_vpath_exist(self, vpath):
+        return vpath in self.video_paths
+    
+    def is_ppath_exist(self, physical_path):
+        for cam in self.uvc_rgb_cameras.values():
+            if cam.get("physical_path") == physical_path:
+                return True
+        return False
+    
+    def get_uid_by_sn(self, serial_number):
+        matches = [
+            cam for cam in self.uvc_rgb_cameras.values()
+            if cam.get("serial_number") == str(serial_number)
+        ]
+        if not matches:
+            return None
+        if len(matches) > 1:
+            raise ValueError(f"Multiple cameras found with serial number {serial_number}")
+        return matches[0].get("uid")
+
+    def get_uid_by_ppath(self, physical_path):
+        for cam in self.uvc_rgb_cameras.values():
+            if cam.get("physical_path") == physical_path:
+                return cam.get("uid")
+        return None
+    
+    def get_uid_by_vpath(self, video_path):
+        cam = self.uvc_rgb_cameras.get(video_path)
+        if cam:
+            return cam.get("uid")
+        return None
+    
+    def get_vpath_by_sn(self, serial_number):
+        matches = []
+        for cam in self.uvc_rgb_cameras.values():
+            if cam.get("serial_number") == str(serial_number):
+                vpath = f"/dev/video{cam.get('video_id')}"
+                matches.append(vpath)
+        if not matches:
+            return None
+        if len(matches) > 1:
+            raise ValueError(f"Multiple video devices found for serial number {serial_number}: {matches}. ")
+        return matches[0]
+
+    def get_vpath_by_ppath(self, physical_path):
+        base = "/sys/class/video4linux/"
+        matches = []
+        for v in os.listdir(base):
+            sys_path = os.path.realpath(os.path.join(base, v, "device"))
+            if sys_path == physical_path:
+                vpath = f"/dev/{v}"
+                if self._is_like_rgb(vpath):
+                    matches.append(vpath)
+        if not matches:
+            return None
+        if len(matches) > 1:
+            raise ValueError(f"Multiple video devices found for physical path {physical_path}: {matches}. ")
+        return matches[0]
+    
+
+    def info(self):
+        logger_mp.info("======================= Camera Discovery Start ==================================")
+        logger_mp.info("Found video devices: %s", self.video_paths)
+        logger_mp.info("Found RGB video devices: %s", self.uvc_rgb_video_paths)
+
+        if self.rs_serial_numbers:
+            logger_mp.info("----------------------- Realsense Cameras ----------------------------------")
+            logger_mp.info(f"RealSense serial numbers: {self.rs_serial_numbers}")
+            logger_mp.info(f"RealSense video paths: {self.rs_video_paths}")
+            logger_mp.info(f"RealSense RGB-like video paths: {self.rs_rgb_video_paths}")
+
+        for idx, (vpath, cam) in enumerate(self.uvc_rgb_cameras.items(), start=1):
+            logger_mp.info("----------------------- OpenCV / UVC Camera %d -----------------------------", idx)
+            logger_mp.info("video_path    : %s", vpath)
+            logger_mp.info("video_id      : %s", cam.get("video_id"))
+            logger_mp.info("serial_number : %s", cam.get("serial_number") or "unknown")
+            logger_mp.info("physical_path : %s", cam.get("physical_path"))
+            logger_mp.info("extra_info:")
+
+            dev_info = cam.get("dev_info")
+            uid = cam.get("uid")
+
+            if dev_info:
+                for k, v in dev_info.items():
+                    logger_mp.info("    %s: %s", k, v)
+                try:
+                    cap = uvc.Capture(uid)
+                    for fmt in cap.available_modes:
+                        logger_mp.info("    format: %dx%d@%d %s", fmt.height, fmt.width, fmt.fps, fmt.format_name)
+                    cap.close()
+                    cap = None
+                except Exception as e:
+                    logger_mp.warning("    failed to get formats: %s", e)
+            else:
+                logger_mp.info("    no uvc extra info available")
+
+        logger_mp.info("=========================== Camera Discovery End ================================")
+
+class BaseCamera:
+    def __init__(self, cam_topic, img_shape, fps, 
+                 enable_zmq=True, zmq_port=55555, enable_webrtc=False, webrtc_port=66666, webrtc_codec=None):
+        self._ready = threading.Event()
+        self._cam_topic = cam_topic
+        self._img_shape = img_shape # (H, W)
+        self._fps = fps
+        self._enable_zmq = enable_zmq
+        self._zmq_port = zmq_port
+        if self._enable_zmq:
+            self._zmq_buffer = TripleRingBuffer()
+        else:
+            self._zmq_buffer = None
+
+        self._enable_webrtc = enable_webrtc
+        self._webrtc_port = webrtc_port
+        self._webrtc_codec = webrtc_codec
+        if self._enable_webrtc:
+            self._webrtc_buffer = TripleRingBuffer()
+        else:
+            self._webrtc_buffer = None
+
+    def __str__(self):
+        raise NotImplementedError
+    
+    def __repr__(self):
+        return self.__str__()
+
+    def _update_frame(self):
+        """Return a jepg frame as bytes, and a bgr frame as numpy array"""
+        raise NotImplementedError
+    
+    def wait_until_ready(self, timeout=None):
+        """Block until the camera is ready (first frame is available) or timeout occurs."""
+        return self._ready.wait(timeout=timeout)
+
+    def enable_webrtc(self):
+        return self._enable_webrtc
+    
+    def enable_zmq(self):
+        return self._enable_zmq
+
+    def get_jpeg_bytes(self):
+        jpeg_bytes = self._zmq_buffer.read() if self._enable_zmq and self._zmq_buffer else None
+        return jpeg_bytes
+
+    def get_bgr_frame(self):
+        bgr_numpy = self._webrtc_buffer.read() if self._enable_webrtc and self._webrtc_buffer else None
+        return bgr_numpy
+
+    def get_depth_frame(self):
+        """Return a depth frame as bytes, or None if not supported. 
+           Before call this function, must first call get_frame() to update the latest depth data."""
+        return None
+
+    def get_zmq_port(self):
+        """Return the zmq port number the camera is serving on."""
+        return self._zmq_port
+    
+    def get_webrtc_port(self):
+        """Return the webrtc port number the camera is serving on."""
+        return self._webrtc_port
+    
+    def get_webrtc_codec(self):
+        """Return the webrtc codec setting."""
+        return self._webrtc_codec
+
+    def get_fps(self):
+        """Return the camera FPS setting."""
+        return self._fps
+
+    def release(self):
+        """Release camera resources."""
+        raise NotImplementedError
+
+class RealSenseCamera(BaseCamera):
+    def __init__(self, cam_topic, serial_number, img_shape, fps, 
+                 enable_zmq=True, zmq_port = 55555, enable_webrtc=False, webrtc_port=66666, webrtc_codec=None, enable_depth=False):
+        rs = self.check_pyrealsense2_install()
+        super().__init__(cam_topic, img_shape, fps, enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+        self._serial_number = serial_number
+        self._enable_depth = enable_depth
+        self._latest_depth = None
+        try:
+            align_to = rs.stream.color
+            self.align = rs.align(align_to)
+            self.pipeline = rs.pipeline()
+            config = rs.config()
+            config.enable_device(self._serial_number)
+
+            config.enable_stream(rs.stream.color, self._img_shape[1], self._img_shape[0], rs.format.bgr8, self._fps)
+            if self._enable_depth:
+                config.enable_stream(rs.stream.depth, self._img_shape[1], self._img_shape[0], rs.format.z16, self._fps)
+
+            profile = self.pipeline.start(config)
+            self._device = profile.get_device()
+            if self._device is None:
+                logger_mp.error('[RealSenseCamera] pipe_profile.get_device() is None .')
+            if self._enable_depth:
+                assert self._device is not None
+                depth_sensor = self._device.first_depth_sensor()
+                self.g_depth_scale = depth_sensor.get_depth_scale()
+
+            self.intrinsics = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+            logger_mp.info(str(self))
+        except Exception as e:
+            if self.pipeline:
+                try:
+                    self.pipeline.stop()
+                except:
+                    pass
+            raise RuntimeError(f"[RealSenseCamera] Failed to initialize RealSense camera {self._serial_number}: {e}")
+
+    def __str__(self):
+        return (
+            f"[RealSenseCamera: {self._cam_topic}] initialized with "
+            f"{self._img_shape[0]}x{self._img_shape[1]} @ {self._fps} FPS.\n"
+            f"ZMQ: {'enabled, zmq_port=' + str(self._zmq_port) if self._enable_zmq else 'disabled'}; "
+            f"WebRTC: {'enabled, webrtc_port=' + str(self._webrtc_port) if self._enable_webrtc else 'disabled'}"
+        )
+
+    def check_pyrealsense2_install(self):
+        try:
+            import pyrealsense2 as rs
+            return rs
+        except Exception as e:
+            raise ImportError(
+                "pyrealsense2 not installed. Install Intel RealSense SDK and pyrealsense2 Python bindings."
+            ) from e
+    
+    def _update_frame(self):
+        frames = self.pipeline.wait_for_frames()
+        aligned_frames = self.align.process(frames)
+        color_frame = aligned_frames.get_color_frame()
+        if not color_frame:
+            return None
+
+        if self._enable_depth:   
+            depth_frame = aligned_frames.get_depth_frame()
+            if depth_frame:
+                self._latest_depth = np.asanyarray(depth_frame.get_data())
+            else:
+                self._latest_depth = None
+
+        bgr_numpy = np.asanyarray(color_frame.get_data())
+
+        if self._enable_webrtc:
+            self._webrtc_buffer.write(bgr_numpy)
+
+        if self._enable_zmq:
+            ok, buf = cv2.imencode(".jpg", bgr_numpy)
+            if ok:
+                self._zmq_buffer.write(buf.tobytes())
+        
+        if not self._ready.is_set():
+            self._ready.set()
+    
+    def get_depth_frame(self):
+        if self._latest_depth is None:
+            return None
+        return self._latest_depth.tobytes()
+
+    def release(self):
+        try:
+            if hasattr(self.pipeline, "stop") and getattr(self.pipeline, "_running", False):
+                try:
+                    self.pipeline.stop()
+                except Exception as e:
+                    logger_mp.warning(f"[RealSenseCamera] pipeline.stop() failed: {e}")
+        except Exception:
+            pass
+        self.pipeline = None
+        logger_mp.info(f"[RealSenseCamera] Released {self._cam_topic}")
+
+class UVCCamera(BaseCamera):
+    def __init__(self, cam_topic, uid, img_shape, fps, 
+                 enable_zmq=True, zmq_port=55555, enable_webrtc=False, webrtc_port=66666, webrtc_codec=None):
+        super().__init__(cam_topic, img_shape, fps, enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+        self.uid = uid
+        self.cap = None
+        try:
+            self.cap = uvc.Capture(self.uid)
+        except Exception as e:
+            self.cap = None
+            raise RuntimeError(f"[UVCCamera] Failed to open camera {self._cam_topic}: {e}")
+
+        try:
+            self.cap.frame_mode = self._choose_mode(self.cap, width=self._img_shape[1], height=self._img_shape[0], fps=self._fps)
+            logger_mp.info(str(self))
+        except Exception as e:
+            self.cap = None
+            raise RuntimeError(f"[UVCCamera] Failed to set mode for {self._cam_topic}: {e}")
+
+    def __str__(self):
+        return (
+            f"[UVCCamera: {self._cam_topic}] initialized with "
+            f"{self._img_shape[0]}x{self._img_shape[1]} @ {self._fps} FPS, MJPG.\n"
+            f"ZMQ: {'enabled, zmq port=' + str(self._zmq_port) if self._enable_zmq else 'disabled'}; "
+            f"WebRTC: {'enabled, webrtc port=' + str(self._webrtc_port) if self._enable_webrtc else 'disabled'}"
+        )
+
+    def _choose_mode(self, cap, width=None, height=None, fps=None):
+        for m in cap.available_modes:
+            if m.width == width and m.height == height and m.fps == fps and m.format_name == "MJPG":
+                return m
+        raise ValueError("[UVCCamera] No matching uvc mode found")
+
+    def _update_frame(self):
+        if self.cap is not None:
+            frame = self.cap.get_frame_robust() # get_frame(timeout=500)
+            if frame is not None:
+                if self._enable_zmq:
+                    if frame.jpeg_buffer is not None:
+                        self._zmq_buffer.write(bytes(frame.jpeg_buffer))
+
+                if self._enable_webrtc:
+                    if frame.bgr is not None:
+                        self._webrtc_buffer.write(frame.bgr)
+
+                if not self._ready.is_set():
+                    self._ready.set()
+            else:
+                raise RuntimeError
+
+    def release(self):
+        # if usbhub is plugged out, calling stop_streaming and close may hang forever.
+        # try:
+        #     self.cap.stop_streaming()
+        # except Exception:
+        #     pass
+        # try:
+        #     self.cap.close()
+        # except Exception:
+        #     pass
+        # self.cap = None
+        logger_mp.info(f"[UVCCamera] Released {self._cam_topic}")
+
+class OpenCVCamera(BaseCamera):
+    def __init__(self, cam_topic, video_path, img_shape, fps, 
+                 enable_zmq=True, zmq_port=55555, enable_webrtc=False, webrtc_port=66666, webrtc_codec=None):
+        super().__init__(cam_topic, img_shape, fps, enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+        self._video_path = video_path
+
+        self.cap = cv2.VideoCapture(self._video_path, cv2.CAP_V4L2)
+        self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self._img_shape[0])
+        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH,  self._img_shape[1])
+        self.cap.set(cv2.CAP_PROP_FPS, self._fps)
+
+        # Test if the camera can read frames
+        if not self._can_read_frame():
+            self.release()
+            raise RuntimeError(f"[OpenCVCamera] Camera {self._cam_topic} failed to initialize or read frames.")
+        else:
+            logger_mp.info(str(self))
+
+    def __str__(self):
+        return (
+            f"[OpenCVCamera: {self._cam_topic}] initialized with "
+            f"{self._img_shape[0]}x{self._img_shape[1]} @ {self._fps} FPS.\n"
+            f"ZMQ: {'enabled, zmq port=' + str(self._zmq_port) if self._enable_zmq else 'disabled'}; "
+            f"WebRTC: {'enabled, webrtc port=' + str(self._webrtc_port) if self._enable_webrtc else 'disabled'}"
+        )
+        
+    def _can_read_frame(self):
+        success, _ = self.cap.read()
+        return success
+    
+    def _update_frame(self):
+        if self.cap is not None:
+            ret, bgr_numpy = self.cap.read()
+            if ret:
+                if self._enable_webrtc:
+                    self._webrtc_buffer.write(bgr_numpy)
+
+                if self._enable_zmq:
+                    ok, buf = cv2.imencode(".jpg", bgr_numpy)
+                    if ok:
+                        self._zmq_buffer.write(buf.tobytes())
+                
+                if not self._ready.is_set():
+                    self._ready.set()
+            else:
+                raise RuntimeError
+
+    def release(self):
+        self.cap.release()
+        self.cap = None
+        logger_mp.info(f"[OpenCVCamera] Released {self._cam_topic}")
+
+# ========================================================
+# image server
+# ========================================================
+class ImageServer:
+    def __init__(self, cam_config, realsense_enable=False, camera_finder_verbose=False):
+        self._cam_config = cam_config
+        self._realsense_enable = realsense_enable
+        self._stop_event = threading.Event()
+        self._cameras: dict[str, BaseCamera] = {}
+        self._cam_finder = CameraFinder(realsense_enable, camera_finder_verbose)
+        self._responser = ZMQ_Responser(self._cam_config)
+        self._zmq_publisher_manager = ZMQ_PublisherManager.get_instance()
+        self._webrtc_publisher_manager = WebRTC_PublisherManager.get_instance()
+        self._publisher_threads = []  # keep references for graceful join
+
+        try:
+            # Load cameras from self.cam_config
+            for cam_topic, cam_cfg in self._cam_config.items():
+                if not cam_cfg.get("enable_zmq", False) and not cam_cfg.get("enable_webrtc", False):
+                    continue
+
+                enable_zmq = cam_cfg.get("enable_zmq", False)
+                zmq_port = cam_cfg.get("zmq_port", None)
+                enable_webrtc = cam_cfg.get("enable_webrtc", False)
+                webrtc_port = cam_cfg.get("webrtc_port", None)
+                webrtc_codec = cam_cfg.get("webrtc_codec", None)
+                cam_type = cam_cfg.get("type", "uvc").lower()
+                img_shape = cam_cfg.get("image_shape", None)
+                fps = cam_cfg.get("fps", 30)
+                video_id = cam_cfg.get("video_id", "0")
+                video_path = f"/dev/video{video_id}" if video_id else None
+                physical_path = str(cam_cfg.get("physical_path")) if cam_cfg.get("physical_path") else None
+                serial_number = str(cam_cfg.get("serial_number")) if cam_cfg.get("serial_number") else None
+
+                if cam_type == "opencv":
+                    if physical_path is not None:
+                        vpath = self._cam_finder.get_vpath_by_ppath(physical_path)
+                        if vpath is None:
+                            self._cameras[cam_topic] = None
+                            logger_mp.error(f"[Image Server] Cannot find OpenCVCamera for {cam_topic} with physical path {physical_path}")
+                        else:
+                            self._cameras[cam_topic] = OpenCVCamera(cam_topic, vpath, img_shape, fps, 
+                                                                    enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+                            continue
+
+                    if serial_number is not None:
+                        vpath = self._cam_finder.get_vpath_by_sn(serial_number)
+                        if vpath is None:
+                            self._cameras[cam_topic] = None
+                            logger_mp.error(f"[Image Server] Cannot find OpenCVCamera for {cam_topic} with serial number {serial_number}")
+                        else:
+                            self._cameras[cam_topic] = OpenCVCamera(cam_topic, vpath, img_shape, fps, 
+                                                                    enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+                        # once you specify either `physical_path` or `serial_number`, the system will no longer fall back to searching by `video_id`.
+                        # ——— even if no camera matches the given path/serial.
+                        continue
+                    
+                    if not self._cam_finder.is_vpath_exist(video_path):
+                        self._cameras[cam_topic] = None
+                        logger_mp.error(f"[Image Server] Cannot find OpenCVCamera for {cam_topic} with video_id {video_id}")
+                    else:
+                        self._cameras[cam_topic] = OpenCVCamera(cam_topic, video_path, img_shape, fps,
+                                                                enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+                        
+
+                elif cam_type == "realsense":
+                    if not self._realsense_enable:
+                        self._cameras[cam_topic] = None
+                        logger_mp.error(f"[Image Server] Please start image server with the '--rs' flag to support Realsense {cam_topic}.")
+                    elif not self._cam_finder.is_rs_serial_exist(serial_number):
+                        self._cameras[cam_topic] = None
+                        logger_mp.error(f"[Image Server] Cannot find RealSenseCamera for {cam_topic}")
+                    else:
+                        self._cameras[cam_topic] = RealSenseCamera(cam_topic, serial_number, img_shape, fps,
+                                                                   enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+
+                elif cam_type == "uvc":
+                    uid = None
+                    if physical_path is not None:
+                        uid = self._cam_finder.get_uid_by_ppath(physical_path)
+                        if uid is None:
+                            self._cameras[cam_topic] = None
+                            logger_mp.error(f"[Image Server] Cannot find UVCCamera for {cam_topic} with physical path {physical_path}")
+                        else:
+                            self._cameras[cam_topic] = UVCCamera(cam_topic, uid, img_shape, fps, 
+                                                                 enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+                            continue
+
+                    if serial_number is not None:
+                        uid = self._cam_finder.get_uid_by_sn(serial_number)
+                        if uid is None:
+                            self._cameras[cam_topic] = None
+                            logger_mp.error(f"[Image Server] Cannot find UVCCamera for {cam_topic} with serial number {serial_number}")
+                        else:
+                            self._cameras[cam_topic] = UVCCamera(cam_topic, uid, img_shape, fps, 
+                                                                 enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+                        # once you specify either `physical_path` or `serial_number`, the system will no longer fall back to searching by `video_id`.
+                        # ——— even if no camera matches the given path/serial.
+                        continue
+
+                    if video_id is not None:
+                        if not self._cam_finder.is_vpath_exist(video_path):
+                            self._cameras[cam_topic] = None
+                            logger_mp.error(f"[Image Server] Cannot find UVCCamera for {cam_topic} with video_id {video_id}")
+                        else:
+                            uid = self._cam_finder.get_uid_by_vpath(video_path)
+                            if uid is None:
+                                self._cameras[cam_topic] = None
+                                logger_mp.error(f"[Image Server] Cannot find UVCCamera for {cam_topic} with uid from video_id {video_id}")
+                            else:
+                                self._cameras[cam_topic] = UVCCamera(cam_topic, uid, img_shape, fps, 
+                                                                     enable_zmq, zmq_port, enable_webrtc, webrtc_port, webrtc_codec)
+                else:
+                    logger_mp.error(f"[Image Server] Unknown camera type {cam_type} for {cam_topic}, skipping...")
+                    continue
+        except Exception as e:
+            logger_mp.error(f"[Image Server] Initialization failed: {e}")
+            self._clean_up()
+            raise
+
+        logger_mp.info("[Image Server] Image server has started, waiting for client connections...")
+
+    def _update_frames(self, cam_topic: str, camera: BaseCamera):
+        try:
+            interval = 1.0 / camera.get_fps()
+            next_frame_time = time.monotonic()
+            while not self._stop_event.is_set():
+                try:
+                    camera._update_frame()
+                except Exception as e:
+                    logger_mp.error(f"[Image Server] Error updating frame for {cam_topic} camera")
+                    self._stop_event.set()
+                    break
+                next_frame_time += interval
+                sleep_time = next_frame_time - time.monotonic()
+                if sleep_time > 0:
+                    time.sleep(sleep_time)
+                else:
+                    next_frame_time = time.monotonic()
+        except Exception as e:
+            logger_mp.error(f"[Image Server] Failed to update frames for {cam_topic} camera: {e}")
+            self._stop_event.set()
+
+    def _zmq_pub(self, cam_topic: str, camera: BaseCamera):
+        try:
+            interval = 1.0 / camera.get_fps()
+            next_frame_time = time.monotonic()
+
+            while not self._stop_event.is_set():
+                jpeg_bytes = camera.get_jpeg_bytes()
+                if jpeg_bytes is not None:
+                    self._zmq_publisher_manager.publish(jpeg_bytes, camera.get_zmq_port())
+                else:
+                    logger_mp.warning(f"[Image Server] {cam_topic} returned no frame.")
+                    self._stop_event.set()
+                    break
+
+                next_frame_time += interval
+                sleep_time = next_frame_time - time.monotonic()
+                if sleep_time > 0:
+                    time.sleep(sleep_time)
+                else:
+                    next_frame_time = time.monotonic()
+        except Exception as e:
+            logger_mp.error(f"[Image Server] Failed to publish zmq frame from {cam_topic} camera.")
+            self._stop_event.set()
+    
+    def _webrtc_pub(self, cam_topic: str, camera: BaseCamera):
+        try:
+            interval = 1.0 / camera.get_fps()
+            webrtc_codec = camera.get_webrtc_codec()
+            next_frame_time = time.monotonic()
+            while not self._stop_event.is_set():
+                bgr_frame = camera.get_bgr_frame()
+
+                if bgr_frame is not None:
+                    self._webrtc_publisher_manager.publish(bgr_frame, camera.get_webrtc_port(), codec_pref=webrtc_codec)
+                else:
+                    logger_mp.info(f"[Image Server] {cam_topic} returned no frame.")
+                    self._stop_event.set()
+                    break
+
+                next_frame_time += interval
+                sleep_time = next_frame_time - time.monotonic()
+                if sleep_time > 0:
+                    time.sleep(sleep_time)
+                else:
+                    next_frame_time = time.monotonic()
+        except Exception as e:
+            logger_mp.error(f"[Image Server] Failed to publish rtc frame from {cam_topic} camera.")
+            self._stop_event.set()
+
+    def _clean_up(self):
+        self._responser.stop()
+        for t in self._publisher_threads:
+            if t.is_alive():
+                t.join(timeout=1.0)
+        self._publisher_threads.clear()
+        
+        try:
+            self._zmq_publisher_manager.close()
+        except Exception:
+            pass
+        try:
+            self._webrtc_publisher_manager.close()
+        except Exception:
+            pass
+
+        for cam in self._cameras.values():
+            if cam:
+                try:
+                    cam.release()
+                except Exception as e:
+                    logger_mp.error(f"[Image Server] Error releasing camera {cam._cam_topic}: {e}")
+        logger_mp.info("[Image Server] Clean up completed. Server stopped.")
+
+    # --------------------------------------------------------
+    # public api
+    # --------------------------------------------------------
+    def start(self):
+        for camera_topic, camera in self._cameras.items():
+            if camera is None:
+                logger_mp.error(f"[Image Server] Camera {camera_topic} failed to initialize previously, cannot start.")
+                self._stop_event.set()
+                self._clean_up()
+                return
+            t = threading.Thread(target=self._update_frames, args=(camera_topic, camera), daemon=True)
+            t.start()
+            self._publisher_threads.append(t)
+        
+        for camera_topic, camera in self._cameras.items():
+            ready = camera.wait_until_ready(timeout=5.0)
+            if not ready:
+                logger_mp.error(f"[Image Server] {camera_topic} ready timeout.")
+                self._stop_event.set()
+                self._clean_up()
+            logger_mp.info(f"[Image Server] {camera_topic} is ready.")
+        
+        for camera_topic, camera in self._cameras.items():
+            if camera.enable_webrtc():
+                t = threading.Thread(target=self._webrtc_pub, args=(camera_topic, camera), daemon=True)
+                t.start()
+                self._publisher_threads.append(t)
+
+            if camera.enable_zmq():
+                t = threading.Thread(target=self._zmq_pub, args=(camera_topic, camera), daemon=True)
+                t.start()
+                self._publisher_threads.append(t)
+
+    def wait(self):
+        self._stop_event.wait()
+        self._clean_up()
+
+    def stop(self):
+        self._stop_event.set()
+
+# ========================================================
+# utility functions
+# ========================================================
+def signal_handler(server, signum, frame):
+    logger_mp.info(f"[Image Server] Received signal {signum}, initiating graceful shutdown...")
+    server.stop()
+
+def set_performance_mode(cores=[0, 1, 2]):
+    import psutil
+    try:
+        p = psutil.Process(os.getpid())
+        
+        # Set CPU affinity for the process and all its threads
+        p.cpu_affinity(cores)
+        logger_mp.info(f"[Performance] CPU Affinity locked to: {cores}")
+
+    except psutil.AccessDenied:
+        logger_mp.warning("[Performance] Access Denied: Run as sudo for full optimization")
+    except Exception as e:
+        logger_mp.error(f"[Performance] Error: {e}")
+
+
+def main():
+    logger_mp.info(
+        "\n====================== Image Server Startup Guide ======================\n"
+        "Please first read this repo's README.md to learn how to configure and use the teleimager.\n"
+        "To discover connected cameras, run the following command:\n"
+        "\n"
+        "    teleimager-server --cf\n"
+        "\n"
+        "The '--cf' flag means 'camera find'.\n"
+        "This will list all detected cameras and their details (video paths, serial numbers and physical path etc.).\n"
+        "Use that information to fill in your 'cam_config_server.yaml' file.\n"
+        "Once configured, you can start the image server with:\n"
+        "\n"
+        "    teleimager-server\n"
+        "\n"
+        "Note:\n"
+        " - If you have RealSense cameras, add the '--rs' flag to enable RealSense support.\n"
+        " - Make sure you have proper permissions to access the camera devices (e.g., run with sudo or set udev rules).\n"
+        "=========================================================================="
+    )
+
+    # command line args
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--cf', action = 'store_true', help = 'Enable camera found mode, print all connected cameras info')
+    parser.add_argument('--rs', action = 'store_true', help = 'Enable RealSense camera mode. Otherwise only find UVC/OpenCV cameras.')
+    parser.add_argument('--no-affinity', action='store_false', dest='affinity', help='Disable CPU affinity setting for performance optimization.')
+    args = parser.parse_args()
+
+    if args.affinity:
+        set_performance_mode(cores=[0, 1, 2])
+
+    # if enable camera finder mode, just print cameras info and exit
+    if args.cf:
+        CameraFinder(realsense_enable=args.rs, verbose=True)
+        exit(0)
+
+    # Load config file, start image server
+    try:
+        with open(CONFIG_PATH, "r") as f:
+            cam_config = yaml.safe_load(f)
+    except Exception as e:
+        logger_mp.error(f"Failed to load configuration file at {CONFIG_PATH}: {e}")
+        exit(1)
+
+    # start image server
+    server = ImageServer(cam_config, realsense_enable=args.rs, camera_finder_verbose=False)
+    server.start()
+
+    # graceful shutdown handling
+    signal.signal(signal.SIGINT, functools.partial(signal_handler, server))
+    signal.signal(signal.SIGTERM, functools.partial(signal_handler, server))
+
+    logger_mp.info("[Image Server] Running... Press Ctrl+C to exit.")
+    server.wait()
+
+    # usbhub plugout may cause block process exit, no better solution for now
+    time.sleep(0.5)
+    os.killpg(os.getpgrp(), 9)
+
+if __name__ == "__main__":
+    main()
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/src/teleimager/__init__.py =====
+
+
+===== FILE: ./xr_teleoperate/teleop/teleop_hand_and_arm.py =====
+import time
+import argparse
+from multiprocessing import Value, Array, Lock
+import threading
+import logging_mp
+logging_mp.basic_config(level=logging_mp.INFO)
+logger_mp = logging_mp.get_logger(__name__)
+
+import os 
+import sys
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(current_dir)
+sys.path.append(parent_dir)
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize # dds 
+from televuer import TeleVuerWrapper
+from teleop.robot_control.robot_arm import G1_29_ArmController, G1_23_ArmController, H1_2_ArmController, H1_ArmController
+from teleop.robot_control.robot_arm_ik import G1_29_ArmIK, G1_23_ArmIK, H1_2_ArmIK, H1_ArmIK
+from teleimager.image_client import ImageClient
+from teleop.utils.episode_writer import EpisodeWriter
+from teleop.utils.ipc import IPC_Server
+from teleop.utils.motion_switcher import MotionSwitcher, LocoClientWrapper
+from sshkeyboard import listen_keyboard, stop_listening
+
+# for simulation
+from unitree_sdk2py.core.channel import ChannelPublisher
+from unitree_sdk2py.idl.std_msgs.msg.dds_ import String_
+def publish_reset_category(category: int, publisher): # Scene Reset signal
+    msg = String_(data=str(category))
+    publisher.Write(msg)
+    logger_mp.info(f"published reset category: {category}")
+
+# state transition
+START          = False  # Enable to start robot following VR user motion
+STOP           = False  # Enable to begin system exit procedure
+READY          = False  # Ready to (1) enter START state, (2) enter RECORD_RUNNING state
+RECORD_RUNNING = False  # True if [Recording]
+RECORD_TOGGLE  = False  # Toggle recording state
+#  -------        ---------                -----------                -----------            ---------
+#   state          [Ready]      ==>        [Recording]     ==>         [AutoSave]     -->     [Ready]
+#  -------        ---------      |         -----------      |         -----------      |     ---------
+#   START           True         |manual      True          |manual      True          |        True
+#   READY           True         |set         False         |set         False         |auto    True
+#   RECORD_RUNNING  False        |to          True          |to          False         |        False
+#                                ∨                          ∨                          ∨
+#   RECORD_TOGGLE   False       True          False        True          False                  False
+#  -------        ---------                -----------                 -----------            ---------
+#  ==> manual: when READY is True, set RECORD_TOGGLE=True to transition.
+#  --> auto  : Auto-transition after saving data.
+
+def on_press(key):
+    global STOP, START, RECORD_TOGGLE
+    if key == 'r':
+        START = True
+    elif key == 'q':
+        START = False
+        STOP = True
+    elif key == 's' and START == True:
+        RECORD_TOGGLE = True
+    else:
+        logger_mp.warning(f"[on_press] {key} was pressed, but no action is defined for this key.")
+
+def get_state() -> dict:
+    """Return current heartbeat state"""
+    global START, STOP, RECORD_RUNNING, READY
+    return {
+        "START": START,
+        "STOP": STOP,
+        "READY": READY,
+        "RECORD_RUNNING": RECORD_RUNNING,
+    }
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    # basic control parameters
+    parser.add_argument('--frequency', type = float, default = 30.0, help = 'control and record \'s frequency')
+    parser.add_argument('--input-mode', type=str, choices=['hand', 'controller'], default='hand', help='Select XR device input tracking source')
+    parser.add_argument('--display-mode', type=str, choices=['immersive', 'ego', 'pass-through'], default='immersive', help='Select XR device display mode')
+    parser.add_argument('--arm', type=str, choices=['G1_29', 'G1_23', 'H1_2', 'H1'], default='G1_29', help='Select arm controller')
+    parser.add_argument('--ee', type=str, choices=['dex1', 'dex3', 'inspire_ftp', 'inspire_dfx', 'brainco'], help='Select end effector controller')
+    parser.add_argument('--img-server-ip', type=str, default='192.168.123.164', help='IP address of image server, used by teleimager and televuer')
+    parser.add_argument('--network-interface', type=str, default=None, help='Network interface for dds communication, e.g., eth0, wlan0. If None, use default interface.')
+    # mode flags
+    parser.add_argument('--motion', action = 'store_true', help = 'Enable motion control mode')
+    parser.add_argument('--headless', action='store_true', help='Enable headless mode (no display)')
+    parser.add_argument('--sim', action = 'store_true', help = 'Enable isaac simulation mode')
+    parser.add_argument('--ipc', action = 'store_true', help = 'Enable IPC server to handle input; otherwise enable sshkeyboard')
+    parser.add_argument('--affinity', action = 'store_true', help = 'Enable high priority and set CPU affinity mode')
+    # record mode and task info
+    parser.add_argument('--record', action = 'store_true', help = 'Enable data recording mode')
+    parser.add_argument('--task-dir', type = str, default = './utils/data/', help = 'path to save data')
+    parser.add_argument('--task-name', type = str, default = 'pick cube', help = 'task file name for recording')
+    parser.add_argument('--task-goal', type = str, default = 'pick up cube.', help = 'task goal for recording at json file')
+    parser.add_argument('--task-desc', type = str, default = 'task description', help = 'task description for recording at json file')
+    parser.add_argument('--task-steps', type = str, default = 'step1: do this; step2: do that;', help = 'task steps for recording at json file')
+
+    args = parser.parse_args()
+    logger_mp.info(f"args: {args}")
+
+    try:
+        # setup dds communication domains id
+        if args.sim:
+            ChannelFactoryInitialize(1, networkInterface=args.network_interface)
+        else:
+            ChannelFactoryInitialize(0, networkInterface=args.network_interface)
+
+        # ipc communication mode. client usage: see utils/ipc.py
+        if args.ipc:
+            ipc_server = IPC_Server(on_press=on_press,get_state=get_state)
+            ipc_server.start()
+        # sshkeyboard communication mode
+        else:
+            listen_keyboard_thread = threading.Thread(target=listen_keyboard, 
+                                                      kwargs={"on_press": on_press, "until": None, "sequential": False,}, 
+                                                      daemon=True)
+            listen_keyboard_thread.start()
+
+        # image client
+        img_client = ImageClient(host=args.img_server_ip)
+        camera_config = img_client.get_cam_config()
+        logger_mp.debug(f"Camera config: {camera_config}")
+        xr_need_local_img = not (args.display_mode == 'pass-through' or camera_config['head_camera']['enable_webrtc'])
+
+        # televuer_wrapper: obtain hand pose data from the XR device and transmit the robot's head camera image to the XR device.
+        tv_wrapper = TeleVuerWrapper(use_hand_tracking=args.input_mode == "hand", 
+                                     binocular=camera_config['head_camera']['binocular'],
+                                     img_shape=camera_config['head_camera']['image_shape'],
+                                     # maybe should decrease fps for better performance?
+                                     # https://github.com/unitreerobotics/xr_teleoperate/issues/172
+                                     # display_fps=camera_config['head_camera']['fps'] ? args.frequency? 30.0?
+                                     display_mode=args.display_mode,
+                                     zmq=camera_config['head_camera']['enable_zmq'],
+                                     webrtc=camera_config['head_camera']['enable_webrtc'],
+                                     webrtc_url=f"https://{args.img_server_ip}:{camera_config['head_camera']['webrtc_port']}/offer",
+                                     )
+        
+        # motion mode (G1: Regular mode R1+X, not Running mode R2+A)
+        if args.motion:
+            if args.input_mode == "controller":
+                loco_wrapper = LocoClientWrapper()
+        else:
+            motion_switcher = MotionSwitcher()
+            status, result = motion_switcher.Enter_Debug_Mode()
+            logger_mp.info(f"Enter debug mode: {'Success' if status == 0 else 'Failed'}")
+
+        # arm
+        if args.arm == "G1_29":
+            arm_ik = G1_29_ArmIK()
+            arm_ctrl = G1_29_ArmController(motion_mode=args.motion, simulation_mode=args.sim)
+        elif args.arm == "G1_23":
+            arm_ik = G1_23_ArmIK()
+            arm_ctrl = G1_23_ArmController(motion_mode=args.motion, simulation_mode=args.sim)
+        elif args.arm == "H1_2":
+            arm_ik = H1_2_ArmIK()
+            arm_ctrl = H1_2_ArmController(motion_mode=args.motion, simulation_mode=args.sim)
+        elif args.arm == "H1":
+            arm_ik = H1_ArmIK()
+            arm_ctrl = H1_ArmController(simulation_mode=args.sim)
+
+        # end-effector
+        if args.ee == "dex3":
+            from teleop.robot_control.robot_hand_unitree import Dex3_1_Controller
+            left_hand_pos_array = Array('d', 75, lock = True)      # [input]
+            right_hand_pos_array = Array('d', 75, lock = True)     # [input]
+            dual_hand_data_lock = Lock()
+            dual_hand_state_array = Array('d', 14, lock = False)   # [output] current left, right hand state(14) data.
+            dual_hand_action_array = Array('d', 14, lock = False)  # [output] current left, right hand action(14) data.
+            hand_ctrl = Dex3_1_Controller(left_hand_pos_array, right_hand_pos_array, dual_hand_data_lock, 
+                                          dual_hand_state_array, dual_hand_action_array, simulation_mode=args.sim)
+        elif args.ee == "dex1":
+            from teleop.robot_control.robot_hand_unitree import Dex1_1_Gripper_Controller
+            left_gripper_value = Value('d', 0.0, lock=True)        # [input]
+            right_gripper_value = Value('d', 0.0, lock=True)       # [input]
+            dual_gripper_data_lock = Lock()
+            dual_gripper_state_array = Array('d', 2, lock=False)   # current left, right gripper state(2) data.
+            dual_gripper_action_array = Array('d', 2, lock=False)  # current left, right gripper action(2) data.
+            gripper_ctrl = Dex1_1_Gripper_Controller(left_gripper_value, right_gripper_value, dual_gripper_data_lock, 
+                                                     dual_gripper_state_array, dual_gripper_action_array, simulation_mode=args.sim)
+        elif args.ee == "inspire_dfx":
+            from teleop.robot_control.robot_hand_inspire import Inspire_Controller_DFX
+            left_hand_pos_array = Array('d', 75, lock = True)      # [input]
+            right_hand_pos_array = Array('d', 75, lock = True)     # [input]
+            dual_hand_data_lock = Lock()
+            dual_hand_state_array = Array('d', 12, lock = False)   # [output] current left, right hand state(12) data.
+            dual_hand_action_array = Array('d', 12, lock = False)  # [output] current left, right hand action(12) data.
+            hand_ctrl = Inspire_Controller_DFX(left_hand_pos_array, right_hand_pos_array, dual_hand_data_lock, dual_hand_state_array, dual_hand_action_array, simulation_mode=args.sim)
+        elif args.ee == "inspire_ftp":
+            from teleop.robot_control.robot_hand_inspire import Inspire_Controller_FTP
+            left_hand_pos_array = Array('d', 75, lock = True)      # [input]
+            right_hand_pos_array = Array('d', 75, lock = True)     # [input]
+            dual_hand_data_lock = Lock()
+            dual_hand_state_array = Array('d', 12, lock = False)   # [output] current left, right hand state(12) data.
+            dual_hand_action_array = Array('d', 12, lock = False)  # [output] current left, right hand action(12) data.
+            hand_ctrl = Inspire_Controller_FTP(left_hand_pos_array, right_hand_pos_array, dual_hand_data_lock, dual_hand_state_array, dual_hand_action_array, simulation_mode=args.sim)
+        elif args.ee == "brainco":
+            from teleop.robot_control.robot_hand_brainco import Brainco_Controller
+            left_hand_pos_array = Array('d', 75, lock = True)      # [input]
+            right_hand_pos_array = Array('d', 75, lock = True)     # [input]
+            dual_hand_data_lock = Lock()
+            dual_hand_state_array = Array('d', 12, lock = False)   # [output] current left, right hand state(12) data.
+            dual_hand_action_array = Array('d', 12, lock = False)  # [output] current left, right hand action(12) data.
+            hand_ctrl = Brainco_Controller(left_hand_pos_array, right_hand_pos_array, dual_hand_data_lock, 
+                                           dual_hand_state_array, dual_hand_action_array, simulation_mode=args.sim)
+        else:
+            pass
+        
+        # affinity mode (if you dont know what it is, then you probably don't need it)
+        if args.affinity:
+            import psutil
+            p = psutil.Process(os.getpid())
+            p.cpu_affinity([0,1,2,3]) # Set CPU affinity to cores 0-3
+            try:
+                p.nice(-20)           # Set highest priority
+                logger_mp.info("Set high priority successfully.")
+            except psutil.AccessDenied:
+                logger_mp.warning("Failed to set high priority. Please run as root.")
+                
+            for child in p.children(recursive=True):
+                try:
+                    logger_mp.info(f"Child process {child.pid} name: {child.name()}")
+                    child.cpu_affinity([5,6])
+                    child.nice(-20)
+                except psutil.AccessDenied:
+                    pass
+
+        # simulation mode
+        if args.sim:
+            reset_pose_publisher = ChannelPublisher("rt/reset_pose/cmd", String_)
+            reset_pose_publisher.Init()
+            from teleop.utils.sim_state_topic import start_sim_state_subscribe
+            sim_state_subscriber = start_sim_state_subscribe()
+
+        # record + headless / non-headless mode
+        if args.record:
+            recorder = EpisodeWriter(task_dir = os.path.join(args.task_dir, args.task_name),
+                                     task_goal = args.task_goal,
+                                     task_desc = args.task_desc,
+                                     task_steps = args.task_steps,
+                                     frequency = args.frequency, 
+                                     rerun_log = not args.headless)
+
+        logger_mp.info("----------------------------------------------------------------")
+        logger_mp.info("🟢  Press [r] to start syncing the robot with your movements.")
+        if args.record:
+            logger_mp.info("🟡  Press [s] to START or SAVE recording (toggle cycle).")
+        else:
+            logger_mp.info("🔵  Recording is DISABLED (run with --record to enable).")
+        logger_mp.info("🔴  Press [q] to stop and exit the program.")
+        logger_mp.info("⚠️  IMPORTANT: Please keep your distance and stay safe.")
+        READY = True                  # now ready to (1) enter START state

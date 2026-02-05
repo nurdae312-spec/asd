@@ -1,0 +1,3000 @@
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"name: {option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(f"Usage: python3 {sys.argv[0]} networkInterface")
+        sys.exit(-1)
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    ChannelFactoryInitialize(0, sys.argv[1])
+
+    test_option = TestOption(name=None, id=None)  
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    sport_client = SportClient() 
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+
+    print("Input \"list\" to list all test option ...")
+
+    while True:
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}\n")
+
+        if test_option.id == 0:
+            sport_client.Damp()
+        elif test_option.id == 1:
+            sport_client.StandUp()
+        elif test_option.id == 2:
+            sport_client.StandDown()
+        elif test_option.id == 3:
+            sport_client.Move(0.3,0,0)
+        elif test_option.id == 4:
+            sport_client.Move(0,0.3,0)
+        elif test_option.id == 5:
+            sport_client.Move(0,0,0.5)
+        elif test_option.id == 6:
+            sport_client.StopMove()
+        elif test_option.id == 7:
+            sport_client.SwitchGait(0)
+        elif test_option.id == 8:
+            sport_client.SwitchGait(1)
+        elif test_option.id == 9:
+            sport_client.RecoveryStand()
+
+        time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/b2w/low_level/b2w_stand_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+import unitree_legged_const as b2w
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+from unitree_sdk2py.b2.sport.sport_client import SportClient
+
+class Custom:
+    def __init__(self):
+        self.Kp = 1000.0
+        self.Kd = 10.0
+        self.time_consume = 0
+        self.rate_count = 0
+        self.sin_count = 0
+        self.motiontime = 0
+        self.dt = 0.002  
+
+        self.low_cmd = unitree_go_msg_dds__LowCmd_()  
+        self.low_state = None  
+
+        self.targetPos_1 = [0.0, 1.36, -2.65, 0.0, 1.36, -2.65,
+                             -0.2, 1.36, -2.65, 0.2, 1.36, -2.65]
+
+        self.targetPos_2 = [0.0, 0.67, -1.3, 0.0, 0.67, -1.3,
+                             0.0, 0.67, -1.3, 0.0, 0.67, -1.3]
+
+        self.targetPos_3 = [-0.65, 1.36, -2.65, 0.65, 1.36, -2.65,
+                             -0.65, 1.36, -2.65, 0.65, 1.36, -2.65]
+
+        self.startPos = [0.0] * 12
+        self.duration_1 = 800
+        self.duration_2 = 800
+        self.duration_3 = 2000
+        self.duration_4 = 1500
+        self.percent_1 = 0
+        self.percent_2 = 0
+        self.percent_3 = 0
+        self.percent_4 = 0
+
+        self.firstRun = True
+        self.done = False
+
+        # thread handling
+        self.lowCmdWriteThreadPtr = None
+
+        self.crc = CRC()
+
+    def Init(self):
+        self.InitLowCmd()
+
+        # create publisher #
+        self.lowcmd_publisher = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateMessageHandler, 10)
+
+        self.sc = SportClient()  
+        self.sc.SetTimeout(5.0)
+        self.sc.Init()
+
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.sc.StandDown()
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            name="writebasiccmd", interval=self.dt, target=self.LowCmdWrite, 
+        )
+        self.lowCmdWriteThreadPtr.Start()
+
+    def InitLowCmd(self):
+        self.low_cmd.head[0] = 0xFE
+        self.low_cmd.head[1] = 0xEF
+        self.low_cmd.level_flag = 0xFF
+        self.low_cmd.gpio = 0
+        for i in range(20):
+            self.low_cmd.motor_cmd[i].mode = 0x01  # (PMSM) mode
+            self.low_cmd.motor_cmd[i].q = b2w.PosStopF
+            self.low_cmd.motor_cmd[i].kp = 0
+            self.low_cmd.motor_cmd[i].dq = b2w.VelStopF
+            self.low_cmd.motor_cmd[i].kd = 0
+            self.low_cmd.motor_cmd[i].tau = 0
+
+    def LowStateMessageHandler(self, msg: LowState_):
+        self.low_state = msg
+
+    def LowCmdWrite(self):
+        if self.firstRun:
+            for i in range(12):
+                self.startPos[i] = self.low_state.motor_state[i].q
+            self.firstRun = False
+
+        self.percent_1 += 1.0 / self.duration_1
+        self.percent_1 = min(self.percent_1, 1)
+        if self.percent_1 < 1:
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_1) * self.startPos[i] + self.percent_1 * self.targetPos_1[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 <= 1):
+            self.percent_2 += 1.0 / self.duration_2
+            self.percent_2 = min(self.percent_2, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_2) * self.targetPos_1[i] + self.percent_2 * self.targetPos_2[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 < 1):
+            self.percent_3 += 1.0 / self.duration_3
+            self.percent_3 = min(self.percent_3, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = self.targetPos_2[i] 
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+            if self.percent_3 < 0.4:
+                for i in range(12, 16):
+                    self.low_cmd.motor_cmd[i].q = 0 
+                    self.low_cmd.motor_cmd[i].kp = 0
+                    self.low_cmd.motor_cmd[i].dq = 3
+                    self.low_cmd.motor_cmd[i].kd = self.Kd
+                    self.low_cmd.motor_cmd[i].tau = 0
+
+            if 0.4 <= self.percent_3 < 0.8:
+                for i in range(12, 16):
+                    self.low_cmd.motor_cmd[i].q = 0 
+                    self.low_cmd.motor_cmd[i].kp = 0
+                    self.low_cmd.motor_cmd[i].dq = -3
+                    self.low_cmd.motor_cmd[i].kd = self.Kd
+                    self.low_cmd.motor_cmd[i].tau = 0
+
+            if self.percent_3 >= 0.8:
+                for i in range(12, 16):
+                    self.low_cmd.motor_cmd[i].q = 0 
+                    self.low_cmd.motor_cmd[i].kp = 0
+                    self.low_cmd.motor_cmd[i].dq = 0
+                    self.low_cmd.motor_cmd[i].kd = self.Kd
+                    self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 == 1) and (self.percent_4 <= 1):
+            self.percent_4 += 1.0 / self.duration_4
+            self.percent_4 = min(self.percent_4, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_4) * self.targetPos_2[i] + self.percent_4 * self.targetPos_3[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:   
+        if custom.percent_4 == 1.0: 
+           time.sleep(1)
+           print("Done!")
+           sys.exit(-1)     
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/b2w/low_level/unitree_legged_const.py =====
+LegID = {
+    "FR_0": 0,  # Front right hip
+    "FR_1": 1,  # Front right thigh
+    "FR_2": 2,  # Front right calf
+    "FL_0": 3,
+    "FL_1": 4,
+    "FL_2": 5,
+    "RR_0": 6,
+    "RR_1": 7,
+    "RR_2": 8,
+    "RL_0": 9,
+    "RL_1": 10,
+    "RL_2": 11,
+    "FR_w": 12, # Front right wheel
+    "FL_w": 13, # Front left wheel
+    "RR_w": 14, # Rear right wheel
+    "RL_w": 15, # Rear left wheel
+}
+
+HIGHLEVEL = 0xEE
+LOWLEVEL = 0xFF
+TRIGERLEVEL = 0xF0
+PosStopF = 2.146e9
+VelStopF = 16000.0
+
+
+===== FILE: ./unitree_sdk2_python/example/g1/audio/g1_audio_client_example.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient
+from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(f"Usage: python3 {sys.argv[0]} networkInterface")
+        sys.exit(-1)
+
+    ChannelFactoryInitialize(0, sys.argv[1])
+
+    audio_client = AudioClient()  
+    audio_client.SetTimeout(10.0)
+    audio_client.Init()
+
+    sport_client = LocoClient()  
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+
+    ret = audio_client.GetVolume()
+    print("debug GetVolume: ",ret)
+
+    audio_client.SetVolume(85)
+
+    ret = audio_client.GetVolume()
+    print("debug GetVolume: ",ret)
+
+    sport_client.WaveHand()
+
+    audio_client.TtsMaker("大家好!我是宇树科技人形机器人。语音开发测试例程运行成功！ 很高兴认识你！",0)
+    time.sleep(8)
+    audio_client.TtsMaker("接下来测试灯带开发例程！",0)
+    time.sleep(1)
+    audio_client.LedControl(255,0,0)
+    time.sleep(1)
+    audio_client.LedControl(0,255,0)
+    time.sleep(1)
+    audio_client.LedControl(0,0,255)
+
+    time.sleep(3)
+    audio_client.TtsMaker("测试完毕，谢谢大家！",0)
+    
+
+
+===== FILE: ./unitree_sdk2_python/example/g1/audio/g1_audio_client_play_wav.py =====
+import sys
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient
+from wav import read_wav, play_pcm_stream
+
+def main():
+    if len(sys.argv) < 3:
+        print(f"Usage: python3 {sys.argv[0]} <network_interface> <wav_file_path>")
+        sys.exit(1)
+
+    net_interface = sys.argv[1]
+    wav_path = sys.argv[2]
+
+    ChannelFactoryInitialize(0, net_interface)
+    audioClient = AudioClient()
+    audioClient.SetTimeout(10.0)
+    audioClient.Init()
+
+    pcm_list, sample_rate, num_channels, is_ok = read_wav(wav_path)
+    print(f"[DEBUG] Read success: {is_ok}")
+    print(f"[DEBUG] Sample rate: {sample_rate} Hz")
+    print(f"[DEBUG] Channels: {num_channels}")
+    print(f"[DEBUG] PCM byte length: {len(pcm_list)}")
+    
+    if not is_ok or sample_rate != 16000 or num_channels != 1:
+        print("[ERROR] Failed to read WAV file or unsupported format (must be 16kHz mono)")
+        return
+
+    play_pcm_stream(audioClient, pcm_list, "example")
+
+    audioClient.PlayStop("example")
+
+if __name__ == "__main__":
+    main()
+
+
+
+===== FILE: ./unitree_sdk2_python/example/g1/audio/wav.py =====
+import struct
+import time
+
+def read_wav(filename):
+    try:
+        with open(filename, 'rb') as f:
+            def read(fmt):
+                return struct.unpack(fmt, f.read(struct.calcsize(fmt)))
+
+            # === Chunk Header ===
+            chunk_id, = read('<I')
+            if chunk_id != 0x46464952:  # "RIFF"
+                print(f"[ERROR] chunk_id != 'RIFF': {hex(chunk_id)}")
+                return [], -1, -1, False
+
+            _chunk_size, = read('<I')
+            format_tag, = read('<I')
+            if format_tag != 0x45564157:  # "WAVE"
+                print(f"[ERROR] format != 'WAVE': {hex(format_tag)}")
+                return [], -1, -1, False
+
+            # === Subchunk1: fmt ===
+            subchunk1_id, = read('<I')
+            subchunk1_size, = read('<I')
+
+            if subchunk1_id == 0x4B4E554A:  # JUNK
+                f.seek(subchunk1_size, 1)
+                subchunk1_id, = read('<I')
+                subchunk1_size, = read('<I')
+
+            if subchunk1_id != 0x20746D66:  # "fmt "
+                print(f"[ERROR] subchunk1_id != 'fmt ': {hex(subchunk1_id)}")
+                return [], -1, -1, False
+
+            if subchunk1_size not in [16, 18]:
+                print(f"[ERROR] subchunk1_size != 16 or 18: {subchunk1_size}")
+                return [], -1, -1, False
+
+            audio_format, = read('<H')
+            if audio_format != 1:
+                print(f"[ERROR] audio_format != PCM (1): {audio_format}")
+                return [], -1, -1, False
+
+            num_channels, = read('<H')
+            sample_rate, = read('<I')
+            byte_rate, = read('<I')
+            block_align, = read('<H')
+            bits_per_sample, = read('<H')
+
+            expected_byte_rate = sample_rate * num_channels * bits_per_sample // 8
+            if byte_rate != expected_byte_rate:
+                print(f"[ERROR] byte_rate mismatch: got {byte_rate}, expected {expected_byte_rate}")
+                return [], -1, -1, False
+
+            expected_align = num_channels * bits_per_sample // 8
+            if block_align != expected_align:
+                print(f"[ERROR] block_align mismatch: got {block_align}, expected {expected_align}")
+                return [], -1, -1, False
+
+            if bits_per_sample != 16:
+                print(f"[ERROR] Only 16-bit samples supported, got {bits_per_sample}")
+                return [], -1, -1, False
+
+            if subchunk1_size == 18:
+                extra_size, = read('<H')
+                if extra_size != 0:
+                    print(f"[ERROR] extra_size != 0: {extra_size}")
+                    return [], -1, -1, False
+
+            # === Subchunk2: data ===
+            while True:
+                subchunk2_id, subchunk2_size = read('<II')
+                if subchunk2_id == 0x61746164:  # "data"
+                    break
+                f.seek(subchunk2_size, 1)
+
+            raw_pcm = f.read(subchunk2_size)
+            if len(raw_pcm) != subchunk2_size:
+                print("[ERROR] Failed to read full PCM data")
+                return [], -1, -1, False
+
+            return list(raw_pcm), sample_rate, num_channels, True
+
+    except Exception as e:
+        print(f"[ERROR] read_wave() failed: {e}")
+        return [], -1, -1, False
+
+
+def write_wave(filename, sample_rate, samples, num_channels=1):
+    try:
+        import array
+        if isinstance(samples[0], int):
+            samples = array.array('h', samples)
+
+        subchunk2_size = len(samples) * 2
+        chunk_size = 36 + subchunk2_size
+
+        with open(filename, 'wb') as f:
+            # RIFF chunk
+            f.write(struct.pack('<I', 0x46464952))  # "RIFF"
+            f.write(struct.pack('<I', chunk_size))
+            f.write(struct.pack('<I', 0x45564157))  # "WAVE"
+
+            # fmt subchunk
+            f.write(struct.pack('<I', 0x20746D66))  # "fmt "
+            f.write(struct.pack('<I', 16))          # PCM
+            f.write(struct.pack('<H', 1))           # PCM format
+            f.write(struct.pack('<H', num_channels))
+            f.write(struct.pack('<I', sample_rate))
+            f.write(struct.pack('<I', sample_rate * num_channels * 2))  # byte_rate
+            f.write(struct.pack('<H', num_channels * 2))                # block_align
+            f.write(struct.pack('<H', 16))                              # bits per sample
+
+            # data subchunk
+            f.write(struct.pack('<I', 0x61746164))  # "data"
+            f.write(struct.pack('<I', subchunk2_size))
+            f.write(samples.tobytes())
+
+        return True
+    except Exception as e:
+        print(f"[ERROR] write_wave() failed: {e}")
+        return False
+
+
+def play_pcm_stream(client, pcm_list, stream_name="example", chunk_size=96000, sleep_time=1.0, verbose=False):
+    """
+    Play PCM audio stream (16-bit little-endian format), sending data in chunks.
+
+    Parameters:
+        client: An object with a PlayStream method
+        pcm_list: list[int], PCM audio data in int16 format
+        stream_name: Stream name, default is "example"
+        chunk_size: Number of bytes to send per chunk, default is 96000 (3 seconds at 16kHz)
+        sleep_time: Delay between chunks in seconds
+    """
+    pcm_data = bytes(pcm_list)
+    stream_id = str(int(time.time() * 1000))  # Unique stream ID based on current timestamp
+    offset = 0
+    chunk_index = 0
+    total_size = len(pcm_data)
+
+    while offset < total_size:
+        remaining = total_size - offset
+        current_chunk_size = min(chunk_size, remaining)
+        chunk = pcm_data[offset:offset + current_chunk_size]
+
+        if verbose:
+            # Print info about the current chunk
+            print(f"[CHUNK {chunk_index}] offset = {offset}, size = {current_chunk_size} bytes")
+            print("  First 10 samples (int16): ", end="")
+            for i in range(0, min(20, len(chunk) - 1), 2):
+                sample = struct.unpack_from('<h', chunk, i)[0]
+                print(sample, end=" ")
+            print()
+
+        # Send the chunk
+        ret_code, _ = client.PlayStream(stream_name, stream_id, chunk)
+        if ret_code != 0:
+            print(f"[ERROR] Failed to send chunk {chunk_index}, return code: {ret_code}")
+            break
+        else:
+            print(f"[INFO] Chunk {chunk_index} sent successfully")
+
+        offset += current_chunk_size
+        chunk_index += 1
+        time.sleep(sleep_time)
+
+===== FILE: ./unitree_sdk2_python/example/g1/high_level/g1_arm5_sdk_dds_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+
+import numpy as np
+
+kPi = 3.141592654
+kPi_2 = 1.57079632
+
+class G1JointIndex:
+    # Left leg
+    LeftHipPitch = 0
+    LeftHipRoll = 1
+    LeftHipYaw = 2
+    LeftKnee = 3
+    LeftAnklePitch = 4
+    LeftAnkleB = 4
+    LeftAnkleRoll = 5
+    LeftAnkleA = 5
+
+    # Right leg
+    RightHipPitch = 6
+    RightHipRoll = 7
+    RightHipYaw = 8
+    RightKnee = 9
+    RightAnklePitch = 10
+    RightAnkleB = 10
+    RightAnkleRoll = 11
+    RightAnkleA = 11
+
+    WaistYaw = 12
+    WaistRoll = 13        # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistA = 13           # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistPitch = 14       # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistB = 14           # NOTE: INVALID for g1 23dof/29dof with waist locked
+
+    # Left arm
+    LeftShoulderPitch = 15
+    LeftShoulderRoll = 16
+    LeftShoulderYaw = 17
+    LeftElbow = 18
+    LeftWristRoll = 19
+    LeftWristPitch = 20   # NOTE: INVALID for g1 23dof
+    LeftWristYaw = 21     # NOTE: INVALID for g1 23dof
+
+    # Right arm
+    RightShoulderPitch = 22
+    RightShoulderRoll = 23
+    RightShoulderYaw = 24
+    RightElbow = 25
+    RightWristRoll = 26
+    RightWristPitch = 27  # NOTE: INVALID for g1 23dof
+    RightWristYaw = 28    # NOTE: INVALID for g1 23dof
+
+    kNotUsedJoint = 29 # NOTE: Weight
+
+class Custom:
+    def __init__(self):
+        self.time_ = 0.0
+        self.control_dt_ = 0.02  
+        self.duration_ = 3.0   
+        self.counter_ = 0
+        self.weight = 0.
+        self.weight_rate = 0.2
+        self.kp = 60.
+        self.kd = 1.5
+        self.dq = 0.
+        self.tau_ff = 0.
+        self.mode_machine_ = 0
+        self.low_cmd = unitree_hg_msg_dds__LowCmd_()  
+        self.low_state = None 
+        self.first_update_low_state = False
+        self.crc = CRC()
+        self.done = False
+
+        self.target_pos = [
+            0.0,      kPi_2,  0.0,    kPi_2,  0.0,
+            0.0,     -kPi_2,  0.0,    kPi_2,  0.0,
+            0.0,      0.0,    0.0
+        ]
+
+        self.arm_joints = [
+          G1JointIndex.LeftShoulderPitch,  G1JointIndex.LeftShoulderRoll,
+          G1JointIndex.LeftShoulderYaw,    G1JointIndex.LeftElbow,
+          G1JointIndex.LeftWristRoll,
+          G1JointIndex.RightShoulderPitch, G1JointIndex.RightShoulderRoll,
+          G1JointIndex.RightShoulderYaw,   G1JointIndex.RightElbow,
+          G1JointIndex.RightWristRoll,
+          G1JointIndex.WaistYaw,
+          G1JointIndex.WaistRoll,
+          G1JointIndex.WaistPitch
+        ]
+
+    def Init(self):
+        # create publisher #
+        self.arm_sdk_publisher = ChannelPublisher("rt/arm_sdk", LowCmd_)
+        self.arm_sdk_publisher.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateHandler, 10)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=self.control_dt_, target=self.LowCmdWrite, name="control"
+        )
+        while self.first_update_low_state == False:
+            time.sleep(1)
+
+        if self.first_update_low_state == True:
+            self.lowCmdWriteThreadPtr.Start()
+
+    def LowStateHandler(self, msg: LowState_):
+        self.low_state = msg
+
+        if self.first_update_low_state == False:
+            self.first_update_low_state = True
+        
+    def LowCmdWrite(self):
+        self.time_ += self.control_dt_
+
+        if self.time_ < self.duration_ :
+          # [Stage 1]: set robot to zero posture
+          self.low_cmd.motor_cmd[G1JointIndex.kNotUsedJoint].q =  1 # 1:Enable arm_sdk, 0:Disable arm_sdk
+          for i,joint in enumerate(self.arm_joints):
+            ratio = np.clip(self.time_ / self.duration_, 0.0, 1.0)
+            self.low_cmd.motor_cmd[joint].tau = 0. 
+            self.low_cmd.motor_cmd[joint].q = (1.0 - ratio) * self.low_state.motor_state[joint].q 
+            self.low_cmd.motor_cmd[joint].dq = 0. 
+            self.low_cmd.motor_cmd[joint].kp = self.kp 
+            self.low_cmd.motor_cmd[joint].kd = self.kd
+
+        elif self.time_ < self.duration_ * 3 :
+          # [Stage 2]: lift arms up
+          for i,joint in enumerate(self.arm_joints):
+              ratio = np.clip((self.time_ - self.duration_) / (self.duration_ * 2), 0.0, 1.0)
+              self.low_cmd.motor_cmd[joint].tau = 0. 
+              self.low_cmd.motor_cmd[joint].q = ratio * self.target_pos[i] + (1.0 - ratio) * self.low_state.motor_state[joint].q 
+              self.low_cmd.motor_cmd[joint].dq = 0. 
+              self.low_cmd.motor_cmd[joint].kp = self.kp 
+              self.low_cmd.motor_cmd[joint].kd = self.kd
+
+        elif self.time_ < self.duration_ * 6 :
+          # [Stage 3]: set robot back to zero posture
+          for i,joint in enumerate(self.arm_joints):
+              ratio = np.clip((self.time_ - self.duration_*3) / (self.duration_ * 3), 0.0, 1.0)
+              self.low_cmd.motor_cmd[joint].tau = 0. 
+              self.low_cmd.motor_cmd[joint].q = (1.0 - ratio) * self.low_state.motor_state[joint].q
+              self.low_cmd.motor_cmd[joint].dq = 0. 
+              self.low_cmd.motor_cmd[joint].kp = self.kp 
+              self.low_cmd.motor_cmd[joint].kd = self.kd
+
+        elif self.time_ < self.duration_ * 7 :
+          # [Stage 4]: release arm_sdk
+          for i,joint in enumerate(self.arm_joints):
+              ratio = np.clip((self.time_ - self.duration_*6) / (self.duration_), 0.0, 1.0)
+              self.low_cmd.motor_cmd[G1JointIndex.kNotUsedJoint].q =  (1 - ratio) # 1:Enable arm_sdk, 0:Disable arm_sdk
+        
+        else:
+            self.done = True
+  
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.arm_sdk_publisher.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:        
+        time.sleep(1)
+        if custom.done: 
+           print("Done!")
+           sys.exit(-1)     
+
+===== FILE: ./unitree_sdk2_python/example/g1/high_level/g1_arm7_sdk_dds_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+
+import numpy as np
+
+kPi = 3.141592654
+kPi_2 = 1.57079632
+
+class G1JointIndex:
+    # Left leg
+    LeftHipPitch = 0
+    LeftHipRoll = 1
+    LeftHipYaw = 2
+    LeftKnee = 3
+    LeftAnklePitch = 4
+    LeftAnkleB = 4
+    LeftAnkleRoll = 5
+    LeftAnkleA = 5
+
+    # Right leg
+    RightHipPitch = 6
+    RightHipRoll = 7
+    RightHipYaw = 8
+    RightKnee = 9
+    RightAnklePitch = 10
+    RightAnkleB = 10
+    RightAnkleRoll = 11
+    RightAnkleA = 11
+
+    WaistYaw = 12
+    WaistRoll = 13        # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistA = 13           # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistPitch = 14       # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistB = 14           # NOTE: INVALID for g1 23dof/29dof with waist locked
+
+    # Left arm
+    LeftShoulderPitch = 15
+    LeftShoulderRoll = 16
+    LeftShoulderYaw = 17
+    LeftElbow = 18
+    LeftWristRoll = 19
+    LeftWristPitch = 20   # NOTE: INVALID for g1 23dof
+    LeftWristYaw = 21     # NOTE: INVALID for g1 23dof
+
+    # Right arm
+    RightShoulderPitch = 22
+    RightShoulderRoll = 23
+    RightShoulderYaw = 24
+    RightElbow = 25
+    RightWristRoll = 26
+    RightWristPitch = 27  # NOTE: INVALID for g1 23dof
+    RightWristYaw = 28    # NOTE: INVALID for g1 23dof
+
+    kNotUsedJoint = 29 # NOTE: Weight
+
+class Custom:
+    def __init__(self):
+        self.time_ = 0.0
+        self.control_dt_ = 0.02  
+        self.duration_ = 3.0   
+        self.counter_ = 0
+        self.weight = 0.
+        self.weight_rate = 0.2
+        self.kp = 60.
+        self.kd = 1.5
+        self.dq = 0.
+        self.tau_ff = 0.
+        self.mode_machine_ = 0
+        self.low_cmd = unitree_hg_msg_dds__LowCmd_()  
+        self.low_state = None 
+        self.first_update_low_state = False
+        self.crc = CRC()
+        self.done = False
+
+        self.target_pos = [
+            0., kPi_2,  0., kPi_2, 0., 0., 0.,
+            0., -kPi_2, 0., kPi_2, 0., 0., 0., 
+            0, 0, 0
+        ]
+
+        self.arm_joints = [
+          G1JointIndex.LeftShoulderPitch,  G1JointIndex.LeftShoulderRoll,
+          G1JointIndex.LeftShoulderYaw,    G1JointIndex.LeftElbow,
+          G1JointIndex.LeftWristRoll,      G1JointIndex.LeftWristPitch,
+          G1JointIndex.LeftWristYaw,
+          G1JointIndex.RightShoulderPitch, G1JointIndex.RightShoulderRoll,
+          G1JointIndex.RightShoulderYaw,   G1JointIndex.RightElbow,
+          G1JointIndex.RightWristRoll,     G1JointIndex.RightWristPitch,
+          G1JointIndex.RightWristYaw,
+          G1JointIndex.WaistYaw,
+          G1JointIndex.WaistRoll,
+          G1JointIndex.WaistPitch
+        ]
+
+    def Init(self):
+        # create publisher #
+        self.arm_sdk_publisher = ChannelPublisher("rt/arm_sdk", LowCmd_)
+        self.arm_sdk_publisher.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateHandler, 10)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=self.control_dt_, target=self.LowCmdWrite, name="control"
+        )
+        while self.first_update_low_state == False:
+            time.sleep(1)
+
+        if self.first_update_low_state == True:
+            self.lowCmdWriteThreadPtr.Start()
+
+    def LowStateHandler(self, msg: LowState_):
+        self.low_state = msg
+
+        if self.first_update_low_state == False:
+            self.first_update_low_state = True
+        
+    def LowCmdWrite(self):
+        self.time_ += self.control_dt_
+
+        if self.time_ < self.duration_ :
+          # [Stage 1]: set robot to zero posture
+          self.low_cmd.motor_cmd[G1JointIndex.kNotUsedJoint].q =  1 # 1:Enable arm_sdk, 0:Disable arm_sdk
+          for i,joint in enumerate(self.arm_joints):
+            ratio = np.clip(self.time_ / self.duration_, 0.0, 1.0)
+            self.low_cmd.motor_cmd[joint].tau = 0. 
+            self.low_cmd.motor_cmd[joint].q = (1.0 - ratio) * self.low_state.motor_state[joint].q 
+            self.low_cmd.motor_cmd[joint].dq = 0. 
+            self.low_cmd.motor_cmd[joint].kp = self.kp 
+            self.low_cmd.motor_cmd[joint].kd = self.kd
+
+        elif self.time_ < self.duration_ * 3 :
+          # [Stage 2]: lift arms up
+          for i,joint in enumerate(self.arm_joints):
+              ratio = np.clip((self.time_ - self.duration_) / (self.duration_ * 2), 0.0, 1.0)
+              self.low_cmd.motor_cmd[joint].tau = 0. 
+              self.low_cmd.motor_cmd[joint].q = ratio * self.target_pos[i] + (1.0 - ratio) * self.low_state.motor_state[joint].q 
+              self.low_cmd.motor_cmd[joint].dq = 0. 
+              self.low_cmd.motor_cmd[joint].kp = self.kp 
+              self.low_cmd.motor_cmd[joint].kd = self.kd
+
+        elif self.time_ < self.duration_ * 6 :
+          # [Stage 3]: set robot back to zero posture
+          for i,joint in enumerate(self.arm_joints):
+              ratio = np.clip((self.time_ - self.duration_*3) / (self.duration_ * 3), 0.0, 1.0)
+              self.low_cmd.motor_cmd[joint].tau = 0. 
+              self.low_cmd.motor_cmd[joint].q = (1.0 - ratio) * self.low_state.motor_state[joint].q
+              self.low_cmd.motor_cmd[joint].dq = 0. 
+              self.low_cmd.motor_cmd[joint].kp = self.kp 
+              self.low_cmd.motor_cmd[joint].kd = self.kd
+
+        elif self.time_ < self.duration_ * 7 :
+          # [Stage 4]: release arm_sdk
+          for i,joint in enumerate(self.arm_joints):
+              ratio = np.clip((self.time_ - self.duration_*6) / (self.duration_), 0.0, 1.0)
+              self.low_cmd.motor_cmd[G1JointIndex.kNotUsedJoint].q =  (1 - ratio) # 1:Enable arm_sdk, 0:Disable arm_sdk
+        
+        else:
+            self.done = True
+  
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.arm_sdk_publisher.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:        
+        time.sleep(1)
+        if custom.done: 
+           print("Done!")
+           sys.exit(-1)    
+
+===== FILE: ./unitree_sdk2_python/example/g1/high_level/g1_arm_action_example.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.g1.arm.g1_arm_action_client import G1ArmActionClient
+from unitree_sdk2py.g1.arm.g1_arm_action_client import action_map
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="release arm", id=0),     
+    TestOption(name="shake hand", id=1),    
+    TestOption(name="high five", id=2), 
+    TestOption(name="hug", id=3), 
+    TestOption(name="high wave", id=4),
+    TestOption(name="clap", id=5), 
+    TestOption(name="face wave", id=6),
+    TestOption(name="left kiss", id=7),
+    TestOption(name="heart", id=8),
+    TestOption(name="right heart", id=9),
+    TestOption(name="hands up", id=10),
+    TestOption(name="x-ray", id=11),
+    TestOption(name="right hand up", id=12),
+    TestOption(name="reject", id=13),
+    TestOption(name="right kiss", id=14), 
+    TestOption(name="two-hand kiss", id=15),  
+    
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"{option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(f"Usage: python3 {sys.argv[0]} networkInterface")
+        sys.exit(-1)
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    ChannelFactoryInitialize(0, sys.argv[1])
+
+    test_option = TestOption(name=None, id=None) 
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    armAction_client = G1ArmActionClient()  
+    armAction_client.SetTimeout(10.0)
+    armAction_client.Init()
+
+    # actionList = armAction_client.GetActionList()
+    # print("actionList\n",actionList)
+
+    print("Input \"list\" to list all test option ...")
+    while True:
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}")
+
+        if test_option.id == 0:
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 1:
+            armAction_client.ExecuteAction(action_map.get("shake hand"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 2:
+            armAction_client.ExecuteAction(action_map.get("high five"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 3:
+            armAction_client.ExecuteAction(action_map.get("hug"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 4:
+            armAction_client.ExecuteAction(action_map.get("high wave"))
+        elif test_option.id == 5:
+            armAction_client.ExecuteAction(action_map.get("clap"))
+        elif test_option.id == 6:
+            armAction_client.ExecuteAction(action_map.get("face wave"))
+        elif test_option.id == 7:
+            armAction_client.ExecuteAction(action_map.get("left kiss"))
+        elif test_option.id == 8:
+            armAction_client.ExecuteAction(action_map.get("heart"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 9:
+            armAction_client.ExecuteAction(action_map.get("right heart"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 10:
+            armAction_client.ExecuteAction(action_map.get("hands up"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 11:
+            armAction_client.ExecuteAction(action_map.get("x-ray"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 12:
+            armAction_client.ExecuteAction(action_map.get("right hand up"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 13:
+            armAction_client.ExecuteAction(action_map.get("reject"))
+            time.sleep(2)
+            armAction_client.ExecuteAction(action_map.get("release arm"))
+        elif test_option.id == 14:
+            armAction_client.ExecuteAction(action_map.get("right kiss"))
+        elif test_option.id == 15:
+            armAction_client.ExecuteAction(action_map.get("two-hand kiss"))
+
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/g1/high_level/g1_loco_client_example.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__SportModeState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
+from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+import math
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="damp", id=0),         
+    TestOption(name="Squat2StandUp", id=1),     
+    TestOption(name="StandUp2Squat", id=2),   
+    TestOption(name="move forward", id=3),         
+    TestOption(name="move lateral", id=4),    
+    TestOption(name="move rotate", id=5),  
+    TestOption(name="low stand", id=6),  
+    TestOption(name="high stand", id=7),    
+    TestOption(name="zero torque", id=8),
+    TestOption(name="wave hand1", id=9), # wave hand without turning around
+    TestOption(name="wave hand2", id=10), # wave hand and trun around  
+    TestOption(name="shake hand", id=11),     
+    TestOption(name="Lie2StandUp", id=12),     
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"{option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(f"Usage: python3 {sys.argv[0]} networkInterface")
+        sys.exit(-1)
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    ChannelFactoryInitialize(0, sys.argv[1])
+
+    test_option = TestOption(name=None, id=None) 
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    sport_client = LocoClient()  
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+
+    print("Input \"list\" to list all test option ...")
+    while True:
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}")
+
+        if test_option.id == 0:
+            sport_client.Damp()
+        elif test_option.id == 1:
+            sport_client.Damp()
+            time.sleep(0.5)
+            sport_client.Squat2StandUp()
+        elif test_option.id == 2:
+            sport_client.StandUp2Squat()
+        elif test_option.id == 3:
+            sport_client.Move(0.3,0,0)
+        elif test_option.id == 4:
+            sport_client.Move(0,0.3,0)
+        elif test_option.id == 5:
+            sport_client.Move(0,0,0.3)
+        elif test_option.id == 6:
+            sport_client.LowStand()
+        elif test_option.id == 7:
+            sport_client.HighStand()
+        elif test_option.id == 8:
+            sport_client.ZeroTorque()
+        elif test_option.id == 9:
+            sport_client.WaveHand()
+        elif test_option.id == 10:
+            sport_client.WaveHand(True)
+        elif test_option.id == 11:
+            sport_client.ShakeHand()
+            time.sleep(3)
+            sport_client.ShakeHand()
+        elif test_option.id == 12:
+            sport_client.Damp()
+            time.sleep(0.5)
+            sport_client.Lie2StandUp() # When using the Lie2StandUp function, ensure that the robot faces up and the ground is hard, flat and rough.
+
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/g1/low_level/g1_low_level_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+
+import numpy as np
+
+G1_NUM_MOTOR = 29
+
+Kp = [
+    60, 60, 60, 100, 40, 40,      # legs
+    60, 60, 60, 100, 40, 40,      # legs
+    60, 40, 40,                   # waist
+    40, 40, 40, 40,  40, 40, 40,  # arms
+    40, 40, 40, 40,  40, 40, 40   # arms
+]
+
+Kd = [
+    1, 1, 1, 2, 1, 1,     # legs
+    1, 1, 1, 2, 1, 1,     # legs
+    1, 1, 1,              # waist
+    1, 1, 1, 1, 1, 1, 1,  # arms
+    1, 1, 1, 1, 1, 1, 1   # arms 
+]
+
+class G1JointIndex:
+    LeftHipPitch = 0
+    LeftHipRoll = 1
+    LeftHipYaw = 2
+    LeftKnee = 3
+    LeftAnklePitch = 4
+    LeftAnkleB = 4
+    LeftAnkleRoll = 5
+    LeftAnkleA = 5
+    RightHipPitch = 6
+    RightHipRoll = 7
+    RightHipYaw = 8
+    RightKnee = 9
+    RightAnklePitch = 10
+    RightAnkleB = 10
+    RightAnkleRoll = 11
+    RightAnkleA = 11
+    WaistYaw = 12
+    WaistRoll = 13        # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistA = 13           # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistPitch = 14       # NOTE: INVALID for g1 23dof/29dof with waist locked
+    WaistB = 14           # NOTE: INVALID for g1 23dof/29dof with waist locked
+    LeftShoulderPitch = 15
+    LeftShoulderRoll = 16
+    LeftShoulderYaw = 17
+    LeftElbow = 18
+    LeftWristRoll = 19
+    LeftWristPitch = 20   # NOTE: INVALID for g1 23dof
+    LeftWristYaw = 21     # NOTE: INVALID for g1 23dof
+    RightShoulderPitch = 22
+    RightShoulderRoll = 23
+    RightShoulderYaw = 24
+    RightElbow = 25
+    RightWristRoll = 26
+    RightWristPitch = 27  # NOTE: INVALID for g1 23dof
+    RightWristYaw = 28    # NOTE: INVALID for g1 23dof
+
+
+class Mode:
+    PR = 0  # Series Control for Pitch/Roll Joints
+    AB = 1  # Parallel Control for A/B Joints
+
+class Custom:
+    def __init__(self):
+        self.time_ = 0.0
+        self.control_dt_ = 0.002  # [2ms]
+        self.duration_ = 3.0    # [3 s]
+        self.counter_ = 0
+        self.mode_pr_ = Mode.PR
+        self.mode_machine_ = 0
+        self.low_cmd = unitree_hg_msg_dds__LowCmd_()  
+        self.low_state = None 
+        self.update_mode_machine_ = False
+        self.crc = CRC()
+
+    def Init(self):
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+        # create publisher #
+        self.lowcmd_publisher_ = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher_.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateHandler, 10)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=self.control_dt_, target=self.LowCmdWrite, name="control"
+        )
+        while self.update_mode_machine_ == False:
+            time.sleep(1)
+
+        if self.update_mode_machine_ == True:
+            self.lowCmdWriteThreadPtr.Start()
+
+    def LowStateHandler(self, msg: LowState_):
+        self.low_state = msg
+
+        if self.update_mode_machine_ == False:
+            self.mode_machine_ = self.low_state.mode_machine
+            self.update_mode_machine_ = True
+        
+        self.counter_ +=1
+        if (self.counter_ % 500 == 0) :
+            self.counter_ = 0
+            print(self.low_state.imu_state.rpy)
+
+    def LowCmdWrite(self):
+        self.time_ += self.control_dt_
+
+        if self.time_ < self.duration_ :
+            # [Stage 1]: set robot to zero posture
+            for i in range(G1_NUM_MOTOR):
+                ratio = np.clip(self.time_ / self.duration_, 0.0, 1.0)
+                self.low_cmd.mode_pr = Mode.PR
+                self.low_cmd.mode_machine = self.mode_machine_
+                self.low_cmd.motor_cmd[i].mode =  1 # 1:Enable, 0:Disable
+                self.low_cmd.motor_cmd[i].tau = 0. 
+                self.low_cmd.motor_cmd[i].q = (1.0 - ratio) * self.low_state.motor_state[i].q 
+                self.low_cmd.motor_cmd[i].dq = 0. 
+                self.low_cmd.motor_cmd[i].kp = Kp[i] 
+                self.low_cmd.motor_cmd[i].kd = Kd[i]
+
+        elif self.time_ < self.duration_ * 2 :
+            # [Stage 2]: swing ankle using PR mode
+            max_P = np.pi * 30.0 / 180.0
+            max_R = np.pi * 10.0 / 180.0
+            t = self.time_ - self.duration_
+            L_P_des = max_P * np.sin(2.0 * np.pi * t)
+            L_R_des = max_R * np.sin(2.0 * np.pi * t)
+            R_P_des = max_P * np.sin(2.0 * np.pi * t)
+            R_R_des = -max_R * np.sin(2.0 * np.pi * t)
+
+            self.low_cmd.mode_pr = Mode.PR
+            self.low_cmd.mode_machine = self.mode_machine_
+            self.low_cmd.motor_cmd[G1JointIndex.LeftAnklePitch].q = L_P_des
+            self.low_cmd.motor_cmd[G1JointIndex.LeftAnkleRoll].q = L_R_des
+            self.low_cmd.motor_cmd[G1JointIndex.RightAnklePitch].q = R_P_des
+            self.low_cmd.motor_cmd[G1JointIndex.RightAnkleRoll].q = R_R_des
+
+        else :
+            # [Stage 3]: swing ankle using AB mode
+            max_A = np.pi * 30.0 / 180.0
+            max_B = np.pi * 10.0 / 180.0
+            t = self.time_ - self.duration_ * 2
+            L_A_des = max_A * np.sin(2.0 * np.pi * t)
+            L_B_des = max_B * np.sin(2.0 * np.pi * t + np.pi)
+            R_A_des = -max_A * np.sin(2.0 * np.pi * t)
+            R_B_des = -max_B * np.sin(2.0 * np.pi * t + np.pi)
+
+            self.low_cmd.mode_pr = Mode.AB
+            self.low_cmd.mode_machine = self.mode_machine_
+            self.low_cmd.motor_cmd[G1JointIndex.LeftAnkleA].q = L_A_des
+            self.low_cmd.motor_cmd[G1JointIndex.LeftAnkleB].q = L_B_des
+            self.low_cmd.motor_cmd[G1JointIndex.RightAnkleA].q = R_A_des
+            self.low_cmd.motor_cmd[G1JointIndex.RightAnkleB].q = R_B_des
+            
+            max_WristYaw = np.pi * 30.0 / 180.0
+            L_WristYaw_des = max_WristYaw * np.sin(2.0 * np.pi * t)
+            R_WristYaw_des = max_WristYaw * np.sin(2.0 * np.pi * t)
+            self.low_cmd.motor_cmd[G1JointIndex.LeftWristRoll].q = L_WristYaw_des
+            self.low_cmd.motor_cmd[G1JointIndex.RightWristRoll].q = R_WristYaw_des
+    
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher_.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:        
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/g1/readme.md =====
+This example is a test of Unitree G1/H1-2 robot.
+
+**Note:** 
+idl/unitree_go is used for Unitree Go2/B2/H1/B2w/Go2w robots
+idl/unitree_hg is used for Unitree G1/H1-2 robots
+
+
+===== FILE: ./unitree_sdk2_python/example/go2/front_camera/camera_opencv.py =====
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.video.video_client import VideoClient
+import cv2
+import numpy as np
+import sys
+
+
+if __name__ == "__main__":
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    client = VideoClient()  # Create a video client
+    client.SetTimeout(3.0)
+    client.Init()
+
+    code, data = client.GetImageSample()
+
+    # Request normal when code==0
+    while code == 0:
+        # Get Image data from Go2 robot
+        code, data = client.GetImageSample()
+
+        # Convert to numpy image
+        image_data = np.frombuffer(bytes(data), dtype=np.uint8)
+        image = cv2.imdecode(image_data, cv2.IMREAD_COLOR)
+
+        # Display image
+        cv2.imshow("front_camera", image)
+        # Press ESC to stop
+        if cv2.waitKey(20) == 27:
+            break
+
+    if code != 0:
+        print("Get image sample error. code:", code)
+    else:
+        # Capture an image
+        cv2.imwrite("front_image.jpg", image)
+
+    cv2.destroyWindow("front_camera")
+
+
+===== FILE: ./unitree_sdk2_python/example/go2/front_camera/capture_image.py =====
+import time
+import os
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.video.video_client import VideoClient
+
+if __name__ == "__main__":
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    client = VideoClient()
+    client.SetTimeout(3.0)
+    client.Init()
+
+    print("##################GetImageSample###################")
+    code, data = client.GetImageSample()
+
+    if code != 0:
+        print("get image sample error. code:", code)
+    else:
+        imageName = "./img.jpg"
+        print("ImageName:", imageName)
+
+        with open(imageName, "+wb") as f:
+            f.write(bytes(data))
+
+    time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/go2/high_level/go2_sport_client.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__SportModeState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
+from unitree_sdk2py.go2.sport.sport_client import (
+    SportClient,
+    PathPoint,
+    SPORT_PATH_POINT_SIZE,
+)
+import math
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="damp", id=0),         
+    TestOption(name="stand_up", id=1),     
+    TestOption(name="stand_down", id=2),   
+    TestOption(name="move forward", id=3),         
+    TestOption(name="move lateral", id=4),    
+    TestOption(name="move rotate", id=5),  
+    TestOption(name="stop_move", id=6),  
+    TestOption(name="hand stand", id=7),
+    TestOption(name="balanced stand", id=9),     
+    TestOption(name="recovery", id=10),       
+    TestOption(name="left flip", id=11),      
+    TestOption(name="back flip", id=12),
+    TestOption(name="free walk", id=13),  
+    TestOption(name="free bound", id=14), 
+    TestOption(name="free avoid", id=15),  
+    TestOption(name="walk upright", id=17),
+    TestOption(name="cross step", id=18),
+    TestOption(name="free jump", id=19)       
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"{option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+if __name__ == "__main__":
+
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    test_option = TestOption(name=None, id=None) 
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    sport_client = SportClient()  
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+    while True:
+
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}\n")
+
+        if test_option.id == 0:
+            sport_client.Damp()
+        elif test_option.id == 1:
+            sport_client.StandUp()
+        elif test_option.id == 2:
+            sport_client.StandDown()
+        elif test_option.id == 3:
+            ret = sport_client.Move(0.3,0,0)
+            print("ret: ",ret)
+        elif test_option.id == 4:
+            sport_client.Move(0,0.3,0)
+        elif test_option.id == 5:
+            sport_client.Move(0,0,0.5)
+        elif test_option.id == 6:
+            sport_client.StopMove()
+        elif test_option.id == 7:
+            sport_client.HandStand(True)
+            time.sleep(4)
+            sport_client.HandStand(False)
+        elif test_option.id == 9:
+            sport_client.BalanceStand()
+        elif test_option.id == 10:
+            sport_client.RecoveryStand()
+        elif test_option.id == 11:
+            ret = sport_client.LeftFlip()
+            print("ret: ",ret)
+        elif test_option.id == 12:
+            ret = sport_client.BackFlip()
+            print("ret: ",ret)
+        elif test_option.id == 13:
+            ret = sport_client.FreeWalk()
+            print("ret: ",ret)
+        elif test_option.id == 14:
+            ret = sport_client.FreeBound(True)
+            print("ret: ",ret)
+            time.sleep(2)
+            ret = sport_client.FreeBound(False)
+            print("ret: ",ret)
+        elif test_option.id == 15:
+            ret = sport_client.FreeAvoid(True)
+            print("ret: ",ret)
+            time.sleep(2)
+            ret = sport_client.FreeAvoid(False)
+            print("ret: ",ret)
+        elif test_option.id == 17:
+            ret = sport_client.WalkUpright(True)
+            print("ret: ",ret)
+            time.sleep(4)
+            ret = sport_client.WalkUpright(False)
+            print("ret: ",ret)
+        elif test_option.id == 18:
+            ret = sport_client.CrossStep(True)
+            print("ret: ",ret)
+            time.sleep(4)
+            ret = sport_client.CrossStep(False)
+            print("ret: ",ret)
+        elif test_option.id == 19:
+            ret = sport_client.FreeJump(True)
+            print("ret: ",ret)
+            time.sleep(4)
+            ret = sport_client.FreeJump(False)
+            print("ret: ",ret)
+
+        time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/go2/high_level/go2_utlidar_switch.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.std_msgs.msg.dds_ import String_
+from unitree_sdk2py.idl.default import std_msgs_msg_dds__String_
+
+class Custom:
+    def __init__(self):
+        # create publisher #
+        self.publisher = ChannelPublisher("rt/utlidar/switch", String_)
+        self.publisher.Init()
+        self.low_cmd = std_msgs_msg_dds__String_()   
+
+    def go2_utlidar_switch(self,status):
+        if status == "OFF":
+            self.low_cmd.data = "OFF"
+        elif status == "ON":
+            self.low_cmd.data = "ON"
+
+        self.publisher.Write(self.low_cmd)
+        
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.go2_utlidar_switch("OFF")
+
+
+
+
+
+===== FILE: ./unitree_sdk2_python/example/go2/low_level/go2_stand_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+import unitree_legged_const as go2
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+from unitree_sdk2py.go2.sport.sport_client import SportClient
+
+class Custom:
+    def __init__(self):
+        self.Kp = 60.0
+        self.Kd = 5.0
+        self.time_consume = 0
+        self.rate_count = 0
+        self.sin_count = 0
+        self.motiontime = 0
+        self.dt = 0.002  # 0.001~0.01
+
+        self.low_cmd = unitree_go_msg_dds__LowCmd_()  
+        self.low_state = None  
+
+        self._targetPos_1 = [0.0, 1.36, -2.65, 0.0, 1.36, -2.65,
+                             -0.2, 1.36, -2.65, 0.2, 1.36, -2.65]
+        self._targetPos_2 = [0.0, 0.67, -1.3, 0.0, 0.67, -1.3,
+                             0.0, 0.67, -1.3, 0.0, 0.67, -1.3]
+        self._targetPos_3 = [-0.35, 1.36, -2.65, 0.35, 1.36, -2.65,
+                             -0.5, 1.36, -2.65, 0.5, 1.36, -2.65]
+
+        self.startPos = [0.0] * 12
+        self.duration_1 = 500
+        self.duration_2 = 500
+        self.duration_3 = 1000
+        self.duration_4 = 900
+        self.percent_1 = 0
+        self.percent_2 = 0
+        self.percent_3 = 0
+        self.percent_4 = 0
+
+        self.firstRun = True
+        self.done = False
+
+        # thread handling
+        self.lowCmdWriteThreadPtr = None
+
+        self.crc = CRC()
+
+    # Public methods
+    def Init(self):
+        self.InitLowCmd()
+
+        # create publisher #
+        self.lowcmd_publisher = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateMessageHandler, 10)
+
+        self.sc = SportClient()  
+        self.sc.SetTimeout(5.0)
+        self.sc.Init()
+
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.sc.StandDown()
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=0.002, target=self.LowCmdWrite, name="writebasiccmd"
+        )
+        self.lowCmdWriteThreadPtr.Start()
+
+    # Private methods
+    def InitLowCmd(self):
+        self.low_cmd.head[0]=0xFE
+        self.low_cmd.head[1]=0xEF
+        self.low_cmd.level_flag = 0xFF
+        self.low_cmd.gpio = 0
+        for i in range(20):
+            self.low_cmd.motor_cmd[i].mode = 0x01  # (PMSM) mode
+            self.low_cmd.motor_cmd[i].q= go2.PosStopF
+            self.low_cmd.motor_cmd[i].kp = 0
+            self.low_cmd.motor_cmd[i].dq = go2.VelStopF
+            self.low_cmd.motor_cmd[i].kd = 0
+            self.low_cmd.motor_cmd[i].tau = 0
+
+    def LowStateMessageHandler(self, msg: LowState_):
+        self.low_state = msg
+        # print("FR_0 motor state: ", msg.motor_state[go2.LegID["FR_0"]])
+        # print("IMU state: ", msg.imu_state)
+        # print("Battery state: voltage: ", msg.power_v, "current: ", msg.power_a)
+
+    def LowCmdWrite(self):
+
+        if self.firstRun:
+            for i in range(12):
+                self.startPos[i] = self.low_state.motor_state[i].q
+            self.firstRun = False
+
+        self.percent_1 += 1.0 / self.duration_1
+        self.percent_1 = min(self.percent_1, 1)
+        if self.percent_1 < 1:
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_1) * self.startPos[i] + self.percent_1 * self._targetPos_1[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 <= 1):
+            self.percent_2 += 1.0 / self.duration_2
+            self.percent_2 = min(self.percent_2, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_2) * self._targetPos_1[i] + self.percent_2 * self._targetPos_2[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 < 1):
+            self.percent_3 += 1.0 / self.duration_3
+            self.percent_3 = min(self.percent_3, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = self._targetPos_2[i] 
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 == 1) and (self.percent_4 <= 1):
+            self.percent_4 += 1.0 / self.duration_4
+            self.percent_4 = min(self.percent_4, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_4) * self._targetPos_2[i] + self.percent_4 * self._targetPos_3[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:        
+        if custom.percent_4 == 1.0: 
+           time.sleep(1)
+           print("Done!")
+           sys.exit(-1)     
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/go2/low_level/unitree_legged_const.py =====
+LegID = {
+    "FR_0": 0,  # Front right hip
+    "FR_1": 1,  # Front right thigh
+    "FR_2": 2,  # Front right calf
+    "FL_0": 3,
+    "FL_1": 4,
+    "FL_2": 5,
+    "RR_0": 6,
+    "RR_1": 7,
+    "RR_2": 8,
+    "RL_0": 9,
+    "RL_1": 10,
+    "RL_2": 11,
+}
+
+HIGHLEVEL = 0xEE
+LOWLEVEL = 0xFF
+TRIGERLEVEL = 0xF0
+PosStopF = 2.146e9
+VelStopF = 16000.0
+
+
+===== FILE: ./unitree_sdk2_python/example/go2w/high_level/go2w_sport_client.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__SportModeState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
+from unitree_sdk2py.go2.sport.sport_client import SportClient
+import math
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="damp", id=0),         
+    TestOption(name="stand_up", id=1),     
+    TestOption(name="stand_down", id=2),   
+    TestOption(name="move", id=3),         
+    TestOption(name="stop_move", id=4),    
+    TestOption(name="speed_level", id=5),  
+    TestOption(name="switch_gait", id=6),  
+    TestOption(name="get_state", id=7),    
+    TestOption(name="recovery", id=8),     
+    TestOption(name="balance", id=9)       
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"{option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(f"Usage: python3 {sys.argv[0]} networkInterface")
+        sys.exit(-1)
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    ChannelFactoryInitialize(0, sys.argv[1])
+
+    test_option = TestOption(name=None, id=None) 
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    sport_client = SportClient() 
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+
+    while True:
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}\n")
+
+        if test_option.id == 0:
+            sport_client.Damp()
+        elif test_option.id == 1:
+            sport_client.StandUp()
+        elif test_option.id == 2:
+            sport_client.StandDown()
+        elif test_option.id == 3:
+            sport_client.Move(0.5,0,0)
+        elif test_option.id == 4:
+            sport_client.StopMove()
+        elif test_option.id == 5:
+            sport_client.SpeedLevel(1)
+        elif test_option.id == 6:
+            sport_client.SwitchGait(1)
+        elif test_option.id == 8:
+            sport_client.RecoveryStand()
+        elif test_option.id == 9:
+            sport_client.BalanceStand()
+
+        time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/go2w/low_level/go2w_stand_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+import unitree_legged_const as go2w
+from unitree_sdk2py.go2.robot_state.robot_state_client import RobotStateClient
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+from unitree_sdk2py.go2.sport.sport_client import SportClient
+
+class Custom:
+    def __init__(self):
+        self.Kp = 70.0
+        self.Kd = 5.0
+        self.time_consume = 0
+        self.rate_count = 0
+        self.sin_count = 0
+        self.motiontime = 0
+        self.dt = 0.002  
+
+        self.low_cmd = unitree_go_msg_dds__LowCmd_()  
+        self.low_state = None  
+
+        self.targetPos_1 = [0.0, 1.36, -2.65, 0.0, 1.36, -2.65,
+                             -0.2, 1.36, -2.65, 0.2, 1.36, -2.65]
+
+        self.targetPos_2 = [0.0, 0.67, -1.3, 0.0, 0.67, -1.3,
+                             0.0, 0.67, -1.3, 0.0, 0.67, -1.3]
+
+        self.targetPos_3 = [-0.35, 1.36, -2.65, 0.35, 1.36, -2.65,
+                             -0.5, 1.36, -2.65, 0.5, 1.36, -2.65]
+
+        self.startPos = [0.0] * 12
+        self.duration_1 = 500
+        self.duration_2 = 500
+        self.duration_3 = 2000
+        self.duration_4 = 900
+        self.percent_1 = 0
+        self.percent_2 = 0
+        self.percent_3 = 0
+        self.percent_4 = 0
+
+        self.firstRun = True
+        self.done = False
+
+        # thread handling
+        self.lowCmdWriteThreadPtr = None
+
+        self.crc = CRC()
+
+    # Public methods
+    def Init(self):
+        self.InitLowCmd()
+
+        # create publisher #
+        self.lowcmd_publisher = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateMessageHandler, 10)
+
+        self.sc = SportClient()  
+        self.sc.SetTimeout(5.0)
+        self.sc.Init()
+
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.sc.StandUp()
+            self.sc.StandDown()
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            name="writebasiccmd", interval=0.002, target=self.LowCmdWrite, 
+        )
+        self.lowCmdWriteThreadPtr.Start()
+
+    def InitLowCmd(self):
+        self.low_cmd.head[0] = 0xFE
+        self.low_cmd.head[1] = 0xEF
+        self.low_cmd.level_flag = 0xFF
+        self.low_cmd.gpio = 0
+        for i in range(20):
+            self.low_cmd.motor_cmd[i].mode = 0x01  
+            self.low_cmd.motor_cmd[i].q= go2w.PosStopF
+            self.low_cmd.motor_cmd[i].kp = 0
+            self.low_cmd.motor_cmd[i].dq = go2w.VelStopF
+            self.low_cmd.motor_cmd[i].kd = 0
+            self.low_cmd.motor_cmd[i].tau = 0
+
+    def LowStateMessageHandler(self, msg: LowState_):
+        self.low_state = msg
+
+    def LowCmdWrite(self):
+        if self.firstRun:
+            for i in range(12):
+                self.startPos[i] = self.low_state.motor_state[i].q
+            self.firstRun = False
+
+        self.percent_1 += 1.0 / self.duration_1
+        self.percent_1 = min(self.percent_1, 1)
+        if self.percent_1 < 1:
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_1) * self.startPos[i] + self.percent_1 * self.targetPos_1[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 <= 1):
+            self.percent_2 += 1.0 / self.duration_2
+            self.percent_2 = min(self.percent_2, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_2) * self.targetPos_1[i] + self.percent_2 * self.targetPos_2[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 < 1):
+            self.percent_3 += 1.0 / self.duration_3
+            self.percent_3 = min(self.percent_3, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = self.targetPos_2[i] 
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+            if self.percent_3 < 0.4:
+                for i in range(12, 16):
+                    self.low_cmd.motor_cmd[i].q = 0 
+                    self.low_cmd.motor_cmd[i].kp = 0.0
+                    self.low_cmd.motor_cmd[i].dq = 3
+                    self.low_cmd.motor_cmd[i].kd = self.Kd
+                    self.low_cmd.motor_cmd[i].tau = 0
+
+            if 0.4 <= self.percent_3 < 0.8:
+                for i in range(12, 16):
+                    self.low_cmd.motor_cmd[i].q = 0 
+                    self.low_cmd.motor_cmd[i].kp = 0
+                    self.low_cmd.motor_cmd[i].dq = -3
+                    self.low_cmd.motor_cmd[i].kd = self.Kd
+                    self.low_cmd.motor_cmd[i].tau = 0
+
+            if self.percent_3 >= 0.8:
+                for i in range(12, 16):
+                    self.low_cmd.motor_cmd[i].q = 0 
+                    self.low_cmd.motor_cmd[i].kp = 0
+                    self.low_cmd.motor_cmd[i].dq = 0
+                    self.low_cmd.motor_cmd[i].kd = self.Kd
+                    self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 == 1) and (self.percent_4 <= 1):
+            self.percent_4 += 1.0 / self.duration_4
+            self.percent_4 = min(self.percent_4, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_4) * self.targetPos_2[i] + self.percent_4 * self.targetPos_3[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:   
+        if custom.percent_4 == 1.0: 
+           time.sleep(1)
+           print("Done!")
+           sys.exit(-1)     
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/go2w/low_level/unitree_legged_const.py =====
+LegID = {
+    "FR_0": 0,  # Front right hip
+    "FR_1": 1,  # Front right thigh
+    "FR_2": 2,  # Front right calf
+    "FL_0": 3,
+    "FL_1": 4,
+    "FL_2": 5,
+    "RR_0": 6,
+    "RR_1": 7,
+    "RR_2": 8,
+    "RL_0": 9,
+    "RL_1": 10,
+    "RL_2": 11,
+    "FR_w": 12, # Front right wheel
+    "FL_w": 13, # Front left wheel
+    "RR_w": 14, # Rear right wheel
+    "RL_w": 15, # Rear left wheel
+}
+
+HIGHLEVEL = 0xEE
+LOWLEVEL = 0xFF
+TRIGERLEVEL = 0xF0
+PosStopF = 2.146e9
+VelStopF = 16000.0
+
+
+===== FILE: ./unitree_sdk2_python/example/h1_2/low_level/h1_2_low_level_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+
+import numpy as np
+
+H1_2_NUM_MOTOR = 27
+
+class H1_2_JointIndex:
+    # legs
+    LeftHipYaw = 0
+    LeftHipPitch = 1
+    LeftHipRoll = 2
+    LeftKnee = 3
+    LeftAnklePitch = 4
+    LeftAnkleB = 4
+    LeftAnkleRoll = 5
+    LeftAnkleA = 5
+    RightHipYaw = 6
+    RightHipPitch = 7
+    RightHipRoll = 8
+    RightKnee = 9
+    RightAnklePitch = 10
+    RightAnkleB = 10
+    RightAnkleRoll = 11
+    RightAnkleA = 11
+    # torso
+    WaistYaw = 12
+    # arms
+    LeftShoulderPitch = 13
+    LeftShoulderRoll = 14
+    LeftShoulderYaw = 15
+    LeftElbow = 16
+    LeftWristRoll = 17
+    LeftWristPitch = 18
+    LeftWristYaw = 19
+    RightShoulderPitch = 20
+    RightShoulderRoll = 21
+    RightShoulderYaw = 22
+    RightElbow = 23
+    RightWristRoll = 24
+    RightWristPitch = 25
+    RightWristYaw = 26
+
+
+class Mode:
+    PR = 0  # Series Control for Pitch/Roll Joints
+    AB = 1  # Parallel Control for A/B Joints
+
+class Custom:
+    def __init__(self):
+        self.time_ = 0.0
+        self.control_dt_ = 0.002  # [2ms]
+        self.duration_ = 3.0    # [3 s]
+        self.counter_ = 0
+        self.mode_pr_ = Mode.PR
+        self.mode_machine_ = 0
+        self.low_cmd = unitree_hg_msg_dds__LowCmd_()  
+        self.low_state = None 
+        self.update_mode_machine_ = False
+        self.crc = CRC()
+
+    def Init(self):
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+        # create publisher #
+        self.lowcmd_publisher_ = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher_.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateHandler, 10)
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=self.control_dt_, target=self.LowCmdWrite, name="control"
+        )
+        while self.update_mode_machine_ == False:
+            time.sleep(1)
+
+        if self.update_mode_machine_ == True:
+            self.lowCmdWriteThreadPtr.Start()
+
+    def LowStateHandler(self, msg: LowState_):
+        self.low_state = msg
+
+        if self.update_mode_machine_ == False:
+            self.mode_machine_ = self.low_state.mode_machine
+            self.update_mode_machine_ = True
+        
+        self.counter_ +=1
+        if (self.counter_ % 500 == 0) :
+            self.counter_ = 0
+            print(self.low_state.imu_state.rpy)
+
+    def LowCmdWrite(self):
+        self.time_ += self.control_dt_
+        self.low_cmd.mode_pr = Mode.PR
+        self.low_cmd.mode_machine = self.mode_machine_
+        for i in range(H1_2_NUM_MOTOR):
+            ratio = np.clip(self.time_ / self.duration_, 0.0, 1.0)
+            self.low_cmd.motor_cmd[i].mode =  1 # 1:Enable, 0:Disable
+            self.low_cmd.motor_cmd[i].tau = 0.0 
+            self.low_cmd.motor_cmd[i].q = 0.0
+            self.low_cmd.motor_cmd[i].dq = 0.0
+            self.low_cmd.motor_cmd[i].kp = 100.0 if i < 13 else 50.0
+            self.low_cmd.motor_cmd[i].kd = 1.0
+
+        if self.time_ < self.duration_ :
+            # [Stage 1]: set robot to zero posture
+            for i in range(H1_2_NUM_MOTOR):
+                ratio = np.clip(self.time_ / self.duration_, 0.0, 1.0)
+                self.low_cmd.mode_pr = Mode.PR
+                self.low_cmd.mode_machine = self.mode_machine_
+                self.low_cmd.motor_cmd[i].mode =  1 # 1:Enable, 0:Disable
+                self.low_cmd.motor_cmd[i].tau = 0. 
+                self.low_cmd.motor_cmd[i].q = (1.0 - ratio) * self.low_state.motor_state[i].q 
+                self.low_cmd.motor_cmd[i].dq = 0. 
+                self.low_cmd.motor_cmd[i].kp = 100.0 if i < 13 else 50.0
+                self.low_cmd.motor_cmd[i].kd = 1.0
+        else :
+            # [Stage 2]: swing ankle using PR mode
+            max_P = 0.25
+            max_R = 0.25
+            t = self.time_ - self.duration_ 
+            L_P_des = max_P * np.cos(2.0 * np.pi * t)
+            L_R_des = max_R * np.sin(2.0 * np.pi * t)
+            R_P_des = max_P * np.cos(2.0 * np.pi * t)
+            R_R_des = -max_R * np.sin(2.0 * np.pi * t)
+
+            Kp_Pitch = 80
+            Kd_Pitch = 1
+            Kp_Roll = 80
+            Kd_Roll = 1
+
+            self.low_cmd.mode_pr = Mode.PR
+            self.low_cmd.mode_machine = self.mode_machine_
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnklePitch].q = L_P_des
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnklePitch].dq = 0
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnklePitch].kp = Kp_Pitch
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnklePitch].kd = Kd_Pitch
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnkleRoll].q = L_R_des
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnkleRoll].dq = 0
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnkleRoll].kp = Kp_Roll
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftAnkleRoll].kd = Kd_Roll
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnklePitch].q = R_P_des
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnklePitch].dq = 0
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnklePitch].kp = Kp_Pitch
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnklePitch].kd = Kd_Pitch
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnkleRoll].q = R_R_des
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnkleRoll].dq = 0
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnkleRoll].kp = Kp_Roll
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightAnkleRoll].kd = Kd_Roll
+
+            max_wrist_roll_angle = 0.5;  # [rad]
+            WristRoll_des = max_wrist_roll_angle * np.sin(2.0 * np.pi * t)
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftWristRoll].q = WristRoll_des
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftWristRoll].dq = 0
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftWristRoll].kp = 50
+            self.low_cmd.motor_cmd[H1_2_JointIndex.LeftWristRoll].kd = 1
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightWristRoll].q = WristRoll_des
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightWristRoll].dq = 0
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightWristRoll].kp = 50
+            self.low_cmd.motor_cmd[H1_2_JointIndex.RightWristRoll].kd = 1
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher_.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:        
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/h1/high_level/h1_loco_client_example.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__SportModeState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
+from unitree_sdk2py.h1.loco.h1_loco_client import LocoClient
+import math
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="damp", id=0),         
+    TestOption(name="stand_up", id=1),     
+    TestOption(name="move forward", id=3),         
+    TestOption(name="move lateral", id=4),    
+    TestOption(name="move rotate", id=5),  
+    TestOption(name="low stand", id=6),  
+    TestOption(name="high stand", id=7),    
+    TestOption(name="zero torque", id=8)     
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"{option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+if __name__ == "__main__":
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    test_option = TestOption(name=None, id=None) 
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    sport_client = LocoClient() 
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+
+    while True:
+
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}\n")
+
+        if test_option.id == 0:
+            sport_client.Damp()
+        elif test_option.id == 1:
+            sport_client.StandUp()
+        elif test_option.id == 3:
+            sport_client.Move(0.3,0,0)
+        elif test_option.id == 4:
+            sport_client.Move(0,0.3,0)
+        elif test_option.id == 5:
+            sport_client.Move(0,0,0.3)
+        elif test_option.id == 6:
+            sport_client.LowStand()
+        elif test_option.id == 7:
+            sport_client.HighStand()
+        elif test_option.id == 8:
+            sport_client.ZeroTorque()
+
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/h1/low_level/h1_low_level_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import RecurrentThread
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+import unitree_legged_const as h1
+import numpy as np
+
+H1_NUM_MOTOR = 20
+
+class H1JointIndex:
+    # Right leg
+    kRightHipYaw = 8
+    kRightHipRoll = 0
+    kRightHipPitch = 1
+    kRightKnee = 2
+    kRightAnkle = 11
+    # Left leg
+    kLeftHipYaw = 7
+    kLeftHipRoll = 3
+    kLeftHipPitch = 4
+    kLeftKnee = 5
+    kLeftAnkle = 10
+
+    kWaistYaw = 6
+
+    kNotUsedJoint = 9
+
+    # Right arm
+    kRightShoulderPitch = 12
+    kRightShoulderRoll = 13
+    kRightShoulderYaw = 14
+    kRightElbow = 15
+    # Left arm
+    kLeftShoulderPitch = 16
+    kLeftShoulderRoll = 17
+    kLeftShoulderYaw = 18
+    kLeftElbow = 19
+
+class Custom:
+    def __init__(self):
+        self.time_ = 0.0
+        self.control_dt_ = 0.01  
+        self.duration_ = 10.0    
+        self.counter_ = 0
+        self.kp_low_ = 60.0
+        self.kp_high_ = 200.0
+        self.kd_low_ = 1.5
+        self.kd_high_ = 5.0
+        self.low_cmd = unitree_go_msg_dds__LowCmd_()  
+        self.InitLowCmd()
+        self.low_state = None 
+        self.crc = CRC()
+
+    def Init(self):
+        # # create publisher #
+        self.lowcmd_publisher_ = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher_.Init()
+
+        # # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateHandler, 10)
+
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+        self.report_rpy_ptr_ = RecurrentThread(
+            interval=0.1, target=self.ReportRPY, name="report_rpy"
+        )
+
+        self.report_rpy_ptr_.Start()
+
+    def is_weak_motor(self,motor_index):
+        return motor_index in {
+            H1JointIndex.kLeftAnkle,
+            H1JointIndex.kRightAnkle,
+            H1JointIndex.kRightShoulderPitch,
+            H1JointIndex.kRightShoulderRoll,
+            H1JointIndex.kRightShoulderYaw,
+            H1JointIndex.kRightElbow,
+            H1JointIndex.kLeftShoulderPitch,
+            H1JointIndex.kLeftShoulderRoll,
+            H1JointIndex.kLeftShoulderYaw,
+            H1JointIndex.kLeftElbow,
+        }
+
+    def InitLowCmd(self):
+        self.low_cmd.head[0] = 0xFE
+        self.low_cmd.head[1] = 0xEF
+        self.low_cmd.level_flag = 0xFF
+        self.low_cmd.gpio = 0
+        for i in range(H1_NUM_MOTOR):
+            if self.is_weak_motor(i):
+                self.low_cmd.motor_cmd[i].mode = 0x01 
+            else:
+                self.low_cmd.motor_cmd[i].mode = 0x0A 
+            self.low_cmd.motor_cmd[i].q= h1.PosStopF
+            self.low_cmd.motor_cmd[i].kp = 0
+            self.low_cmd.motor_cmd[i].dq = h1.VelStopF
+            self.low_cmd.motor_cmd[i].kd = 0
+            self.low_cmd.motor_cmd[i].tau = 0
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=self.control_dt_, target=self.LowCmdWrite, name="control"
+        )
+        self.lowCmdWriteThreadPtr.Start()
+
+    def LowStateHandler(self, msg: LowState_):
+        self.low_state = msg
+
+    def ReportRPY(self):
+        print("rpy: [",self.low_state.imu_state.rpy[0],", "
+                    ,self.low_state.imu_state.rpy[1],", "
+                    ,self.low_state.imu_state.rpy[2],"]"
+        )
+
+    def LowCmdWrite(self):
+        self.time_ += self.control_dt_
+        self.time_ = np.clip(self.time_ , 0.0, self.duration_)
+
+        # set robot to zero posture
+        for i in range(H1_NUM_MOTOR):
+            ratio = self.time_ / self.duration_
+            self.low_cmd.motor_cmd[i].tau = 0. 
+            self.low_cmd.motor_cmd[i].q = (1.0 - ratio) * self.low_state.motor_state[i].q 
+            self.low_cmd.motor_cmd[i].dq = 0. 
+            self.low_cmd.motor_cmd[i].kp = self.kp_low_ if self.is_weak_motor(i) else self.kp_high_
+            self.low_cmd.motor_cmd[i].kd = self.kd_low_ if self.is_weak_motor(i) else self.kd_high_
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher_.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:   
+        if custom.time_ == custom.duration_: 
+           time.sleep(1)
+           print("Done!")
+           sys.exit(-1)     
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/h1/low_level/unitree_legged_const.py =====
+HIGHLEVEL = 0xEE
+LOWLEVEL = 0xFF
+TRIGERLEVEL = 0xF0
+PosStopF = 2.146e9
+VelStopF = 16000.0
+
+
+===== FILE: ./unitree_sdk2_python/example/helloworld/publisher.py =====
+import time
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from user_data import *
+
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize()
+
+    # Create a publisher to publish the data defined in UserData class
+    pub = ChannelPublisher("topic", UserData)
+    pub.Init()
+
+    for i in range(30):
+        # Create a Userdata message
+        msg = UserData(" ", 0)
+        msg.string_data = "Hello world"
+        msg.float_data = time.time()
+
+        # Publish message
+        if pub.Write(msg, 0.5):
+            print("Publish success. msg:", msg)
+        else:
+            print("Waitting for subscriber.")
+
+        time.sleep(1)
+
+    pub.Close()
+
+
+===== FILE: ./unitree_sdk2_python/example/helloworld/subscriber.py =====
+import time
+
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from user_data import *
+
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize()
+    # Create a subscriber to subscribe the data defined in UserData class
+    sub = ChannelSubscriber("topic", UserData)
+    sub.Init()
+
+    while True:
+        msg = sub.Read()
+        if msg is not None:
+            print("Subscribe success. msg:", msg)
+        else:
+            print("No data subscribed.")
+            break
+    sub.Close()
+
+
+===== FILE: ./unitree_sdk2_python/example/helloworld/user_data.py =====
+from dataclasses import dataclass
+from cyclonedds.idl import IdlStruct
+
+
+# This class defines user data consisting of a float data and a string data
+@dataclass
+class UserData(IdlStruct, typename="UserData"):
+    string_data: str
+    float_data: float
+
+
+===== FILE: ./unitree_sdk2_python/example/motionSwitcher/motion_switcher_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+
+
+class Custom:
+    def __init__(self):
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+    def selectMode(self,name):
+        ret = self.msc.SelectMode(name)
+        return ret
+
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    selectMode = "ai" 
+    # selectMode = "normal"
+    # selectMode = "advanced" 
+    # selectMode = "ai-w"  # for wheeled robot
+    ret = custom.selectMode(selectMode) 
+    print("ret: ",ret)
+
+
+
+===== FILE: ./unitree_sdk2_python/example/obstacles_avoid/obstacles_avoid_move.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.obstacles_avoid.obstacles_avoid_client import ObstaclesAvoidClient
+
+if __name__ == "__main__":
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    try:
+        client = ObstaclesAvoidClient()
+        client.SetTimeout(3.0)
+        client.Init()
+
+        while not client.SwitchGet()[1]:
+            client.SwitchSet(True)
+            time.sleep(0.1)
+
+        print("obstacles avoid switch on")
+
+        client.UseRemoteCommandFromApi(True)
+        time.sleep(0.5)
+        client.Move(0.5, 0.0, 0.0)
+        time.sleep(1.0) # move 1s
+        client.Move(0.0, 0.0, 0.0)
+        client.UseRemoteCommandFromApi(False)
+        time.sleep(1.0)
+        client.MoveToAbsolutePosition(0.0, 0.0, 0.0)
+        client.MoveToIncrementPosition(0.0, 0.0, 0.0)
+
+    except KeyboardInterrupt:
+        client.Move(0.0, 0.0, 0.0)
+        client.UseRemoteCommandFromApi(False)
+        print("exit!!")
+        
+
+===== FILE: ./unitree_sdk2_python/example/obstacles_avoid/obstacles_avoid_switch.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.obstacles_avoid.obstacles_avoid_client import ObstaclesAvoidClient
+
+if __name__ == "__main__":
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    client = ObstaclesAvoidClient()
+    client.SetTimeout(3.0)
+    client.Init()
+
+    while True:
+        print("##################GetServerApiVersion###################")
+        code, serverAPiVersion = client.GetServerApiVersion()
+        if code != 0:
+            print("get server api error. code:", code)
+        else:
+            print("get server api version:", serverAPiVersion)
+
+        if serverAPiVersion != client.GetApiVersion():
+            print("api version not equal.")
+
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable)
+            
+        time.sleep(3)
+        
+        print("##################SwitchSet (on)###################")
+        code = client.SwitchSet(True)
+        if code != 0:
+            print("switch set error. code:", code)
+        else:
+            print("switch set success.")
+            
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable1 = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable1)
+            
+        time.sleep(3)
+
+        print("##################SwitchSet (off)###################")
+        code = client.SwitchSet(False)
+        if code != 0:
+            print("switch set error. code:", code)
+        else:
+            print("switch set success.")
+            
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable1 = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable1)
+            
+        time.sleep(3)
+
+
+        print("##################SwitchSet (enable)###################")
+
+        code = client.SwitchSet(enable)
+        if code != 0:
+            print("switch set error. code:", code)
+        else:
+            print("switch set success. enable:", enable)
+            
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable)
+            
+        time.sleep(3)
+        
+
+===== FILE: ./unitree_sdk2_python/example/vui_client/vui_client_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.vui.vui_client import VuiClient
+
+if __name__ == "__main__":
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    client = VuiClient()
+    client.SetTimeout(3.0)
+    client.Init()
+
+    for i in range(1, 11):
+        print("#################GetBrightness####################")
+        code, level = client.GetBrightness()
+
+        if code != 0:
+            print("get brightness error. code:", code)
+        else:
+            print("get brightness success. level:", level)
+
+        time.sleep(1)
+
+        print("#################SetBrightness####################")
+
+        code = client.SetBrightness(i)
+
+        if code != 0:
+            print("set brightness error. code:", code)
+        else:
+            print("set brightness success. level:", i)
+
+        time.sleep(1)
+
+    print("#################SetBrightness 0####################")
+
+    code  = client.SetBrightness(0)
+
+    if code != 0:
+        print("set brightness error. code:", code)
+    else:
+        print("set brightness 0 success.")
+
+    for i in range(1, 11):
+        print("#################GetVolume####################")
+        code, level = client.GetVolume()
+
+        if code != 0:
+            print("get volume error. code:", code)
+        else:
+            print("get volume success. level:", level)
+

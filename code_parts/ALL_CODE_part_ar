@@ -1,0 +1,3000 @@
+"""
+def builtin_interfaces_msgs_msg_dds__Time_():
+    return Time_(0, 0)
+
+
+"""
+" std_msgs.msg.dds_ dafault
+"""
+def std_msgs_msg_dds__Header_():
+    return Header_(builtin_interfaces_msgs_msg_dds__Time_(), "")
+
+def std_msgs_msg_dds__String_():
+    return String_("")
+
+
+"""
+" geometry_msgs.msg.dds_ dafault
+"""
+def geometry_msgs_msg_dds__Point_():
+    return Point_(0.0, 0.0, 0.0)
+
+def geometry_msgs_msg_dds__Point32_():
+    return Point32_(0.0, 0.0, 0.0)
+
+def geometry_msgs_msg_dds__PointStamped_():
+    return PointStamped_(std_msgs_msg_dds__Header_(), geometry_msgs_msg_dds__Point_())
+
+def geometry_msgs_msg_dds__Quaternion_():
+    return Quaternion_(0.0, 0.0, 0.0, 0.0)
+
+def geometry_msgs_msg_dds__Vector3_():
+    return Vector3_(0.0, 0.0, 0.0)
+
+def geometry_msgs_msg_dds__Pose_():
+    return Pose_(geometry_msgs_msg_dds__Point_(), geometry_msgs_msg_dds__Quaternion_())
+
+def geometry_msgs_msg_dds__Pose2D_():
+    return Pose2D_(0.0, 0.0, 0.0)
+
+def geometry_msgs_msg_dds__PoseStamped_():
+    return PoseStamped_(std_msgs_msg_dds__Header_(), geometry_msgs_msg_dds__Pose_())
+
+def geometry_msgs_msg_dds__PoseWithCovariance_():
+    return PoseWithCovariance_(geometry_msgs_msg_dds__Pose_(), [
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+            ])
+
+def geometry_msgs_msg_dds__PoseWithCovarianceStamped_():
+    return PoseWithCovarianceStamped_(std_msgs_msg_dds__Header_(), geometry_msgs_msg_dds__PoseWithCovariance_())
+
+def geometry_msgs_msg_dds__QuaternionStamped_():
+    return QuaternionStamped_(std_msgs_msg_dds__Header_(), geometry_msgs_msg_dds__Quaternion_())
+
+def geometry_msgs_msg_dds__Twist_():
+    return Twist_(geometry_msgs_msg_dds__Vector3_(), geometry_msgs_msg_dds__Vector3_())
+
+def geometry_msgs_msg_dds__TwistStamped_():
+    return TwistStamped_(std_msgs_msg_dds__Header_(), geometry_msgs_msg_dds__Twist_())
+
+def geometry_msgs_msg_dds__TwistWithCovariance_():
+    return TwistWithCovariance_(geometry_msgs_msg_dds__Twist_(), [
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+            ])
+
+def geometry_msgs_msg_dds__TwistWithCovarianceStamped_():
+    return TwistWithCovarianceStamped_(std_msgs_msg_dds__Header_(), geometry_msgs_msg_dds__TwistWithCovariance_())
+
+
+"""
+" nav_msgs.msg.dds_ dafault
+"""
+def nav_msgs_msg_dds__MapMetaData_():
+    return MapMetaData_(builtin_interfaces_msgs_msg_dds__Time_(), 0, 0, geometry_msgs_msg_dds__Pose_())
+
+def nav_msgs_msg_dds__OccupancyGrid_():
+    return OccupancyGrid_(std_msgs_msg_dds__Header_(), nav_msgs_msg_dds__MapMetaData_(), [])
+
+def nav_msgs_msg_dds__Odometry_():
+    return Odometry_(std_msgs_msg_dds__Header_(), "", geometry_msgs_msg_dds__PoseWithCovariance_(),
+            geometry_msgs_msg_dds__TwistWithCovariance_())
+
+
+"""
+" sensor_msgs.msg.dds_ dafault
+"""
+def sensor_msgs_msg_dds__PointField_Constants_PointField_():
+    return PointField_("", 0, 0, 0)
+
+def sensor_msgs_msg_dds__PointField_Constants_PointCloud2_():
+    return PointCloud2_(std_msgs_msg_dds__Header_(), 0, 0, [], False, 0, 0, [], False)
+
+
+"""
+" unitree_go.msg.dds_ dafault
+"""
+def unitree_go_msg_dds__AudioData_():
+    return AudioData_(0, [])
+
+def unitree_go_msg_dds__BmsCmd_():
+    return BmsCmd_(0, [0, 0, 0])
+
+def unitree_go_msg_dds__BmsState_():
+    return BmsState_(0, 0, 0, 0, 0, 0, [0, 0], [0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+def unitree_go_msg_dds__Error_():
+    return Error_(0, 0)
+
+def unitree_go_msg_dds__Go2FrontVideoData_():
+    return Go2FrontVideoData_(0, [], [], [])
+
+def unitree_go_msg_dds__HeightMap_():
+    return HeightMap_(0.0, "", 0.0, 0, 0, [0.0, 0.0], [])
+
+def unitree_go_msg_dds__IMUState_():
+    return IMUState_([0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0)
+
+def unitree_go_msg_dds__InterfaceConfig_():
+    return InterfaceConfig_(0, 0, [0, 0])
+
+def unitree_go_msg_dds__LidarState_():
+    return LidarState_(0.0, "", "", "", 0.0, 0.0, 0, 0.0, 0.0, 0, 0, 0.0, 0.0, [0.0, 0.0, 0.0], 0.0, 0, 0)
+
+def unitree_go_msg_dds__MotorCmd_():
+    return MotorCmd_(0, 0.0, 0.0, 0.0, 0.0, 0.0, [0, 0, 0])
+
+def unitree_go_msg_dds__MotorState_():
+    return MotorState_(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, [0, 0])
+
+def unitree_go_msg_dds__LowCmd_():
+    return LowCmd_([0, 0], 0, 0, [0, 0], [0, 0], 0, [unitree_go_msg_dds__MotorCmd_() for i in range(20)],
+                unitree_go_msg_dds__BmsCmd_(),
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0], 0, 0, 0)
+
+def unitree_go_msg_dds__LowState_():
+    return LowState_([0, 0], 0, 0, [0, 0], [0, 0], 0, unitree_go_msg_dds__IMUState_(),
+                [unitree_go_msg_dds__MotorState_() for i in range(20)],
+                unitree_go_msg_dds__BmsState_(), [0, 0, 0, 0], [0, 0, 0, 0], 0,
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                0, 0, 0, 0, 0.0, 0.0, [0, 0, 0, 0], 0, 0)
+
+def unitree_go_msg_dds__Req_():
+    return Req_("", "")
+
+def unitree_go_msg_dds__Res_():
+    return Res_("", [], "")
+
+def unitree_go_msg_dds__TimeSpec_():
+    return TimeSpec_(0, 0)
+
+def unitree_go_msg_dds__PathPoint_():
+    return PathPoint_(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+def unitree_go_msg_dds__SportModeState_():
+    return SportModeState_(unitree_go_msg_dds__TimeSpec_(), 0, unitree_go_msg_dds__IMUState_(),
+                0, 0, 0, 0.0, [0.0, 0.0, 0.0], 0.0,
+                [0.0, 0.0, 0.0], 0.0, [0.0, 0.0, 0.0, 0.0], [0, 0, 0, 0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],[unitree_go_msg_dds__PathPoint_() for i in range(10)])
+
+def unitree_go_msg_dds__UwbState_():
+    return UwbState_([0, 0], 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, [0.0, 0.0], 0, 0, 0)
+
+def unitree_go_msg_dds__UwbSwitch_():
+    return UwbSwitch_(0)
+
+def unitree_go_msg_dds__WirelessController_():
+    return WirelessController_(0.0, 0.0, 0.0, 0.0, 0)
+
+
+"""
+" unitree_hg.msg.dds_ dafault
+"""
+def unitree_hg_msg_dds__BmsCmd_():
+    return HGBmsCmd_(0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+def unitree_hg_msg_dds__BmsState_():
+    return HGBmsState_(0, 0, 0,
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0], 0, 0, 0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0, 0, [0, 0, 0, 0, 0], [0, 0, 0])
+
+def unitree_hg_msg_dds__IMUState_():
+    return HGIMUState_([0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0)
+
+def unitree_hg_msg_dds__MotorCmd_():
+    return HGMotorCmd_(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
+
+def unitree_hg_msg_dds__MotorState_():
+    return HGMotorState_(0, 0.0, 0.0, 0.0, 0.0, [0, 0], 0.0, [0, 0], 0,  [0, 0, 0, 0])
+
+def unitree_hg_msg_dds__MainBoardState_():
+    return HGMainBoardState_([0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0, 0, 0, 0, 0, 0])
+
+def unitree_hg_msg_dds__LowCmd_():
+    return HGLowCmd_(0, 0, [unitree_hg_msg_dds__MotorCmd_() for i in range(35)], [0, 0, 0, 0], 0)
+
+def unitree_hg_msg_dds__LowState_():
+    return HGLowState_([0, 0], 0, 0, 0, unitree_hg_msg_dds__IMUState_(),
+                [unitree_hg_msg_dds__MotorState_() for i in range(35)],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0], 0)
+
+def unitree_hg_msg_dds__PressSensorState_():
+    return HGPressSensorState_([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                               [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0, 0)
+
+def unitree_hg_msg_dds__HandCmd_():
+    return HGHandCmd_([unitree_hg_msg_dds__MotorCmd_() for i in range(7)], [0, 0, 0, 0])
+
+def unitree_hg_msg_dds__HandState_():
+    return HGHandState_([unitree_hg_msg_dds__MotorState_() for i in range(7)], 
+                        [unitree_hg_msg_dds__PressSensorState_() for i in range(7)],
+                         unitree_hg_msg_dds__IMUState_(), 
+                         0.0, 0.0, 0.0, 0.0, [0, 0], [0, 0])
+
+
+"""
+" unitree_api.msg.dds_ dafault
+"""
+def unitree_api_msg_dds__RequestIdentity_():
+    return RequestIdentity_(0, 0)
+
+def unitree_api_msg_dds__RequestLease_():
+    return RequestLease_(0, unitree_hg_msg_dds__IMUState_(), [], )
+
+def unitree_api_msg_dds__RequestPolicy_():
+    return RequestPolicy_(0, False)
+
+def unitree_api_msg_dds__RequestHeader_():
+    return RequestHeader_(unitree_api_msg_dds__RequestIdentity_(), unitree_api_msg_dds__RequestLease_(),
+            unitree_api_msg_dds__RequestPolicy_())
+
+def unitree_api_msg_dds__Request_():
+    return Request_(unitree_api_msg_dds__RequestHeader_(), "", [])
+
+def unitree_api_msg_dds__ResponseStatus_():
+    return ResponseStatus_(0)
+
+def unitree_api_msg_dds__ResponseHeader_():
+    return ResponseHeader_(unitree_api_msg_dds__RequestIdentity_(), unitree_api_msg_dds__ResponseStatus_())
+
+def unitree_api_msg_dds__Response_():
+    return Response_(unitree_api_msg_dds__ResponseHeader_(), "", [], 0, 0, [0, 0])
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+
+"""
+
+from ._Point32_ import Point32_
+from ._Point_ import Point_
+from ._PointStamped_ import PointStamped_
+from ._Pose2D_ import Pose2D_
+from ._Pose_ import Pose_
+from ._PoseStamped_ import PoseStamped_
+from ._PoseWithCovariance_ import PoseWithCovariance_
+from ._PoseWithCovarianceStamped_ import PoseWithCovarianceStamped_
+from ._Quaternion_ import Quaternion_
+from ._QuaternionStamped_ import QuaternionStamped_
+from ._Twist_ import Twist_
+from ._TwistStamped_ import TwistStamped_
+from ._TwistWithCovariance_ import TwistWithCovariance_
+from ._TwistWithCovarianceStamped_ import TwistWithCovarianceStamped_
+from ._Vector3_ import Vector3_
+__all__ = ["Point32_", "Point_", "PointStamped_", "Pose2D_", "Pose_", "PoseStamped_", "PoseWithCovariance_", "PoseWithCovarianceStamped_", "Quaternion_", "QuaternionStamped_", "Twist_", "TwistStamped_", "TwistWithCovariance_", "TwistWithCovarianceStamped_", "Vector3_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Point32_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Point32_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Point32_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Point32_"):
+    x: types.float32
+    y: types.float32
+    z: types.float32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Point_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Point_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Point_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Point_"):
+    x: types.float64
+    y: types.float64
+    z: types.float64
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PointStamped_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: PointStamped_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PointStamped_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.PointStamped_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    point: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Point_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Pose2D_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Pose2D_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Pose2D_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Pose2D_"):
+    x: types.float64
+    y: types.float64
+    theta: types.float64
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Pose_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Pose_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Pose_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Pose_"):
+    position: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Point_'
+    orientation: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Quaternion_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PoseStamped_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: PoseStamped_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PoseStamped_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.PoseStamped_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    pose: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Pose_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PoseWithCovariance_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: PoseWithCovariance_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PoseWithCovariance_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.PoseWithCovariance_"):
+    pose: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Pose_'
+    covariance: types.array[types.float64, 36]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_PoseWithCovarianceStamped_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: PoseWithCovarianceStamped_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PoseWithCovarianceStamped_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.PoseWithCovarianceStamped_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    pose: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.PoseWithCovariance_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Quaternion_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Quaternion_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Quaternion_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Quaternion_"):
+    x: types.float64
+    y: types.float64
+    z: types.float64
+    w: types.float64
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_QuaternionStamped_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: QuaternionStamped_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class QuaternionStamped_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.QuaternionStamped_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    quaternion: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Quaternion_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Twist_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Twist_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Twist_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Twist_"):
+    linear: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Vector3_'
+    angular: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Vector3_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_TwistStamped_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: TwistStamped_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class TwistStamped_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.TwistStamped_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    twist: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Twist_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_TwistWithCovariance_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: TwistWithCovariance_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class TwistWithCovariance_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.TwistWithCovariance_"):
+    twist: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Twist_'
+    covariance: types.array[types.float64, 36]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_TwistWithCovarianceStamped_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: TwistWithCovarianceStamped_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class TwistWithCovarianceStamped_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.TwistWithCovarianceStamped_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    twist: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.TwistWithCovariance_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/dds_/_Vector3_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg.dds_
+  IDL file: Vector3_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import geometry_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Vector3_(idl.IdlStruct, typename="geometry_msgs.msg.dds_.Vector3_"):
+    x: types.float64
+    y: types.float64
+    z: types.float64
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/geometry_msgs/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: geometry_msgs.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/__init__.py =====
+from .default import *
+from . import builtin_interfaces, geometry_msgs, sensor_msgs, std_msgs, unitree_go, unitree_api
+
+__all__ = [
+    "builtin_interfaces",
+    "geometry_msgs",
+    "sensor_msgs",
+    "std_msgs",
+    "unitree_go",
+    "unitree_hg",
+    "unitree_api",
+]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/nav_msgs/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: nav_msgs
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/nav_msgs/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: nav_msgs.msg.dds_
+
+"""
+
+from ._MapMetaData_ import MapMetaData_
+from ._OccupancyGrid_ import OccupancyGrid_
+from ._Odometry_ import Odometry_
+__all__ = ["MapMetaData_", "OccupancyGrid_", "Odometry_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/nav_msgs/msg/dds_/_MapMetaData_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: nav_msgs.msg.dds_
+  IDL file: MapMetaData_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import nav_msgs
+
+# if TYPE_CHECKING:
+#     import builtin_interfaces.msg.dds_
+#     import geometry_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MapMetaData_(idl.IdlStruct, typename="nav_msgs.msg.dds_.MapMetaData_"):
+    map_load_time: 'unitree_sdk2py.idl.builtin_interfaces.msg.dds_.Time_'
+    resolution: types.float32
+    width: types.uint32
+    height: types.uint32
+    origin: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.Pose_'
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/nav_msgs/msg/dds_/_OccupancyGrid_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: nav_msgs.msg.dds_
+  IDL file: OccupancyGrid_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import nav_msgs
+
+# if TYPE_CHECKING:
+#      import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class OccupancyGrid_(idl.IdlStruct, typename="nav_msgs.msg.dds_.OccupancyGrid_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    info: 'unitree_sdk2py.idl.nav_msgs.msg.dds_.MapMetaData_'
+    data: types.sequence[types.uint8]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/nav_msgs/msg/dds_/_Odometry_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: nav_msgs.msg.dds_
+  IDL file: Odometry_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import nav_msgs
+
+# if TYPE_CHECKING:
+#     import geometry_msgs.msg.dds_
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Odometry_(idl.IdlStruct, typename="nav_msgs.msg.dds_.Odometry_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    child_frame_id: str
+    pose: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.PoseWithCovariance_'
+    twist: 'unitree_sdk2py.idl.geometry_msgs.msg.dds_.TwistWithCovariance_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/nav_msgs/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: nav_msgs.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs.msg.dds_
+
+"""
+
+from . import PointField_Constants
+from ._PointCloud2_ import PointCloud2_
+from ._PointField_ import PointField_
+__all__ = ["PointField_Constants", "PointCloud2_", "PointField_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/msg/dds_/_PointCloud2_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs.msg.dds_
+  IDL file: PointCloud2_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import sensor_msgs
+
+# if TYPE_CHECKING:
+#     import std_msgs.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PointCloud2_(idl.IdlStruct, typename="sensor_msgs.msg.dds_.PointCloud2_"):
+    header: 'unitree_sdk2py.idl.std_msgs.msg.dds_.Header_'
+    height: types.uint32
+    width: types.uint32
+    fields: types.sequence['unitree_sdk2py.idl.sensor_msgs.msg.dds_.PointField_']
+    is_bigendian: bool
+    point_step: types.uint32
+    row_step: types.uint32
+    data: types.sequence[types.uint8]
+    is_dense: bool
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/msg/dds_/PointField_Constants/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs.msg.dds_.PointField_Constants
+
+"""
+
+from ._PointField_ import FLOAT32_, FLOAT64_, INT16_, INT32_, INT8_, UINT16_, UINT32_, UINT8_
+__all__ = ["FLOAT32_", "FLOAT64_", "INT16_", "INT32_", "INT8_", "UINT16_", "UINT32_", "UINT8_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/msg/dds_/PointField_Constants/_PointField_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs.msg.dds_.PointField_Constants
+  IDL file: PointField_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import sensor_msgs
+
+INT8_ = 1
+UINT8_ = 2
+INT16_ = 3
+UINT16_ = 4
+INT32_ = 5
+UINT32_ = 6
+FLOAT32_ = 7
+FLOAT64_ = 8
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/msg/dds_/_PointField_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs.msg.dds_
+  IDL file: PointField_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import sensor_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PointField_(idl.IdlStruct, typename="sensor_msgs.msg.dds_.PointField_"):
+    name: str
+    offset: types.uint32
+    datatype: types.uint8
+    count: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/sensor_msgs/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: sensor_msgs.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/std_msgs/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: std_msgs
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/std_msgs/msg/dds_/_Header_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: std_msgs.msg.dds_
+  IDL file: Header_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import std_msgs
+
+# if TYPE_CHECKING:
+#     import builtin_interfaces.msg.dds_
+
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Header_(idl.IdlStruct, typename="std_msgs.msg.dds_.Header_"):
+    stamp: 'unitree_sdk2py.idl.builtin_interfaces.msg.dds_.Time_'
+    frame_id: str
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/std_msgs/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: std_msgs.msg.dds_
+
+"""
+
+from ._Header_ import Header_
+from ._String_ import String_
+__all__ = ["Header_", "String_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/std_msgs/msg/dds_/_String_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: std_msgs.msg.dds_
+  IDL file: String_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import std_msgs
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class String_(idl.IdlStruct, typename="std_msgs.msg.dds_.String_"):
+    data: str
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/std_msgs/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: std_msgs.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+
+"""
+
+from ._RequestHeader_ import RequestHeader_
+from ._RequestIdentity_ import RequestIdentity_
+from ._RequestLease_ import RequestLease_
+from ._RequestPolicy_ import RequestPolicy_
+from ._Request_ import Request_
+from ._ResponseHeader_ import ResponseHeader_
+from ._ResponseStatus_ import ResponseStatus_
+from ._Response_ import Response_
+__all__ = ["RequestHeader_", "RequestIdentity_", "RequestLease_", "RequestPolicy_", "Request_", "ResponseHeader_", "ResponseStatus_", "Response_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestHeader_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: RequestHeader_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class RequestHeader_(idl.IdlStruct, typename="unitree_api.msg.dds_.RequestHeader_"):
+    identity: 'unitree_sdk2py.idl.unitree_api.msg.dds_.RequestIdentity_'
+    lease: 'unitree_sdk2py.idl.unitree_api.msg.dds_.RequestLease_'
+    policy: 'unitree_sdk2py.idl.unitree_api.msg.dds_.RequestPolicy_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestIdentity_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: RequestIdentity_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class RequestIdentity_(idl.IdlStruct, typename="unitree_api.msg.dds_.RequestIdentity_"):
+    id: types.int64
+    api_id: types.int64
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestLease_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: RequestLease_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class RequestLease_(idl.IdlStruct, typename="unitree_api.msg.dds_.RequestLease_"):
+    id: types.int64
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_RequestPolicy_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: RequestPolicy_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class RequestPolicy_(idl.IdlStruct, typename="unitree_api.msg.dds_.RequestPolicy_"):
+    priority: types.int32
+    noreply: bool
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_Request_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: Request_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Request_(idl.IdlStruct, typename="unitree_api.msg.dds_.Request_"):
+    header: 'unitree_sdk2py.idl.unitree_api.msg.dds_.RequestHeader_'
+    parameter: str
+    binary: types.sequence[types.uint8]
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_ResponseHeader_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: ResponseHeader_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class ResponseHeader_(idl.IdlStruct, typename="unitree_api.msg.dds_.ResponseHeader_"):
+    identity: 'unitree_sdk2py.idl.unitree_api.msg.dds_.RequestIdentity_'
+    status: 'unitree_sdk2py.idl.unitree_api.msg.dds_.ResponseStatus_'
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_Response_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: Response_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Response_(idl.IdlStruct, typename="unitree_api.msg.dds_.Response_"):
+    header: 'unitree_sdk2py.idl.unitree_api.msg.dds_.ResponseHeader_'
+    data: str
+    binary: types.sequence[types.uint8]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/dds_/_ResponseStatus_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg.dds_
+  IDL file: ResponseStatus_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_api
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class ResponseStatus_(idl.IdlStruct, typename="unitree_api.msg.dds_.ResponseStatus_"):
+    code: types.int32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_api/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.10.2
+  Module: unitree_api.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_AudioData_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: AudioData_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class AudioData_(idl.IdlStruct, typename="unitree_go.msg.dds_.AudioData_"):
+    time_frame: types.uint64
+    data: types.sequence[types.uint8]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_BmsCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: BmsCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class BmsCmd_(idl.IdlStruct, typename="unitree_go.msg.dds_.BmsCmd_"):
+    off: types.uint8
+    reserve: types.array[types.uint8, 3]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_BmsState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: BmsState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class BmsState_(idl.IdlStruct, typename="unitree_go.msg.dds_.BmsState_"):
+    version_high: types.uint8
+    version_low: types.uint8
+    status: types.uint8
+    soc: types.uint8
+    current: types.int32
+    cycle: types.uint16
+    bq_ntc: types.array[types.uint8, 2]
+    mcu_ntc: types.array[types.uint8, 2]
+    cell_vol: types.array[types.uint16, 15]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_Error_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: Error_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Error_(idl.IdlStruct, typename="unitree_go.msg.dds_.Error_"):
+    source: types.uint32
+    state: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_Go2FrontVideoData_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: Go2FrontVideoData_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Go2FrontVideoData_(idl.IdlStruct, typename="unitree_go.msg.dds_.Go2FrontVideoData_"):
+    time_frame: types.uint64
+    video720p: types.sequence[types.uint8]
+    video360p: types.sequence[types.uint8]
+    video180p: types.sequence[types.uint8]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_HeightMap_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: HeightMap_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class HeightMap_(idl.IdlStruct, typename="unitree_go.msg.dds_.HeightMap_"):
+    stamp: types.float64
+    frame_id: str
+    resolution: types.float32
+    width: types.uint32
+    height: types.uint32
+    origin: types.array[types.float32, 2]
+    data: types.sequence[types.float32]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_IMUState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: IMUState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class IMUState_(idl.IdlStruct, typename="unitree_go.msg.dds_.IMUState_"):
+    quaternion: types.array[types.float32, 4]
+    gyroscope: types.array[types.float32, 3]
+    accelerometer: types.array[types.float32, 3]
+    rpy: types.array[types.float32, 3]
+    temperature: types.uint8
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+
+"""
+
+from ._AudioData_ import AudioData_
+from ._BmsCmd_ import BmsCmd_
+from ._BmsState_ import BmsState_
+from ._Error_ import Error_
+from ._Go2FrontVideoData_ import Go2FrontVideoData_
+from ._HeightMap_ import HeightMap_
+from ._IMUState_ import IMUState_
+from ._InterfaceConfig_ import InterfaceConfig_
+from ._LidarState_ import LidarState_
+from ._LowCmd_ import LowCmd_
+from ._LowState_ import LowState_
+from ._MotorCmd_ import MotorCmd_
+from ._MotorCmds_ import MotorCmds_
+from ._MotorState_ import MotorState_
+from ._MotorStates_ import MotorStates_
+from ._Req_ import Req_
+from ._Res_ import Res_
+from ._SportModeState_ import SportModeState_
+from ._TimeSpec_ import TimeSpec_
+from ._PathPoint_ import PathPoint_ 
+from ._UwbState_ import UwbState_
+from ._UwbSwitch_ import UwbSwitch_
+from ._WirelessController_ import WirelessController_
+__all__ = ["AudioData_", "BmsCmd_", "BmsState_", "Error_", "Go2FrontVideoData_", "HeightMap_", "IMUState_", "InterfaceConfig_", "LidarState_", "LowCmd_", "LowState_", "MotorCmd_", "MotorCmds_", "MotorState_", "MotorStates_", "Req_", "Res_", "SportModeState_", "TimeSpec_", "PathPoint_",  "UwbState_", "UwbSwitch_", "WirelessController_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_InterfaceConfig_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: InterfaceConfig_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class InterfaceConfig_(idl.IdlStruct, typename="unitree_go.msg.dds_.InterfaceConfig_"):
+    mode: types.uint8
+    value: types.uint8
+    reserve: types.array[types.uint8, 2]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_LidarState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: LidarState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class LidarState_(idl.IdlStruct, typename="unitree_go.msg.dds_.LidarState_"):
+    stamp: types.float64
+    firmware_version: str
+    software_version: str
+    sdk_version: str
+    sys_rotation_speed: types.float32
+    com_rotation_speed: types.float32
+    error_state: types.uint8
+    cloud_frequency: types.float32
+    cloud_packet_loss_rate: types.float32
+    cloud_size: types.uint32
+    cloud_scan_num: types.uint32
+    imu_frequency: types.float32
+    imu_packet_loss_rate: types.float32
+    imu_rpy: types.array[types.float32, 3]
+    serial_recv_stamp: types.float64
+    serial_buffer_size: types.uint32
+    serial_buffer_read: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_LowCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: LowCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class LowCmd_(idl.IdlStruct, typename="unitree_go.msg.dds_.LowCmd_"):
+    head: types.array[types.uint8, 2]
+    level_flag: types.uint8
+    frame_reserve: types.uint8
+    sn: types.array[types.uint32, 2]
+    version: types.array[types.uint32, 2]
+    bandwidth: types.uint16
+    motor_cmd: types.array['unitree_sdk2py.idl.unitree_go.msg.dds_.MotorCmd_', 20]
+    bms_cmd: 'unitree_sdk2py.idl.unitree_go.msg.dds_.BmsCmd_'
+    wireless_remote: types.array[types.uint8, 40]
+    led: types.array[types.uint8, 12]
+    fan: types.array[types.uint8, 2]
+    gpio: types.uint8
+    reserve: types.uint32
+    crc: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_LowState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: LowState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class LowState_(idl.IdlStruct, typename="unitree_go.msg.dds_.LowState_"):
+    head: types.array[types.uint8, 2]
+    level_flag: types.uint8
+    frame_reserve: types.uint8
+    sn: types.array[types.uint32, 2]
+    version: types.array[types.uint32, 2]
+    bandwidth: types.uint16
+    imu_state: 'unitree_sdk2py.idl.unitree_go.msg.dds_.IMUState_'
+    motor_state: types.array['unitree_sdk2py.idl.unitree_go.msg.dds_.MotorState_', 20]
+    bms_state: 'unitree_sdk2py.idl.unitree_go.msg.dds_.BmsState_'
+    foot_force: types.array[types.int16, 4]
+    foot_force_est: types.array[types.int16, 4]
+    tick: types.uint32
+    wireless_remote: types.array[types.uint8, 40]
+    bit_flag: types.uint8
+    adc_reel: types.float32
+    temperature_ntc1: types.uint8
+    temperature_ntc2: types.uint8
+    power_v: types.float32
+    power_a: types.float32
+    fan_frequency: types.array[types.uint16, 4]
+    reserve: types.uint32
+    crc: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: MotorCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MotorCmd_(idl.IdlStruct, typename="unitree_go.msg.dds_.MotorCmd_"):
+    mode: types.uint8
+    q: types.float32
+    dq: types.float32
+    tau: types.float32
+    kp: types.float32
+    kd: types.float32
+    reserve: types.array[types.uint32, 3]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorCmds_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: MotorCmds_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass, field
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MotorCmds_(idl.IdlStruct, typename="unitree_go.msg.dds_.MotorCmds_"):
+    cmds: types.sequence['unitree_sdk2py.idl.unitree_go.msg.dds_.MotorCmd_'] = field(default_factory=lambda: [])
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: MotorState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MotorState_(idl.IdlStruct, typename="unitree_go.msg.dds_.MotorState_"):
+    mode: types.uint8
+    q: types.float32
+    dq: types.float32
+    ddq: types.float32
+    tau_est: types.float32
+    q_raw: types.float32
+    dq_raw: types.float32
+    ddq_raw: types.float32
+    temperature: types.uint8
+    lost: types.uint32
+    reserve: types.array[types.uint32, 2]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_MotorStates_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: MotorStates_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass, field
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MotorStates_(idl.IdlStruct, typename="unitree_go.msg.dds_.MotorStates_"):
+    states: types.sequence['unitree_sdk2py.idl.unitree_go.msg.dds_.MotorState_'] = field(default_factory=lambda: [])
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_PathPoint_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: PathPoint_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PathPoint_(idl.IdlStruct, typename="unitree_go.msg.dds_.PathPoint_"):
+    t_from_start: types.float32
+    x: types.float32
+    y: types.float32
+    yaw: types.float32
+    vx: types.float32
+    vy: types.float32
+    vyaw: types.float32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_Req_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: Req_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Req_(idl.IdlStruct, typename="unitree_go.msg.dds_.Req_"):
+    uuid: str
+    body: str
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_Res_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: Res_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class Res_(idl.IdlStruct, typename="unitree_go.msg.dds_.Res_"):
+    uuid: str
+    data: types.sequence[types.uint8]
+    body: str
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_SportModeState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: SportModeState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class SportModeState_(idl.IdlStruct, typename="unitree_go.msg.dds_.SportModeState_"):
+    stamp: 'unitree_sdk2py.idl.unitree_go.msg.dds_.TimeSpec_'
+    error_code: types.uint32
+    imu_state: 'unitree_sdk2py.idl.unitree_go.msg.dds_.IMUState_'
+    mode: types.uint8
+    progress: types.float32
+    gait_type: types.uint8
+    foot_raise_height: types.float32
+    position: types.array[types.float32, 3]
+    body_height: types.float32
+    velocity: types.array[types.float32, 3]
+    yaw_speed: types.float32
+    range_obstacle: types.array[types.float32, 4]
+    foot_force: types.array[types.int16, 4]
+    foot_position_body: types.array[types.float32, 12]
+    foot_speed_body: types.array[types.float32, 12]
+    path_point: types.array['unitree_sdk2py.idl.unitree_go.msg.dds_.PathPoint_', 10]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_TimeSpec_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: TimeSpec_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class TimeSpec_(idl.IdlStruct, typename="unitree_go.msg.dds_.TimeSpec_"):
+    sec: types.int32
+    nanosec: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_UwbState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: UwbState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class UwbState_(idl.IdlStruct, typename="unitree_go.msg.dds_.UwbState_"):
+    version: types.array[types.uint8, 2]
+    channel: types.uint8
+    joy_mode: types.uint8
+    orientation_est: types.float32
+    pitch_est: types.float32
+    distance_est: types.float32
+    yaw_est: types.float32
+    tag_roll: types.float32
+    tag_pitch: types.float32
+    tag_yaw: types.float32
+    base_roll: types.float32
+    base_pitch: types.float32
+    base_yaw: types.float32
+    joystick: types.array[types.float32, 2]
+    error_state: types.uint8
+    buttons: types.uint8
+    enabled_from_app: types.uint8
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_UwbSwitch_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: UwbSwitch_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class UwbSwitch_(idl.IdlStruct, typename="unitree_go.msg.dds_.UwbSwitch_"):
+    enabled: types.uint8
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/dds_/_WirelessController_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg.dds_
+  IDL file: WirelessController_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_go
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class WirelessController_(idl.IdlStruct, typename="unitree_go.msg.dds_.WirelessController_"):
+    lx: types.float32
+    ly: types.float32
+    rx: types.float32
+    ry: types.float32
+    keys: types.uint16
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_go/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_go.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg
+
+"""
+
+from . import msg
+__all__ = ["msg", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_BmsCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: BmsCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class BmsCmd_(idl.IdlStruct, typename="unitree_hg.msg.dds_.BmsCmd_"):
+    cmd: types.uint8
+    reserve: types.array[types.uint8, 40]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_BmsState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: BmsState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class BmsState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.BmsState_"):
+    version_high: types.uint8
+    version_low: types.uint8
+    fn: types.uint8
+    cell_vol: types.array[types.uint16, 40]
+    bmsvoltage: types.array[types.uint32, 3]
+    current: types.int32
+    soc: types.uint8
+    soh: types.uint8
+    temperature: types.array[types.int16, 12]
+    cycle: types.uint16
+    manufacturer_date: types.uint16
+    bmsstate: types.array[types.uint32, 5]
+    reserve: types.array[types.uint32, 3]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_HandCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: HandCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class HandCmd_(idl.IdlStruct, typename="unitree_hg.msg.dds_.HandCmd_"):
+    motor_cmd: types.sequence['unitree_sdk2py.idl.unitree_hg.msg.dds_.MotorCmd_']
+    reserve: types.array[types.uint32, 4]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_HandState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: HandState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class HandState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.HandState_"):
+    motor_state: types.sequence['unitree_sdk2py.idl.unitree_hg.msg.dds_.MotorState_']
+    press_sensor_state: types.sequence['unitree_sdk2py.idl.unitree_hg.msg.dds_.PressSensorState_']
+    imu_state: 'unitree_sdk2py.idl.unitree_hg.msg.dds_.IMUState_'
+    power_v: types.float32
+    power_a: types.float32
+    system_v: types.float32
+    device_v: types.float32
+    error: types.array[types.uint32, 2]
+    reserve: types.array[types.uint32, 2]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_IMUState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: IMUState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class IMUState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.IMUState_"):
+    quaternion: types.array[types.float32, 4]
+    gyroscope: types.array[types.float32, 3]
+    accelerometer: types.array[types.float32, 3]
+    rpy: types.array[types.float32, 3]
+    temperature: types.int16
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+
+"""
+
+from ._BmsCmd_ import BmsCmd_
+from ._BmsState_ import BmsState_
+from ._HandCmd_ import HandCmd_
+from ._HandState_ import HandState_
+from ._IMUState_ import IMUState_
+from ._LowCmd_ import LowCmd_
+from ._LowState_ import LowState_
+from ._MainBoardState_ import MainBoardState_
+from ._MotorCmd_ import MotorCmd_
+from ._MotorState_ import MotorState_
+from ._PressSensorState_ import PressSensorState_
+__all__ = ["BmsCmd_", "BmsState_", "HandCmd_", "HandState_", "IMUState_", "LowCmd_", "LowState_", "MainBoardState_", "MotorCmd_", "MotorState_", "PressSensorState_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_LowCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: LowCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class LowCmd_(idl.IdlStruct, typename="unitree_hg.msg.dds_.LowCmd_"):
+    mode_pr: types.uint8
+    mode_machine: types.uint8
+    motor_cmd: types.array['unitree_sdk2py.idl.unitree_hg.msg.dds_.MotorCmd_', 35]
+    reserve: types.array[types.uint32, 4]
+    crc: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_LowState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: LowState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class LowState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.LowState_"):
+    version: types.array[types.uint32, 2]
+    mode_pr: types.uint8
+    mode_machine: types.uint8
+    tick: types.uint32
+    imu_state: 'unitree_sdk2py.idl.unitree_hg.msg.dds_.IMUState_'
+    motor_state: types.array['unitree_sdk2py.idl.unitree_hg.msg.dds_.MotorState_', 35]
+    wireless_remote: types.array[types.uint8, 40]
+    reserve: types.array[types.uint32, 4]
+    crc: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_MainBoardState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: MainBoardState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MainBoardState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.MainBoardState_"):
+    fan_state: types.array[types.uint16, 6]
+    temperature: types.array[types.int16, 6]
+    value: types.array[types.float32, 6]
+    state: types.array[types.uint32, 6]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_MotorCmd_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: MotorCmd_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MotorCmd_(idl.IdlStruct, typename="unitree_hg.msg.dds_.MotorCmd_"):
+    mode: types.uint8
+    q: types.float32
+    dq: types.float32
+    tau: types.float32
+    kp: types.float32
+    kd: types.float32
+    reserve: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_MotorState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: MotorState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class MotorState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.MotorState_"):
+    mode: types.uint8
+    q: types.float32
+    dq: types.float32
+    ddq: types.float32
+    tau_est: types.float32
+    temperature: types.array[types.int16, 2]
+    vol: types.float32
+    sensor: types.array[types.uint32, 2]
+    motorstate: types.uint32
+    reserve: types.array[types.uint32, 4]
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/dds_/_PressSensorState_.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg.dds_
+  IDL file: PressSensorState_.idl
+
+"""
+
+from enum import auto
+from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+
+import cyclonedds.idl as idl
+import cyclonedds.idl.annotations as annotate
+import cyclonedds.idl.types as types
+
+# root module import for resolving types
+# import unitree_hg
+
+
+@dataclass
+@annotate.final
+@annotate.autoid("sequential")
+class PressSensorState_(idl.IdlStruct, typename="unitree_hg.msg.dds_.PressSensorState_"):
+    pressure: types.array[types.float32, 12]
+    temperature: types.array[types.float32, 12]
+    lost: types.uint32
+    reserve: types.uint32
+
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/idl/unitree_hg/msg/__init__.py =====
+"""
+  Generated by Eclipse Cyclone DDS idlc Python Backend
+  Cyclone DDS IDL version: v0.11.0
+  Module: unitree_hg.msg
+
+"""
+
+from . import dds_
+__all__ = ["dds_", ]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/__init__.py =====
+from . import idl, utils, core, rpc, go2, b2
+
+__all__ = [
+    "idl"
+    "utils"
+    "core",
+    "rpc",
+    "go2",
+    "b2",
+]
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/client_base.py =====
+import time
+
+from ..idl.unitree_api.msg.dds_ import Request_ as Request
+from ..idl.unitree_api.msg.dds_ import RequestHeader_ as RequestHeader
+from ..idl.unitree_api.msg.dds_ import RequestLease_ as RequestLease
+from ..idl.unitree_api.msg.dds_ import RequestIdentity_ as RequestIdentity
+from ..idl.unitree_api.msg.dds_ import RequestPolicy_ as RequestPolicy
+
+from ..utils.future import FutureResult
+
+from .client_stub import ClientStub
+from .internal import *
+
+
+"""
+" class ClientBase
+"""
+class ClientBase:
+    def __init__(self, serviceName: str):
+        self.__timeout = 1.0
+        self.__stub = ClientStub(serviceName)
+        self.__stub.Init()
+
+    def SetTimeout(self, timeout: float):
+        self.__timeout = timeout
+
+    def _CallBase(self, apiId: int, parameter: str, proirity: int = 0, leaseId: int = 0):
+        # print("[CallBase] call apiId:", apiId, ", proirity:", proirity, ", leaseId:", leaseId)
+        header = self.__SetHeader(apiId, leaseId, proirity, False)
+        request = Request(header, parameter, [])
+
+        future = self.__stub.SendRequest(request, self.__timeout)
+        if future is None:
+            return RPC_ERR_CLIENT_SEND, None
+
+        result = future.GetResult(self.__timeout)
+
+        if result.code != FutureResult.FUTURE_SUCC:
+            self.__stub.RemoveFuture(request.header.identity.id)
+            code = RPC_ERR_CLIENT_API_TIMEOUT if result.code == FutureResult.FUTUTE_ERR_TIMEOUT else RPC_ERR_UNKNOWN
+            return code, None
+
+        response = result.value
+
+        if response.header.identity.api_id != apiId:
+            return RPC_ERR_CLIENT_API_NOT_MATCH, None
+        else:
+            return response.header.status.code, response.data
+
+    def _CallNoReplyBase(self, apiId: int, parameter: str, proirity: int, leaseId: int):
+        header = self.__SetHeader(apiId, leaseId, proirity, True)
+        request = Request(header, parameter, [])
+
+        if self.__stub.Send(request, self.__timeout):
+            return 0
+        else:
+            return RPC_ERR_CLIENT_SEND
+
+    def _CallRequestWithParamAndBinBase(self, apiId: int, requestParamter: str,
+                                        requestBinary: list, proirity: int = 0,
+                                        leaseId: int = 0):
+        header = self.__SetHeader(apiId, leaseId, proirity, False)
+        request = Request(header, requestParamter, requestBinary)
+
+        future = self.__stub.SendRequest(request, self.__timeout)
+        if future is None:
+            return RPC_ERR_CLIENT_SEND, None
+
+        result = future.GetResult(self.__timeout)
+
+        if result.code != FutureResult.FUTURE_SUCC:
+            self.__stub.RemoveFuture(request.header.identity.id)
+            code = RPC_ERR_CLIENT_API_TIMEOUT if result.code == FutureResult.FUTUTE_ERR_TIMEOUT else RPC_ERR_UNKNOWN
+            return code, None
+
+        response = result.value
+
+        if response.header.identity.api_id != apiId:
+            return RPC_ERR_CLIENT_API_NOT_MATCH, None
+        else:
+            return response.header.status.code, response.data
+
+    def _CallRequestWithParamAndBinNoReplyBase(self, apiId: int, requestParamter: str,
+                                               requestBinary: list, proirity: int,
+                                               leaseId: int):
+        header = self.__SetHeader(apiId, leaseId, proirity, True)
+        request = Request(header, requestParamter, request_binary)
+
+        if self.__stub.Send(request, self.__timeout):
+            return 0
+        else:
+            return RPC_ERR_CLIENT_SEND
+
+    def _CallBinaryBase(self, apiId: int, parameter: list, proirity: int, leaseId: int):
+        header = self.__SetHeader(apiId, leaseId, proirity, False)
+        request = Request(header, "", parameter)
+        
+        future = self.__stub.SendRequest(request, self.__timeout)
+        if future is None:
+            return RPC_ERR_CLIENT_SEND, None
+
+        result = future.GetResult(self.__timeout)
+        if result.code != FutureResult.FUTURE_SUCC:
+            self.__stub.RemoveFuture(request.header.identity.id)
+            code = RPC_ERR_CLIENT_API_TIMEOUT if result.code == FutureResult.FUTUTE_ERR_TIMEOUT else RPC_ERR_UNKNOWN
+            return code, None
+
+        response = result.value
+
+        if response.header.identity.api_id != apiId:
+            return RPC_ERR_CLIENT_API_NOT_MATCH, None
+        else:
+            return response.header.status.code, response.binary
+
+    def _CallBinaryNoReplyBase(self, apiId: int, parameter: list, proirity: int, leaseId: int):
+        header = self.__SetHeader(apiId, leaseId, proirity, True)
+        request = Request(header, "", parameter)
+
+        if self.__stub.Send(request, self.__timeout):
+            return 0
+        else:
+            return RPC_ERR_CLIENT_SEND
+    
+    def __SetHeader(self, apiId: int, leaseId: int, priority: int, noReply: bool):
+        identity = RequestIdentity(time.monotonic_ns(), apiId)
+        lease = RequestLease(leaseId)
+        policy = RequestPolicy(priority, noReply)
+        return RequestHeader(identity, lease, policy)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/client.py =====
+from .client_base import ClientBase
+from .lease_client import LeaseClient
+from .internal import *
+
+"""
+" class Client
+"""
+class Client(ClientBase):
+    def __init__(self, serviceName: str, enabaleLease: bool = False):
+        super().__init__(serviceName)
+
+        self.__apiMapping = {}
+        self.__apiVersion = None
+        self.__leaseClient = None
+        self.__enableLease = enabaleLease
+
+        if (self.__enableLease):
+            self.__leaseClient = LeaseClient(serviceName)
+            self.__leaseClient.Init()
+
+    def WaitLeaseApplied(self):
+        if self.__enableLease:
+            self.__leaseClient.WaitApplied()
+
+    def GetLeaseId(self):
+        if self.__enableLease:
+            return self.__leaseClient.GetId()
+        else:
+            return None
+
+    def GetApiVersion(self):
+        return self.__apiVersion
+    
+    def GetServerApiVersion(self):
+        code, apiVerson = self._CallBase(RPC_API_ID_INTERNAL_API_VERSION, "{}", 0, 0)
+        if code != 0:
+            print("[Client] get server api version error:", code)
+            return code, None

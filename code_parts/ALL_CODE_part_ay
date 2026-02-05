@@ -1,0 +1,3000 @@
+        while not START and not STOP: # wait for start or stop signal.
+            time.sleep(0.033)
+            if camera_config['head_camera']['enable_zmq'] and xr_need_local_img:
+                head_img, _ = img_client.get_head_frame()
+                tv_wrapper.render_to_xr(head_img)
+
+        logger_mp.info("---------------------🚀start Tracking🚀-------------------------")
+        arm_ctrl.speed_gradual_max()
+        # main loop. robot start to follow VR user's motion
+        while not STOP:
+            start_time = time.time()
+            # get image
+            if camera_config['head_camera']['enable_zmq']:
+                if args.record or xr_need_local_img:
+                    head_img, head_img_fps = img_client.get_head_frame()
+                if xr_need_local_img:
+                    tv_wrapper.render_to_xr(head_img)
+            if camera_config['left_wrist_camera']['enable_zmq']:
+                if args.record:
+                    left_wrist_img, _ = img_client.get_left_wrist_frame()
+            if camera_config['right_wrist_camera']['enable_zmq']:
+                if args.record:
+                    right_wrist_img, _ = img_client.get_right_wrist_frame()
+
+            # record mode
+            if args.record and RECORD_TOGGLE:
+                RECORD_TOGGLE = False
+                if not RECORD_RUNNING:
+                    if recorder.create_episode():
+                        RECORD_RUNNING = True
+                    else:
+                        logger_mp.error("Failed to create episode. Recording not started.")
+                else:
+                    RECORD_RUNNING = False
+                    recorder.save_episode()
+                    if args.sim:
+                        publish_reset_category(1, reset_pose_publisher)
+
+            # get xr's tele data
+            tele_data = tv_wrapper.get_tele_data()
+            if (args.ee == "dex3" or args.ee == "inspire_dfx" or args.ee == "inspire_ftp" or args.ee == "brainco") and args.input_mode == "hand":
+                with left_hand_pos_array.get_lock():
+                    left_hand_pos_array[:] = tele_data.left_hand_pos.flatten()
+                with right_hand_pos_array.get_lock():
+                    right_hand_pos_array[:] = tele_data.right_hand_pos.flatten()
+            elif args.ee == "dex1" and args.input_mode == "controller":
+                with left_gripper_value.get_lock():
+                    left_gripper_value.value = tele_data.left_ctrl_triggerValue
+                with right_gripper_value.get_lock():
+                    right_gripper_value.value = tele_data.right_ctrl_triggerValue
+            elif args.ee == "dex1" and args.input_mode == "hand":
+                with left_gripper_value.get_lock():
+                    left_gripper_value.value = tele_data.left_hand_pinchValue
+                with right_gripper_value.get_lock():
+                    right_gripper_value.value = tele_data.right_hand_pinchValue
+            else:
+                pass
+            
+            # high level control
+            if args.input_mode == "controller" and args.motion:
+                # quit teleoperate
+                if tele_data.right_ctrl_aButton:
+                    START = False
+                    STOP = True
+                # command robot to enter damping mode. soft emergency stop function
+                if tele_data.left_ctrl_thumbstick and tele_data.right_ctrl_thumbstick:
+                    loco_wrapper.Damp()
+                # https://github.com/unitreerobotics/xr_teleoperate/issues/135, control, limit velocity to within 0.3
+                loco_wrapper.Move(-tele_data.left_ctrl_thumbstickValue[1] * 0.7,
+                                  -tele_data.left_ctrl_thumbstickValue[0] * 0.5,
+                                  -tele_data.right_ctrl_thumbstickValue[0]* 0.7)
+
+            # get current robot state data.
+            current_lr_arm_q  = arm_ctrl.get_current_dual_arm_q()
+            current_lr_arm_dq = arm_ctrl.get_current_dual_arm_dq()
+
+            # solve ik using motor data and wrist pose, then use ik results to control arms.
+            time_ik_start = time.time()
+            sol_q, sol_tauff  = arm_ik.solve_ik(tele_data.left_wrist_pose, tele_data.right_wrist_pose, current_lr_arm_q, current_lr_arm_dq)
+            time_ik_end = time.time()
+            logger_mp.debug(f"ik:\t{round(time_ik_end - time_ik_start, 6)}")
+            arm_ctrl.ctrl_dual_arm(sol_q, sol_tauff)
+
+            # record data
+            if args.record:
+                READY = recorder.is_ready() # now ready to (2) enter RECORD_RUNNING state
+                # dex hand or gripper
+                if args.ee == "dex3" and args.input_mode == "hand":
+                    with dual_hand_data_lock:
+                        left_ee_state = dual_hand_state_array[:7]
+                        right_ee_state = dual_hand_state_array[-7:]
+                        left_hand_action = dual_hand_action_array[:7]
+                        right_hand_action = dual_hand_action_array[-7:]
+                        current_body_state = []
+                        current_body_action = []
+                elif args.ee == "dex1" and args.input_mode == "hand":
+                    with dual_gripper_data_lock:
+                        left_ee_state = [dual_gripper_state_array[0]]
+                        right_ee_state = [dual_gripper_state_array[1]]
+                        left_hand_action = [dual_gripper_action_array[0]]
+                        right_hand_action = [dual_gripper_action_array[1]]
+                        current_body_state = []
+                        current_body_action = []
+                elif args.ee == "dex1" and args.input_mode == "controller":
+                    with dual_gripper_data_lock:
+                        left_ee_state = [dual_gripper_state_array[0]]
+                        right_ee_state = [dual_gripper_state_array[1]]
+                        left_hand_action = [dual_gripper_action_array[0]]
+                        right_hand_action = [dual_gripper_action_array[1]]
+                        current_body_state = arm_ctrl.get_current_motor_q().tolist()
+                        current_body_action = [-tele_data.left_ctrl_thumbstickValue[1]  * 0.3,
+                                               -tele_data.left_ctrl_thumbstickValue[0]  * 0.3,
+                                               -tele_data.right_ctrl_thumbstickValue[0] * 0.3]
+                elif (args.ee == "inspire_dfx" or args.ee == "inspire_ftp" or args.ee == "brainco") and args.input_mode == "hand":
+                    with dual_hand_data_lock:
+                        left_ee_state = dual_hand_state_array[:6]
+                        right_ee_state = dual_hand_state_array[-6:]
+                        left_hand_action = dual_hand_action_array[:6]
+                        right_hand_action = dual_hand_action_array[-6:]
+                        current_body_state = []
+                        current_body_action = []
+                else:
+                    left_ee_state = []
+                    right_ee_state = []
+                    left_hand_action = []
+                    right_hand_action = []
+                    current_body_state = []
+                    current_body_action = []
+
+                # arm state and action
+                left_arm_state  = current_lr_arm_q[:7]
+                right_arm_state = current_lr_arm_q[-7:]
+                left_arm_action = sol_q[:7]
+                right_arm_action = sol_q[-7:]
+                if RECORD_RUNNING:
+                    colors = {}
+                    depths = {}
+                    if camera_config['head_camera']['binocular']:
+                        if head_img is not None:
+                            colors[f"color_{0}"] = head_img[:, :camera_config['head_camera']['image_shape'][1]//2]
+                            colors[f"color_{1}"] = head_img[:, camera_config['head_camera']['image_shape'][1]//2:]
+                        else:
+                            logger_mp.warning("Head image is None!")
+                        if camera_config['left_wrist_camera']['enable_zmq']:
+                            if left_wrist_img is not None:
+                                colors[f"color_{2}"] = left_wrist_img
+                            else:
+                                logger_mp.warning("Left wrist image is None!")
+                        if camera_config['right_wrist_camera']['enable_zmq']:
+                            if right_wrist_img is not None:
+                                colors[f"color_{3}"] = right_wrist_img
+                            else:
+                                logger_mp.warning("Right wrist image is None!")
+                    else:
+                        if head_img is not None:
+                            colors[f"color_{0}"] = head_img
+                        else:
+                            logger_mp.warning("Head image is None!")
+                        if camera_config['left_wrist_camera']['enable_zmq']:
+                            if left_wrist_img is not None:
+                                colors[f"color_{1}"] = left_wrist_img
+                            else:
+                                logger_mp.warning("Left wrist image is None!")
+                        if camera_config['right_wrist_camera']['enable_zmq']:
+                            if right_wrist_img is not None:
+                                colors[f"color_{2}"] = right_wrist_img
+                            else:
+                                logger_mp.warning("Right wrist image is None!")
+                    states = {
+                        "left_arm": {                                                                    
+                            "qpos":   left_arm_state.tolist(),    # numpy.array -> list
+                            "qvel":   [],                          
+                            "torque": [],                        
+                        }, 
+                        "right_arm": {                                                                    
+                            "qpos":   right_arm_state.tolist(),       
+                            "qvel":   [],                          
+                            "torque": [],                         
+                        },                        
+                        "left_ee": {                                                                    
+                            "qpos":   left_ee_state,           
+                            "qvel":   [],                           
+                            "torque": [],                          
+                        }, 
+                        "right_ee": {                                                                    
+                            "qpos":   right_ee_state,       
+                            "qvel":   [],                           
+                            "torque": [],  
+                        }, 
+                        "body": {
+                            "qpos": current_body_state,
+                        }, 
+                    }
+                    actions = {
+                        "left_arm": {                                   
+                            "qpos":   left_arm_action.tolist(),       
+                            "qvel":   [],       
+                            "torque": [],      
+                        }, 
+                        "right_arm": {                                   
+                            "qpos":   right_arm_action.tolist(),       
+                            "qvel":   [],       
+                            "torque": [],       
+                        },                         
+                        "left_ee": {                                   
+                            "qpos":   left_hand_action,       
+                            "qvel":   [],       
+                            "torque": [],       
+                        }, 
+                        "right_ee": {                                   
+                            "qpos":   right_hand_action,       
+                            "qvel":   [],       
+                            "torque": [], 
+                        }, 
+                        "body": {
+                            "qpos": current_body_action,
+                        }, 
+                    }
+                    if args.sim:
+                        sim_state = sim_state_subscriber.read_data()            
+                        recorder.add_item(colors=colors, depths=depths, states=states, actions=actions, sim_state=sim_state)
+                    else:
+                        recorder.add_item(colors=colors, depths=depths, states=states, actions=actions)
+
+            current_time = time.time()
+            time_elapsed = current_time - start_time
+            sleep_time = max(0, (1 / args.frequency) - time_elapsed)
+            time.sleep(sleep_time)
+            logger_mp.debug(f"main process sleep: {sleep_time}")
+
+    except KeyboardInterrupt:
+        logger_mp.info("⛔ KeyboardInterrupt, exiting program...")
+    except Exception:
+        import traceback
+        logger_mp.error(traceback.format_exc())
+    finally:
+        try:
+            arm_ctrl.ctrl_dual_arm_go_home()
+        except Exception as e:
+            logger_mp.error(f"Failed to ctrl_dual_arm_go_home: {e}")
+        
+        try:
+            if args.ipc:
+                ipc_server.stop()
+            else:
+                stop_listening()
+                listen_keyboard_thread.join()
+        except Exception as e:
+            logger_mp.error(f"Failed to stop keyboard listener or ipc server: {e}")
+        
+        try:
+            img_client.close()
+        except Exception as e:
+            logger_mp.error(f"Failed to close image client: {e}")
+
+        try:
+            tv_wrapper.close()
+        except Exception as e:
+            logger_mp.error(f"Failed to close televuer wrapper: {e}")
+
+        try:
+            if not args.motion:
+                pass
+                # status, result = motion_switcher.Exit_Debug_Mode()
+                # logger_mp.info(f"Exit debug mode: {'Success' if status == 3104 else 'Failed'}")
+        except Exception as e:
+            logger_mp.error(f"Failed to exit debug mode: {e}")
+
+        try:
+            if args.sim:
+                sim_state_subscriber.stop_subscribe()
+        except Exception as e:
+            logger_mp.error(f"Failed to stop sim state subscriber: {e}")
+        
+        try:
+            if args.record:
+                recorder.close()
+        except Exception as e:
+            logger_mp.error(f"Failed to close recorder: {e}")
+        logger_mp.info("✅ Finally, exiting program.")
+        exit(0)
+
+===== FILE: ./xr_teleoperate/teleop/televuer/README.md =====
+# TeleVuer
+
+The TeleVuer library is a specialized version of the [Vuer](https://github.com/vuer-ai/vuer) library, designed to enable XR device-based teleoperation of Unitree Robotics robots. This library acts as a wrapper for Vuer, providing additional adaptations specifically tailored for Unitree Robotics. By integrating XR device capabilities, such as hand tracking and controller tracking, TeleVuer facilitates seamless interaction and control of robotic systems in immersive environments.
+
+Currently, this module serves as a core component of the [xr_teleoperate](https://github.com/unitreerobotics/xr_teleoperate) library, offering advanced functionality for teleoperation tasks. It supports various XR devices, including Apple Vision Pro, Meta Quest3, Pico 4 Ultra Enterprise etc., ensuring compatibility and ease of use for robotic teleoperation applications.
+
+The image input of this library works in conjunction with the [teleimager](https://github.com/silencht/teleimager) library. We recommend using both libraries together.
+
+## 0. 🔖 Release Note
+
+### V4.0 🏷️ brings updates:
+
+1. Improved Display Modes
+
+    Removed the old “pass_through” mode. The system now supports three modes:
+
+    - immersive: fully immersive mode; VR shows the robot's first-person view (zmq or webrtc must be enabled).
+
+    - pass-through: VR shows the real world through the VR headset cameras; no image from zmq or webrtc is displayed (even if enabled).
+
+    - ego: a small window in the center shows the robot's first-person view, while the surrounding area shows the real world.
+
+2. Enhanced Immersion
+
+    Adjusted the image plane height for immersive and ego modes to provide a more natural and comfortable VR experience
+
+### V3.0 🏷️ brings updates:
+1. Added `pass_through` interface to enable/disable the pass-through mode.
+2. Support `webrtc` interface to enable/disable the webrtc streaming mode.
+3. Use `render_to_xr` method (adjust from `set_display_image`) to send images to XR device.
+
+### V2.0 🏷️ brings updates:
+
+1. Image transport is now by reference instead of external shared memory.
+2. Renamed the get-data function from `get_motion_state_data` to `get_tele_data`.
+3. Fixed naming errors (`waist` → `wrist`)
+4. Var name align with **vuer** conventions.
+5. Streamlined the data structure: removed the nested `TeleStateData` and return everything in the unified `TeleData`.
+6. Added new image-transport interfaces such as `set_display_image`.
+
+## 1. 🗺️ Diagram
+
+<p align="center">
+  <a href="https://oss-global-cdn.unitree.com/static/5ae3c9ee9a3d40dc9fe002281e8aeac1_2975x3000.png">
+    <img src="https://oss-global-cdn.unitree.com/static/5ae3c9ee9a3d40dc9fe002281e8aeac1_2975x3000.png" alt="Diagram" style="width: 50%;">
+  </a>
+</p>
+
+## 2. 📦 Install
+
+### 2.1 📥 Install televuer repository
+
+```bash
+git clone https://github.com/silencht/televuer
+cd televuer
+pip install -e . # or pip install .
+```
+
+
+### 2.2 🔑 Generate Certificate Files
+
+The televuer module requires SSL certificates to allow XR devices (such as Pico / Quest / Apple Vision Pro) to connect securely via HTTPS / WebRTC.
+
+1. For Pico / Quest XR Devices
+
+```bash
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout key.pem -out cert.pem
+# Check the Generated Files
+$ ls
+build  cert.pem  key.pem  LICENSE  pyproject.toml  README.md  src  test
+```
+
+2. For Apple Vision Pro
+
+```bash
+openssl genrsa -out rootCA.key 2048
+openssl req -x509 -new -nodes -key rootCA.key -sha256 -days 365 -out rootCA.pem -subj "/CN=xr-teleoperate"
+openssl genrsa -out key.pem 2048
+openssl req -new -key key.pem -out server.csr -subj "/CN=localhost"
+vim server_ext.cnf
+# Add the following content (make sure IP.2 matches your host machine’s IP address, which you can find with ifconfig or similar):
+subjectAltName = @alt_names
+[alt_names]
+DNS.1 = localhost
+IP.1 = 192.168.123.164
+IP.2 = 192.168.123.2
+# Then sign the certificate:
+openssl x509 -req -in server.csr -CA rootCA.pem -CAkey rootCA.key -CAcreateserial -out cert.pem -days 365 -sha256 -extfile server_ext.cnf
+# Check the Generated Files
+$ ls
+build  cert.pem  key.pem  LICENSE  pyproject.toml  README.md  rootCA.key  rootCA.pem  rootCA.srl  server.csr  server_ext.cnf  src  test
+# Use AirDrop to copy rootCA.pem to your Apple Vision Pro device and install it manually as a trusted certificate.
+```
+
+3. 🧱 Allow Firewall Access
+
+```bash
+sudo ufw allow 8012
+```
+
+### 2.3 🔐 Configure Certificate Paths (Choose One Method)
+
+You can tell televuer where to find the certificate files using either environment variables or a user config directory.
+
+This configuaration could be shared with [teleimager](https://github.com/silencht/teleimager) module in [xr_teleoperate](https://github.com/unitreerobotics/xr_teleoperate) repo.
+
+1. User Configuration Directory (Recommended)
+
+```bash
+# this repo belongs to xr_teleoperate, so we use its config dir
+mkdir -p ~/.config/xr_teleoperate/
+cp cert.pem key.pem ~/.config/xr_teleoperate/
+```
+2. Environment Variable Configuration (Optional)
+
+```bash
+# This makes the configuration persistent for future terminal sessions.
+echo 'export XR_TELEOP_CERT="your_file_path/cert.pem"' >> ~/.bashrc
+echo 'export XR_TELEOP_KEY="your_file_path/key.pem"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+3. Default Behavior
+
+If neither of the above methods is used, televuer will look for the certificate files from the function parameters or fall back to the default paths within the module.
+
+## 3. 🧐 Test
+
+```bash
+python test_televuer.py 
+# or 
+python test_tv_wrapper.py
+
+# First, use Apple Vision Pro or Pico 4 Ultra Enterprise to connect to the same Wi-Fi network as your computer.
+# Next, open safari / pico browser, enter https://host machine's ip:8012/?ws=wss://host machine's ip:8012
+# for example, https://192.168.123.2:8012?ws=wss://192.168.123.2:8012
+# Use the appropriate method (hand gesture or controller) to click the "pass-through" button in the bottom-left corner of the screen.
+
+# Press Enter in the terminal to launch the program.
+```
+
+## 4. 📌 Version History
+
+`vuer==0.0.32rc7`
+
+- **Functionality**:
+  - Hand tracking works fine.
+  - Controller tracking is not supported.
+
+---
+
+`vuer==0.0.35`
+
+- **Functionality**:
+  - AVP hand tracking works fine.
+  - PICO hand tracking works fine, but the right eye occasionally goes black for a short time at startup.
+
+---
+
+`vuer==0.0.36rc1` to `vuer==0.0.42rc16`
+
+- **Functionality**:
+  - Hand tracking only shows a flat RGB image (no stereo view).
+  - PICO hand and controller tracking behave the same, with occasional right-eye blackouts at startup.
+  - Hand or controller markers are displayed as either black boxes (`vuer==0.0.36rc1`) or RGB three-axis color coordinates (`vuer==0.0.42rc16`).
+
+---
+
+`vuer==0.0.42` to `vuer==0.0.45`
+
+- **Functionality**:
+  - Hand tracking only shows a flat RGB image (no stereo view).
+  - Unable to retrieve hand tracking data.
+  - Controller tracking only shows a flat RGB image (no stereo view), but controller data can be retrieved.
+
+---
+
+`vuer==0.0.46` to `vuer==0.0.56`
+
+- **Functionality**:
+  - AVP hand tracking works fine.
+  - In PICO hand tracking mode:
+    - Using a hand gesture to click the "Virtual Reality" button causes the screen to stay black and stuck loading.
+    - Using the controller to click the button works fine.
+  - In PICO controller tracking mode:
+    - Using the controller to click the "Virtual Reality" button causes the screen to stay black and stuck loading.
+    - Using a hand gesture to click the button works fine.
+  - Hand marker visualization is displayed as RGB three-axis color coordinates.
+
+---
+
+`vuer==0.0.60`
+- **Recommended Version**
+
+- **Functionality**:
+  - Stable functionality with good compatibility.
+  - Most known issues have been resolved.
+  - A minor issue: the right eye briefly goes black right after startup.
+- **References**:
+  - [GitHub Issue #53](https://github.com/unitreerobotics/xr_teleoperate/issues/53)
+  - [GitHub Issue #45](https://github.com/vuer-ai/vuer/issues/45)
+  - [GitHub Issue #65](https://github.com/vuer-ai/vuer/issues/65)
+
+---
+
+## Tested Devices
+please refer to our wiki doc [XR Device](https://github.com/unitreerobotics/xr_teleoperate/wiki/XR_Device)
+
+## Notes
+- **Recommended Version**: Use `vuer==0.0.60` for the best functionality and stability.
+- **Black Screen Issue**: On PICO devices, choose the appropriate interaction method (hand gesture or controller) based on the mode to avoid black screen issues.
+
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer.egg-info/dependency_links.txt =====
+
+
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer.egg-info/requires.txt =====
+numpy<2.0.0
+opencv-python
+logging-mp
+vuer[all]==0.0.60
+
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer.egg-info/SOURCES.txt =====
+LICENSE
+README.md
+pyproject.toml
+src/televuer/__init__.py
+src/televuer/televuer.py
+src/televuer/tv_wrapper.py
+src/televuer.egg-info/PKG-INFO
+src/televuer.egg-info/SOURCES.txt
+src/televuer.egg-info/dependency_links.txt
+src/televuer.egg-info/requires.txt
+src/televuer.egg-info/top_level.txt
+test/test_televuer.py
+test/test_tv_wrapper.py
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer.egg-info/top_level.txt =====
+televuer
+
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer/__init__.py =====
+# unitree_televuer/__init__.py
+from .televuer import TeleVuer
+from .tv_wrapper import TeleVuerWrapper, TeleData
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer/televuer.py =====
+from vuer import Vuer
+from vuer.schemas import ImageBackground, Hands, MotionControllers, WebRTCVideoPlane, WebRTCStereoVideoPlane
+from multiprocessing import Value, Array, Process, shared_memory
+import numpy as np
+import asyncio
+import threading
+import cv2
+import os
+from pathlib import Path
+from typing import Literal
+
+
+class TeleVuer:
+    def __init__(self, use_hand_tracking: bool, binocular: bool=True, img_shape: tuple=None, display_fps: float=30.0,
+                       display_mode: Literal["immersive", "pass-through", "ego"]="immersive", zmq: bool=False, webrtc: bool=False, webrtc_url: str=None, 
+                       cert_file: str=None, key_file: str=None):
+        """
+        TeleVuer class for OpenXR-based XR teleoperate applications.
+        This class handles the communication with the Vuer server and manages image and pose data.
+
+        :param use_hand_tracking: bool, whether to use hand tracking or controller tracking.
+        :param binocular: bool, whether the application is binocular (stereoscopic) or monocular.
+        :param img_shape: tuple, shape of the head image (height, width).
+        :param display_fps: float, target frames per second for display updates (default: 30.0).
+        
+        :param display_mode: str, controls the VR viewing mode. Options are "immersive", "pass-through", and "ego".
+        :param zmq: bool, whether to use zmq for image transmission.
+        :param webrtc: bool, whether to use webrtc for real-time communication.
+        :param webrtc_url: str, URL for the webrtc offer. must be provided if webrtc is True.
+        :param cert_file: str, path to the SSL certificate file.
+        :param key_file: str, path to the SSL key file.
+
+        Note:
+
+        - display_mode controls what the VR headset displays:
+            * "immersive": fully immersive mode; VR shows the robot's first-person view (zmq or webrtc must be enabled).
+            * "pass-through": VR shows the real world through the VR headset cameras; no image from zmq or webrtc is displayed (even if enabled).
+            * "ego": a small window in the center shows the robot's first-person view, while the surrounding area shows the real world.
+        
+        - Only one image mode is active at a time.
+        - Image transmission to VR occurs only if display_mode is "immersive" or "ego" and the corresponding zmq or webrtc option is enabled.
+        - If zmq and webrtc simultaneously enabled, webrtc will be prioritized.
+
+        --------------              -------------------           --------------       -----------------                     -------
+         display_mode       |        display behavior         |    image to VR     |      image source        |               Notes
+        --------------              -------------------           --------------       -----------------                     ------- 
+           immersive        |   fully immersive view (robot)  |     Yes (full)     |     zmq or webrtc        |   if both enabled, webrtc prioritized
+        --------------              -------------------           --------------       -----------------                     -------
+         pass-through       |       Real world view (VR)      |         No         |          N/A             |  even if image source enabled, don't display
+        --------------              -------------------           --------------       -----------------                     -------
+              ego           |      ego view (robot + VR)      |    Yes (small)     |     zmq or webrtc        |   if both enabled, webrtc prioritized
+        --------------              -------------------           --------------       -----------------                     -------
+
+        """
+        self.use_hand_tracking = use_hand_tracking
+        self.binocular = binocular
+        if img_shape is None:
+            raise ValueError("[TeleVuer] img_shape must be provided.")
+        self.img_shape = (img_shape[0], img_shape[1], 3)
+        self.display_fps = display_fps
+        self.img_height = self.img_shape[0]
+        if self.binocular:
+            self.img_width  = self.img_shape[1] // 2
+        else:
+            self.img_width  = self.img_shape[1]
+        self.aspect_ratio = self.img_width / self.img_height
+
+        # SSL certificate path resolution
+        env_cert = os.getenv("XR_TELEOP_CERT")
+        env_key = os.getenv("XR_TELEOP_KEY")
+        if cert_file is None or key_file is None:
+            # 1.Try environment variables
+            if env_cert and env_key:
+                cert_file = cert_file or env_cert
+                key_file = key_file or env_key
+            else:
+                # 2.Try ~/.config/xr_teleoperate/
+                user_conf_dir = Path.home() / ".config" / "xr_teleoperate"
+                cert_path_user = user_conf_dir / "cert.pem"
+                key_path_user = user_conf_dir / "key.pem"
+
+                if cert_path_user.exists() and key_path_user.exists():
+                    cert_file = cert_file or str(cert_path_user)
+                    key_file = key_file or str(key_path_user)
+                else:
+                    # 3.Fallback to package root (current logic)
+                    current_module_dir = Path(__file__).resolve().parent.parent.parent
+                    cert_file = cert_file or str(current_module_dir / "cert.pem")
+                    key_file = key_file or str(current_module_dir / "key.pem")
+
+        self.vuer = Vuer(host='0.0.0.0', cert=cert_file, key=key_file, queries=dict(grid=False), queue_len=3)
+        self.vuer.add_handler("CAMERA_MOVE")(self.on_cam_move)
+        if self.use_hand_tracking:
+            self.vuer.add_handler("HAND_MOVE")(self.on_hand_move)
+        else:
+            self.vuer.add_handler("CONTROLLER_MOVE")(self.on_controller_move)
+
+        self.display_mode = display_mode
+        self.zmq = zmq
+        self.webrtc = webrtc
+        self.webrtc_url = webrtc_url
+
+        if self.display_mode == "immersive":
+            if self.webrtc:
+                fn = self.main_image_binocular_webrtc if self.binocular else self.main_image_monocular_webrtc
+            elif self.zmq:
+                self.img2display_shm = shared_memory.SharedMemory(create=True, size=np.prod(self.img_shape) * np.uint8().itemsize)
+                self.img2display = np.ndarray(self.img_shape, dtype=np.uint8, buffer=self.img2display_shm.buf)
+                self.latest_frame = None
+                self.new_frame_event = threading.Event()
+                self.stop_writer_event = threading.Event()
+                self.writer_thread = threading.Thread(target=self._xr_render_loop, daemon=True)
+                self.writer_thread.start()
+                fn = self.main_image_binocular_zmq if self.binocular else self.main_image_monocular_zmq
+            else:
+                raise ValueError("[TeleVuer] immersive mode requires zmq=True or webrtc=True.")
+        elif self.display_mode == "ego":
+            if self.webrtc:
+                fn = self.main_image_binocular_webrtc_ego if self.binocular else self.main_image_monocular_webrtc_ego
+            elif self.zmq:
+                self.img2display_shm = shared_memory.SharedMemory(create=True, size=np.prod(self.img_shape) * np.uint8().itemsize)
+                self.img2display = np.ndarray(self.img_shape, dtype=np.uint8, buffer=self.img2display_shm.buf)
+                self.latest_frame = None
+                self.new_frame_event = threading.Event()
+                self.stop_writer_event = threading.Event()
+                self.writer_thread = threading.Thread(target=self._xr_render_loop, daemon=True)
+                self.writer_thread.start()
+                fn = self.main_image_binocular_zmq_ego if self.binocular else self.main_image_monocular_zmq_ego
+            else:
+                raise ValueError("[TeleVuer] ego mode requires zmq=True or webrtc=True.")
+        elif self.display_mode == "pass-through":
+            fn = self.main_pass_through
+        else:
+            raise ValueError(f"[TeleVuer] Unknown display_mode: {self.display_mode}")
+        
+        self.vuer.spawn(start=False)(fn)
+
+        self.head_pose_shared = Array('d', 16, lock=True)
+        self.left_arm_pose_shared = Array('d', 16, lock=True)
+        self.right_arm_pose_shared = Array('d', 16, lock=True)
+        if self.use_hand_tracking:
+            self.left_hand_position_shared = Array('d', 75, lock=True)
+            self.right_hand_position_shared = Array('d', 75, lock=True)
+            self.left_hand_orientation_shared = Array('d', 25 * 9, lock=True)
+            self.right_hand_orientation_shared = Array('d', 25 * 9, lock=True)
+
+            self.left_hand_pinch_shared = Value('b', False, lock=True)
+            self.left_hand_pinchValue_shared = Value('d', 0.0, lock=True)
+            self.left_hand_squeeze_shared = Value('b', False, lock=True)
+            self.left_hand_squeezeValue_shared = Value('d', 0.0, lock=True)
+
+            self.right_hand_pinch_shared = Value('b', False, lock=True)
+            self.right_hand_pinchValue_shared = Value('d', 0.0, lock=True)
+            self.right_hand_squeeze_shared = Value('b', False, lock=True)
+            self.right_hand_squeezeValue_shared = Value('d', 0.0, lock=True)
+        else:
+            self.left_ctrl_trigger_shared = Value('b', False, lock=True)
+            self.left_ctrl_triggerValue_shared = Value('d', 0.0, lock=True)
+            self.left_ctrl_squeeze_shared = Value('b', False, lock=True)
+            self.left_ctrl_squeezeValue_shared = Value('d', 0.0, lock=True)
+            self.left_ctrl_thumbstick_shared = Value('b', False, lock=True)
+            self.left_ctrl_thumbstickValue_shared = Array('d', 2, lock=True)
+            self.left_ctrl_aButton_shared = Value('b', False, lock=True)
+            self.left_ctrl_bButton_shared = Value('b', False, lock=True)
+
+            self.right_ctrl_trigger_shared = Value('b', False, lock=True)
+            self.right_ctrl_triggerValue_shared = Value('d', 0.0, lock=True)
+            self.right_ctrl_squeeze_shared = Value('b', False, lock=True)
+            self.right_ctrl_squeezeValue_shared = Value('d', 0.0, lock=True)
+            self.right_ctrl_thumbstick_shared = Value('b', False, lock=True)
+            self.right_ctrl_thumbstickValue_shared = Array('d', 2, lock=True)
+            self.right_ctrl_aButton_shared = Value('b', False, lock=True)
+            self.right_ctrl_bButton_shared = Value('b', False, lock=True)
+
+        self.process = Process(target=self._vuer_run)
+        self.process.daemon = True
+        self.process.start()
+    
+    def _vuer_run(self):
+        try:
+            self.vuer.run()
+        except KeyboardInterrupt:
+            pass
+        except Exception as e:
+            print(f"Vuer encountered an error: {e}")
+        finally:
+            if hasattr(self, "stop_writer_event"):
+                self.stop_writer_event.set()
+
+    def _xr_render_loop(self):
+        while not self.stop_writer_event.is_set():
+            if not self.new_frame_event.wait(timeout=0.1):
+                continue
+            self.new_frame_event.clear()
+            if self.latest_frame is None:
+                continue
+            latest_frame = self.latest_frame
+            latest_frame = cv2.cvtColor(latest_frame, cv2.COLOR_BGR2RGB)
+            self.img2display[:] = latest_frame
+    
+    def render_to_xr(self, image):
+        if self.webrtc or self.display_mode == "pass-through":
+            print("[TeleVuer] Warning: render_to_xr is ignored when webrtc is enabled or pass_through is True.")
+            return
+        self.latest_frame = image
+        self.new_frame_event.set()
+
+    def close(self):
+        self.process.terminate()
+        self.process.join(timeout=0.5)
+        if self.display_mode in ("immersive", "ego") and not self.webrtc:
+            self.stop_writer_event.set()
+            self.new_frame_event.set()
+            self.writer_thread.join(timeout=0.5)
+            try:
+                self.img2display_shm.close()
+                self.img2display_shm.unlink()
+            except:
+                pass
+
+    async def on_cam_move(self, event, session, fps=60):
+        try:
+            with self.head_pose_shared.get_lock():
+                self.head_pose_shared[:] = event.value["camera"]["matrix"]
+        except:
+            pass
+
+    async def on_controller_move(self, event, session, fps=60):
+        """https://docs.vuer.ai/en/latest/examples/20_motion_controllers.html"""
+        try:
+            # ControllerData
+            with self.left_arm_pose_shared.get_lock():
+                self.left_arm_pose_shared[:] = event.value["left"]
+            with self.right_arm_pose_shared.get_lock():
+                self.right_arm_pose_shared[:] = event.value["right"]
+            # ControllerState
+            left_controller = event.value["leftState"]
+            right_controller = event.value["rightState"]
+
+            def extract_controllers(controllerState, prefix):
+                # trigger
+                with getattr(self, f"{prefix}_ctrl_trigger_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_trigger_shared").value = bool(controllerState.get("trigger", False))
+                with getattr(self, f"{prefix}_ctrl_triggerValue_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_triggerValue_shared").value = float(controllerState.get("triggerValue", 0.0))
+                # squeeze
+                with getattr(self, f"{prefix}_ctrl_squeeze_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_squeeze_shared").value = bool(controllerState.get("squeeze", False))
+                with getattr(self, f"{prefix}_ctrl_squeezeValue_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_squeezeValue_shared").value = float(controllerState.get("squeezeValue", 0.0))
+                # thumbstick
+                with getattr(self, f"{prefix}_ctrl_thumbstick_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_thumbstick_shared").value = bool(controllerState.get("thumbstick", False))
+                with getattr(self, f"{prefix}_ctrl_thumbstickValue_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_thumbstickValue_shared")[:] = controllerState.get("thumbstickValue", [0.0, 0.0])
+                # buttons
+                with getattr(self, f"{prefix}_ctrl_aButton_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_aButton_shared").value = bool(controllerState.get("aButton", False))
+                with getattr(self, f"{prefix}_ctrl_bButton_shared").get_lock():
+                    getattr(self, f"{prefix}_ctrl_bButton_shared").value = bool(controllerState.get("bButton", False))
+
+            extract_controllers(left_controller, "left")
+            extract_controllers(right_controller, "right")
+        except:
+            pass
+
+    async def on_hand_move(self, event, session, fps=60):
+        """https://docs.vuer.ai/en/latest/examples/19_hand_tracking.html"""
+        try:
+            # HandsData
+            left_hand_data = event.value["left"]
+            right_hand_data = event.value["right"]
+            left_hand = event.value["leftState"]
+            right_hand = event.value["rightState"]
+            # HandState
+            def extract_hand_poses(hand_data, arm_pose_shared, hand_position_shared, hand_orientation_shared):
+                with arm_pose_shared.get_lock():
+                    arm_pose_shared[:] = hand_data[0:16]
+
+                with hand_position_shared.get_lock():
+                    for i in range(25):
+                        base = i * 16
+                        hand_position_shared[i * 3: i * 3 + 3] = [hand_data[base + 12], hand_data[base + 13], hand_data[base + 14]]
+
+                with hand_orientation_shared.get_lock():
+                    for i in range(25):
+                        base = i * 16
+                        hand_orientation_shared[i * 9: i * 9 + 9] = [
+                            hand_data[base + 0], hand_data[base + 1], hand_data[base + 2],
+                            hand_data[base + 4], hand_data[base + 5], hand_data[base + 6],
+                            hand_data[base + 8], hand_data[base + 9], hand_data[base + 10],
+                        ]
+
+            def extract_hands(handState, prefix):
+                # pinch
+                with getattr(self, f"{prefix}_hand_pinch_shared").get_lock():
+                    getattr(self, f"{prefix}_hand_pinch_shared").value = bool(handState.get("pinch", False))
+                with getattr(self, f"{prefix}_hand_pinchValue_shared").get_lock():
+                    getattr(self, f"{prefix}_hand_pinchValue_shared").value = float(handState.get("pinchValue", 0.0))
+                # squeeze
+                with getattr(self, f"{prefix}_hand_squeeze_shared").get_lock():
+                    getattr(self, f"{prefix}_hand_squeeze_shared").value = bool(handState.get("squeeze", False))
+                with getattr(self, f"{prefix}_hand_squeezeValue_shared").get_lock():
+                    getattr(self, f"{prefix}_hand_squeezeValue_shared").value = float(handState.get("squeezeValue", 0.0))
+
+            extract_hand_poses(left_hand_data, self.left_arm_pose_shared, self.left_hand_position_shared, self.left_hand_orientation_shared)
+            extract_hand_poses(right_hand_data, self.right_arm_pose_shared, self.right_hand_position_shared, self.right_hand_orientation_shared)
+            extract_hands(left_hand, "left")
+            extract_hands(right_hand, "right")
+
+        except:
+            pass
+    
+    ## immersive MODE
+    async def main_image_binocular_zmq(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True,
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+        while True:
+            session.upsert(
+                [
+                    ImageBackground(
+                        self.img2display[:, :self.img_width],
+                        aspect=self.aspect_ratio,
+                        height=1,
+                        distanceToCamera=1,
+                        # The underlying rendering engine supported a layer binary bitmask for both objects and the camera. 
+                        # Below we set the two image planes, left and right, to layers=1 and layers=2. 
+                        # Note that these two masks are associated with left eye’s camera and the right eye’s camera.
+                        layers=1,
+                        format="jpeg",
+                        quality=80,
+                        key="background-left",
+                        interpolate=True,
+                    ),
+                    ImageBackground(
+                        self.img2display[:, self.img_width:],
+                        aspect=self.aspect_ratio,
+                        height=1,
+                        distanceToCamera=1,
+                        layers=2,
+                        format="jpeg",
+                        quality=80,
+                        key="background-right",
+                        interpolate=True,
+                    ),
+                ],
+                to="bgChildren",
+            )
+            # 'jpeg' encoding should give you about 30fps with a 16ms wait in-between.
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    async def main_image_monocular_zmq(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            session.upsert(
+                [
+                    ImageBackground(
+                        self.img2display,
+                        aspect=self.aspect_ratio,
+                        height=1,
+                        distanceToCamera=1,
+                        format="jpeg",
+                        quality=80,
+                        key="background-mono",
+                        interpolate=True,
+                    ),
+                ],
+                to="bgChildren",
+            )
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    async def main_image_binocular_webrtc(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            session.upsert(
+                WebRTCStereoVideoPlane(
+                    src=self.webrtc_url,
+                    iceServer=None,
+                    iceServers=[], 
+                    key="video-quad",
+                    aspect=self.aspect_ratio,
+                    height = 7,
+                    layout="stereo-left-right"
+                ),
+                to="bgChildren",
+            )
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    async def main_image_monocular_webrtc(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            session.upsert(
+                WebRTCVideoPlane(
+                    src=self.webrtc_url,
+                    iceServer=None,
+                    iceServers=[],
+                    key="video-quad",
+                    aspect=self.aspect_ratio,
+                    height = 7,
+                ),
+                to="bgChildren",
+            )
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    ## ego MODE
+    async def main_image_binocular_zmq_ego(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True,
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+        while True:
+            session.upsert(
+                [
+                    ImageBackground(
+                        self.img2display[:, :self.img_width],
+                        aspect=self.aspect_ratio,
+                        height=0.75,
+                        distanceToCamera=2,
+                        # The underlying rendering engine supported a layer binary bitmask for both objects and the camera. 
+                        # Below we set the two image planes, left and right, to layers=1 and layers=2. 
+                        # Note that these two masks are associated with left eye’s camera and the right eye’s camera.
+                        layers=1,
+                        format="jpeg",
+                        quality=80,
+                        key="background-left",
+                        interpolate=True,
+                    ),
+                    ImageBackground(
+                        self.img2display[:, self.img_width:],
+                        aspect=self.aspect_ratio,
+                        height=0.75,
+                        distanceToCamera=2,
+                        layers=2,
+                        format="jpeg",
+                        quality=80,
+                        key="background-right",
+                        interpolate=True,
+                    ),
+                ],
+                to="bgChildren",
+            )
+            # 'jpeg' encoding should give you about 30fps with a 16ms wait in-between.
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    async def main_image_monocular_zmq_ego(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            session.upsert(
+                [
+                    ImageBackground(
+                        self.img2display,
+                        aspect=self.aspect_ratio,
+                        height=0.75,
+                        distanceToCamera=2,
+                        format="jpeg",
+                        quality=80,
+                        key="background-mono",
+                        interpolate=True,
+                    ),
+                ],
+                to="bgChildren",
+            )
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    async def main_image_binocular_webrtc_ego(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            session.upsert(
+                WebRTCStereoVideoPlane(
+                    src=self.webrtc_url,
+                    iceServer=None,
+                    iceServers=[], 
+                    key="video-quad",
+                    aspect=self.aspect_ratio,
+                    height=3,
+                    layout="stereo-left-right"
+                ),
+                to="bgChildren",
+            )
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    async def main_image_monocular_webrtc_ego(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            session.upsert(
+                WebRTCVideoPlane(
+                    src=self.webrtc_url,
+                    iceServer=None,
+                    iceServers=[],
+                    key="video-quad",
+                    aspect=self.aspect_ratio,
+                    height=3,
+                ),
+                to="bgChildren",
+            )
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    ## pass-through MODE
+    async def main_pass_through(self, session):
+        if self.use_hand_tracking:
+            session.upsert(
+                Hands(
+                    stream=True,
+                    key="hands",
+                    hideLeft=True,
+                    hideRight=True
+                ),
+                to="bgChildren",
+            )
+        else:
+            session.upsert(
+                MotionControllers(
+                    stream=True, 
+                    key="motionControllers",
+                    left=True,
+                    right=True,
+                ),
+                to="bgChildren",
+            )
+
+        while True:
+            await asyncio.sleep(1.0 / self.display_fps)
+
+    # ==================== common data ====================
+    @property
+    def head_pose(self):
+        """np.ndarray, shape (4, 4), head SE(3) pose matrix from Vuer (basis OpenXR Convention)."""
+        with self.head_pose_shared.get_lock():
+            return np.array(self.head_pose_shared[:]).reshape(4, 4, order="F")
+
+    @property
+    def left_arm_pose(self):
+        """np.ndarray, shape (4, 4), left arm SE(3) pose matrix from Vuer (basis OpenXR Convention)."""
+        with self.left_arm_pose_shared.get_lock():
+            return np.array(self.left_arm_pose_shared[:]).reshape(4, 4, order="F")
+
+    @property
+    def right_arm_pose(self):
+        """np.ndarray, shape (4, 4), right arm SE(3) pose matrix from Vuer (basis OpenXR Convention)."""
+        with self.right_arm_pose_shared.get_lock():
+            return np.array(self.right_arm_pose_shared[:]).reshape(4, 4, order="F")
+
+    # ==================== Hand Tracking Data ====================
+    @property
+    def left_hand_positions(self):
+        """np.ndarray, shape (25, 3), left hand 25 landmarks' 3D positions."""
+        with self.left_hand_position_shared.get_lock():
+            return np.array(self.left_hand_position_shared[:]).reshape(25, 3)
+
+    @property
+    def right_hand_positions(self):
+        """np.ndarray, shape (25, 3), right hand 25 landmarks' 3D positions."""
+        with self.right_hand_position_shared.get_lock():
+            return np.array(self.right_hand_position_shared[:]).reshape(25, 3)
+
+    @property
+    def left_hand_orientations(self):
+        """np.ndarray, shape (25, 3, 3), left hand 25 landmarks' orientations (flattened 3x3 matrices, column-major)."""
+        with self.left_hand_orientation_shared.get_lock():
+            return np.array(self.left_hand_orientation_shared[:]).reshape(25, 9).reshape(25, 3, 3, order="F")
+
+    @property
+    def right_hand_orientations(self):
+        """np.ndarray, shape (25, 3, 3), right hand 25 landmarks' orientations (flattened 3x3 matrices, column-major)."""
+        with self.right_hand_orientation_shared.get_lock():
+            return np.array(self.right_hand_orientation_shared[:]).reshape(25, 9).reshape(25, 3, 3, order="F")
+
+    @property
+    def left_hand_pinch(self):
+        """bool, whether left hand is pinching."""
+        with self.left_hand_pinch_shared.get_lock():
+            return self.left_hand_pinch_shared.value
+
+    @property
+    def left_hand_pinchValue(self):
+        """float, pinch strength of left hand."""
+        with self.left_hand_pinchValue_shared.get_lock():
+            return self.left_hand_pinchValue_shared.value
+
+    @property
+    def left_hand_squeeze(self):
+        """bool, whether left hand is squeezing."""
+        with self.left_hand_squeeze_shared.get_lock():
+            return self.left_hand_squeeze_shared.value
+
+    @property
+    def left_hand_squeezeValue(self):
+        """float, squeeze strength of left hand."""
+        with self.left_hand_squeezeValue_shared.get_lock():
+            return self.left_hand_squeezeValue_shared.value
+
+    @property
+    def right_hand_pinch(self):
+        """bool, whether right hand is pinching."""
+        with self.right_hand_pinch_shared.get_lock():
+            return self.right_hand_pinch_shared.value
+
+    @property
+    def right_hand_pinchValue(self):
+        """float, pinch strength of right hand."""
+        with self.right_hand_pinchValue_shared.get_lock():
+            return self.right_hand_pinchValue_shared.value
+
+    @property
+    def right_hand_squeeze(self):
+        """bool, whether right hand is squeezing."""
+        with self.right_hand_squeeze_shared.get_lock():
+            return self.right_hand_squeeze_shared.value
+
+    @property
+    def right_hand_squeezeValue(self):
+        """float, squeeze strength of right hand."""
+        with self.right_hand_squeezeValue_shared.get_lock():
+            return self.right_hand_squeezeValue_shared.value
+
+    # ==================== Controller Data ====================
+    @property
+    def left_ctrl_trigger(self):
+        """bool, left controller trigger pressed or not."""
+        with self.left_ctrl_trigger_shared.get_lock():
+            return self.left_ctrl_trigger_shared.value
+
+    @property
+    def left_ctrl_triggerValue(self):
+        """float, left controller trigger analog value (0.0 ~ 1.0)."""
+        with self.left_ctrl_triggerValue_shared.get_lock():
+            return self.left_ctrl_triggerValue_shared.value
+
+    @property
+    def left_ctrl_squeeze(self):
+        """bool, left controller squeeze pressed or not."""
+        with self.left_ctrl_squeeze_shared.get_lock():
+            return self.left_ctrl_squeeze_shared.value
+
+    @property
+    def left_ctrl_squeezeValue(self):
+        """float, left controller squeeze analog value (0.0 ~ 1.0)."""
+        with self.left_ctrl_squeezeValue_shared.get_lock():
+            return self.left_ctrl_squeezeValue_shared.value
+
+    @property
+    def left_ctrl_thumbstick(self):
+        """bool, whether left thumbstick is touched or clicked."""
+        with self.left_ctrl_thumbstick_shared.get_lock():
+            return self.left_ctrl_thumbstick_shared.value
+
+    @property
+    def left_ctrl_thumbstickValue(self):
+        """np.ndarray, shape (2,), left thumbstick 2D axis values (x, y)."""
+        with self.left_ctrl_thumbstickValue_shared.get_lock():
+            return np.array(self.left_ctrl_thumbstickValue_shared[:])
+
+    @property
+    def left_ctrl_aButton(self):
+        """bool, left controller 'A' button pressed."""
+        with self.left_ctrl_aButton_shared.get_lock():
+            return self.left_ctrl_aButton_shared.value
+
+    @property
+    def left_ctrl_bButton(self):
+        """bool, left controller 'B' button pressed."""
+        with self.left_ctrl_bButton_shared.get_lock():
+            return self.left_ctrl_bButton_shared.value
+
+    @property
+    def right_ctrl_trigger(self):
+        """bool, right controller trigger pressed or not."""
+        with self.right_ctrl_trigger_shared.get_lock():
+            return self.right_ctrl_trigger_shared.value
+
+    @property
+    def right_ctrl_triggerValue(self):
+        """float, right controller trigger analog value (0.0 ~ 1.0)."""
+        with self.right_ctrl_triggerValue_shared.get_lock():
+            return self.right_ctrl_triggerValue_shared.value
+
+    @property
+    def right_ctrl_squeeze(self):
+        """bool, right controller squeeze pressed or not."""
+        with self.right_ctrl_squeeze_shared.get_lock():
+            return self.right_ctrl_squeeze_shared.value
+
+    @property
+    def right_ctrl_squeezeValue(self):
+        """float, right controller squeeze analog value (0.0 ~ 1.0)."""
+        with self.right_ctrl_squeezeValue_shared.get_lock():
+            return self.right_ctrl_squeezeValue_shared.value
+
+    @property
+    def right_ctrl_thumbstick(self):
+        """bool, whether right thumbstick is touched or clicked."""
+        with self.right_ctrl_thumbstick_shared.get_lock():
+            return self.right_ctrl_thumbstick_shared.value
+
+    @property
+    def right_ctrl_thumbstickValue(self):
+        """np.ndarray, shape (2,), right thumbstick 2D axis values (x, y)."""
+        with self.right_ctrl_thumbstickValue_shared.get_lock():
+            return np.array(self.right_ctrl_thumbstickValue_shared[:])
+
+    @property
+    def right_ctrl_aButton(self):
+        """bool, right controller 'A' button pressed."""
+        with self.right_ctrl_aButton_shared.get_lock():
+            return self.right_ctrl_aButton_shared.value
+
+    @property
+    def right_ctrl_bButton(self):
+        """bool, right controller 'B' button pressed."""
+        with self.right_ctrl_bButton_shared.get_lock():
+            return self.right_ctrl_bButton_shared.value
+
+===== FILE: ./xr_teleoperate/teleop/televuer/src/televuer/tv_wrapper.py =====
+import numpy as np
+from .televuer import TeleVuer
+from dataclasses import dataclass, field
+from typing import Literal
+"""
+(basis) OpenXR Convention : y up, z back, x right. 
+(basis) Robot  Convention : z up, y left, x front.  
+
+under (basis) Robot Convention, humanoid arm's initial pose convention:
+
+    # (initial pose) OpenXR Left Arm Pose Convention (hand tracking):
+        - the x-axis pointing from wrist toward middle.
+        - the y-axis pointing from index toward pinky.
+        - the z-axis pointing from palm toward back of the hand.
+
+    # (initial pose) OpenXR Right Arm Pose Convention (hand tracking):
+        - the x-axis pointing from wrist toward middle.
+        - the y-axis pointing from pinky toward index.
+        - the z-axis pointing from palm toward back of the hand.
+  
+    # (initial pose) Unitree Humanoid Left Arm URDF Convention:
+        - the x-axis pointing from wrist toward middle.
+        - the y-axis pointing from palm toward back of the hand.
+        - the z-axis pointing from pinky toward index.
+
+    # (initial pose) Unitree Humanoid Right Arm URDF Convention:
+        - the x-axis pointing from wrist toward middle.
+        - the y-axis pointing from back of the hand toward palm. 
+        - the z-axis pointing from pinky toward index.
+
+under (basis) Robot Convention, humanoid hand's initial pose convention:
+
+    # (initial pose) OpenXR Left Hand Pose Convention (hand tracking):
+        - the x-axis pointing from wrist toward middle.
+        - the y-axis pointing from index toward pinky.
+        - the z-axis pointing from palm toward back of the hand.
+
+    # (initial pose) OpenXR Right Hand Pose Convention (hand tracking):
+        - the x-axis pointing from wrist toward middle.
+        - the y-axis pointing from pinky toward index.
+        - the z-axis pointing from palm toward back of the hand.
+
+    # (initial pose) Unitree Humanoid Left Hand URDF Convention:
+        - The x-axis pointing from palm toward back of the hand. 
+        - The y-axis pointing from middle toward wrist.
+        - The z-axis pointing from pinky toward index.
+
+    # (initial pose) Unitree Humanoid Right Hand URDF Convention:
+        - The x-axis pointing from palm toward back of the hand. 
+        - The y-axis pointing from middle toward wrist.
+        - The z-axis pointing from index toward pinky. 
+    
+p.s. TeleVuer obtains all raw data under the (basis) OpenXR Convention. 
+     In addition, arm pose data (hand tracking) follows the (initial pose) OpenXR Arm Pose Convention, 
+     while arm pose data (controller tracking) directly follows the (initial pose) Unitree Humanoid Arm URDF Convention (thus no transform is needed).
+     Meanwhile, all raw data is in the WORLD frame defined by XR device odometry.
+
+p.s. From website: https://registry.khronos.org/OpenXR/specs/1.1/man/html/openxr.html.
+     You can find **(initial pose) OpenXR Left/Right Arm Pose Convention** related information like this below:
+     "The wrist joint is located at the pivot point of the wrist, which is location invariant when twisting the hand without moving the forearm. 
+     The backward (+Z) direction is parallel to the line from wrist joint to middle finger metacarpal joint, and points away from the finger tips. 
+     The up (+Y) direction points out towards back of the hand and perpendicular to the skin at wrist. 
+     The X direction is perpendicular to the Y and Z directions and follows the right hand rule."
+     Note: The above context is of course under **(basis) OpenXR Convention**.
+
+p.s. **Unitree Arm/Hand URDF initial pose Convention** information come from URDF files.
+"""
+
+
+def safe_mat_update(prev_mat, mat):
+    # Return previous matrix and False flag if the new matrix is non-singular (determinant ≠ 0).
+    det = np.linalg.det(mat)
+    if not np.isfinite(det) or np.isclose(det, 0.0, atol=1e-6):
+        return prev_mat, False
+    return mat, True
+
+def fast_mat_inv(mat):
+    ret = np.eye(4)
+    ret[:3, :3] = mat[:3, :3].T
+    ret[:3, 3] = -mat[:3, :3].T @ mat[:3, 3]
+    return ret
+
+def safe_rot_update(prev_rot_array, rot_array):
+    dets = np.linalg.det(rot_array)
+    if not np.all(np.isfinite(dets)) or np.any(np.isclose(dets, 0.0, atol=1e-6)):
+        return prev_rot_array, False
+    return rot_array, True
+
+# constants variable
+T_TO_UNITREE_HUMANOID_LEFT_ARM = np.array([[1, 0, 0, 0],
+                                           [0, 0,-1, 0],
+                                           [0, 1, 0, 0],
+                                           [0, 0, 0, 1]])
+
+T_TO_UNITREE_HUMANOID_RIGHT_ARM = np.array([[1, 0, 0, 0],
+                                            [0, 0, 1, 0],
+                                            [0,-1, 0, 0],
+                                            [0, 0, 0, 1]])
+
+T_TO_UNITREE_HAND = np.array([[0,  0, 1, 0],
+                              [-1, 0, 0, 0],
+                              [0, -1, 0, 0],
+                              [0,  0, 0, 1]])
+
+T_ROBOT_OPENXR = np.array([[ 0, 0,-1, 0],
+                           [-1, 0, 0, 0],
+                           [ 0, 1, 0, 0],
+                           [ 0, 0, 0, 1]])
+
+T_OPENXR_ROBOT = np.array([[ 0,-1, 0, 0],
+                           [ 0, 0, 1, 0],
+                           [-1, 0, 0, 0],
+                           [ 0, 0, 0, 1]])
+
+R_ROBOT_OPENXR = np.array([[ 0, 0,-1],
+                           [-1, 0, 0],
+                           [ 0, 1, 0]])
+
+R_OPENXR_ROBOT = np.array([[ 0,-1, 0],
+                           [ 0, 0, 1],
+                           [-1, 0, 0]])
+
+CONST_HEAD_POSE = np.array([[1, 0, 0, 0],
+                            [0, 1, 0, 1.5],
+                            [0, 0, 1, -0.2],
+                            [0, 0, 0, 1]])
+
+# For Robot initial position
+CONST_RIGHT_ARM_POSE = np.array([[1, 0, 0, 0.15],
+                                 [0, 1, 0, 1.13],
+                                 [0, 0, 1, -0.3],
+                                 [0, 0, 0, 1]])
+
+CONST_LEFT_ARM_POSE = np.array([[1, 0, 0, -0.15],
+                                [0, 1, 0, 1.13],
+                                [0, 0, 1, -0.3],
+                                [0, 0, 0, 1]])
+
+CONST_HAND_ROT = np.tile(np.eye(3)[None, :, :], (25, 1, 1))
+
+@dataclass
+class TeleData:
+    head_pose: np.ndarray                  # (4,4) SE(3) pose of head matrix
+    left_wrist_pose: np.ndarray            # (4,4) SE(3) pose of left wrist of arm
+    right_wrist_pose: np.ndarray           # (4,4) SE(3) pose of right wrist of arm
+    # hand tracking
+    # https://docs.vuer.ai/en/latest/examples/19_hand_tracking.html
+    # https://immersive-web.github.io/webxr-hand-input/
+    # HandsData, (25,16) SE3 => (25,3) pos + (25,3,3) rot
+    left_hand_pos: np.ndarray = None       # (25,3) 3D positions of left hand joints
+    right_hand_pos: np.ndarray = None      # (25,3) 3D positions of right hand joints
+    left_hand_rot: np.ndarray  = None      # (25,3,3) rotation matrices of left hand joints
+    right_hand_rot: np.ndarray = None      # (25,3,3) rotation matrices of right hand joints
+    # HandState
+    left_hand_pinch: bool = False          # True if index and thumb are pinching
+    left_hand_pinchValue: float = 10.0     # float (~15.0​​ → 0.0) pinch distance between index and thumb
+    left_hand_squeeze: bool = False        # True if hand is making a fist
+    left_hand_squeezeValue: float = 0.0    # (0.0 → 1.0) degree of hand squeeze
+
+    right_hand_pinch: bool = False         # True if index and thumb are pinching
+    right_hand_pinchValue: float = 10.0    # float (~15.0​​ → 0.0) pinch distance between index and thumb
+    right_hand_squeeze: bool = False       # True if hand is making a fist
+    right_hand_squeezeValue: float = 0.0   # (0.0 → 1.0) degree of hand squeeze
+
+    # controller tracking
+    # https://docs.vuer.ai/en/latest/examples/20_motion_controllers.html
+    # https://immersive-web.github.io/webxr-gamepads-module/
+    left_ctrl_trigger: bool = False        # True if trigger is actively pressed
+    left_ctrl_triggerValue: float = 10.0   # float (10.0 → 0.0) trigger pull depth, 0.0 means fully pressed (for align with hand pinch value's logic)
+    left_ctrl_squeeze: bool = False        # True if grip button is pressed
+    left_ctrl_squeezeValue: float = 0.0    # (0.0 → 1.0) grip pull depth, 0.0 means no press
+    left_ctrl_aButton: bool = False        # True if A(X) button is pressed
+    left_ctrl_bButton: bool = False        # True if B(Y) button is pressed
+    left_ctrl_thumbstick: bool = False     # True if thumbstick button is pressed
+    left_ctrl_thumbstickValue: np.ndarray = field(default_factory=lambda: np.zeros(2)) # 2D vector (x, y), normalized
+    """ thumbstickValue explanation:
+                    front (0,-1)
+                       ^
+                       |
+      left (-1,0) < —— o —— > right (1,0)      and 'o' is at (0, 0)
+                       |
+                       v
+                    back (0,1)
+    """
+    right_ctrl_trigger: bool = False       # True if trigger is actively pressed
+    right_ctrl_triggerValue: float = 10.0  # float (10.0 → 0.0) trigger pull depth, 0.0 means fully pressed (for align  with hand pinch value's logic)
+    right_ctrl_squeeze: bool = False       # True if grip button is pressed
+    right_ctrl_squeezeValue: float = 0.0   # (0.0 → 1.0) grip pull depth, 0.0 means no press
+    right_ctrl_aButton: bool = False       # True if A button is pressed
+    right_ctrl_bButton: bool = False       # True if B button is pressed
+    right_ctrl_thumbstick: bool = False    # True if thumbstick button is pressed
+    right_ctrl_thumbstickValue: np.ndarray = field(default_factory=lambda: np.zeros(2)) # 2D vector (x, y), normalized
+
+
+class TeleVuerWrapper:
+    def __init__(self, use_hand_tracking: bool, binocular: bool=True, img_shape: tuple=(480, 1280), display_fps: float=30.0,
+                       display_mode: Literal["immersive", "pass-through", "ego"]="immersive", zmq: bool=False, webrtc: bool=False, webrtc_url: str=None, 
+                       cert_file: str=None, key_file: str=None, return_hand_rot_data: bool=False):
+        """
+        TeleVuerWrapper is a wrapper for the TeleVuer class, which handles XR device's data suit for robot control.
+        It initializes the TeleVuer instance with the specified parameters and provides a method to get motion state data.
+
+        :param use_hand_tracking: bool, whether to use hand tracking or controller tracking.
+        :param binocular: bool, whether the application is binocular (stereoscopic) or monocular.
+        :param img_shape: tuple, shape of the head image (height, width).
+        :param display_fps: float, target frames per second for display updates (default: 30.0).
+
+        :param display_mode: str, controls the VR viewing mode. Options are "immersive", "pass-through", and "ego".
+        :param zmq: bool, whether to use ZMQ for image transmission.
+        :param webrtc: bool, whether to use webrtc for real-time communication.
+        :param webrtc_url: str, URL for the webrtc offer. must be provided if webrtc is True.
+        :param cert_file: str, path to the SSL certificate file.
+        :param key_file: str, path to the SSL key file.
+
+        Note:
+
+        - display_mode controls what the VR headset displays:
+            * "immersive": fully immersive mode; VR shows the robot's first-person view (zmq or webrtc must be enabled).
+            * "pass-through": VR shows the real world through the VR headset cameras; no image from zmq or webrtc is displayed (even if enabled).
+            * "ego": a small window in the center shows the robot's first-person view, while the surrounding area shows the real world.
+        
+        - Only one image mode is active at a time.
+        - Image transmission to VR occurs only if display_mode is "immersive" or "ego" and the corresponding zmq or webrtc option is enabled.
+        - If zmq and webrtc simultaneously enabled, webrtc will be prioritized.
+
+        --------------              -------------------           --------------       -----------------                     -------
+         display_mode       |        display behavior         |    image to VR     |      image source        |               Notes
+        --------------              -------------------           --------------       -----------------                     ------- 
+           immersive        |   fully immersive view (robot)  |     Yes (full)     |     zmq or webrtc        |   if both enabled, webrtc prioritized
+        --------------              -------------------           --------------       -----------------                     -------
+         pass-through       |       Real world view (VR)      |         No         |          N/A             |  even if image source enabled, don't display
+        --------------              -------------------           --------------       -----------------                     -------
+              ego           |      ego view (robot + VR)      |    Yes (small)     |     zmq or webrtc        |   if both enabled, webrtc prioritized
+        --------------              -------------------           --------------       -----------------                     -------
+        """
+        self.use_hand_tracking = use_hand_tracking
+        self.return_hand_rot_data = return_hand_rot_data
+        self.tvuer = TeleVuer(use_hand_tracking=use_hand_tracking, binocular=binocular, img_shape=img_shape, display_fps=display_fps,
+                              display_mode=display_mode, zmq=zmq, webrtc=webrtc, webrtc_url=webrtc_url, 
+                              cert_file=cert_file, key_file=key_file)
+        
+    def get_tele_data(self):
+        """
+        Get processed motion state data from the TeleVuer instance.
+
+        All returned data are transformed from the OpenXR Convention to the (Robot & Unitree) Convention.
+        """
+        # Variable Naming Convention below,
+        # ┌────────────┬───────────────────────────┬──────────────────────────────────┬────────────────────────────────────┬────────────────────────────────────┐
+        # │left / right│          Bxr              │              Brobot              │               IPxr                 │             IPunitree              │
+        # │────────────│───────────────────────────│──────────────────────────────────│────────────────────────────────────│────────────────────────────────────│
+        # │    side    │ (basis) OpenXR Convention │     (basis) Robot Convention     │  (initial pose) OpenXR Convention  │ (initial pose) Unitree Convention  │ 
+        # └────────────┴───────────────────────────┴──────────────────────────────────┴────────────────────────────────────┴────────────────────────────────────┘
+        # ┌───────────────────────────────────┬─────────────────────┐
+        # │    world / arm / head / waist     │  arm / head / hand  │
+        # │───────────────────────────────────│─────────────────────│
+        # │           source frame            │    target frame     │
+        # └───────────────────────────────────┴─────────────────────┘
+
+        # TeleVuer (Vuer) obtains all raw data under the (basis) OpenXR Convention.
+        Bxr_world_head, head_pose_is_valid = safe_mat_update(CONST_HEAD_POSE, self.tvuer.head_pose)
+
+        # hand tracking
+        if self.use_hand_tracking:
+            # 'Arm' pose data follows (basis) OpenXR Convention and (initial pose) OpenXR Arm Convention.
+            left_IPxr_Bxr_world_arm, left_arm_is_valid  = safe_mat_update(CONST_LEFT_ARM_POSE, self.tvuer.left_arm_pose)
+            right_IPxr_Bxr_world_arm, right_arm_is_valid = safe_mat_update(CONST_RIGHT_ARM_POSE, self.tvuer.right_arm_pose)
+
+            # Change basis convention
+            # From (basis) OpenXR Convention to (basis) Robot Convention:
+            #   Brobot_Pose = T_{robot}_{openxr} * Bxr_Pose * T_{robot}_{openxr}^T  ==>
+            #   Brobot_Pose = T_{robot}_{openxr} * Bxr_Pose * T_{openxr}_{robot}
+            # Reason for right multiply T_OPENXR_ROBOT = fast_mat_inv(T_ROBOT_OPENXR):
+            #   This is similarity transformation: B = PAP^{-1}, that is B ~ A
+            #   For example:
+            #   - For a pose data T_r under the (basis) Robot Convention, left-multiplying Brobot_Pose means:
+            #       Brobot_Pose * T_r  ==>  T_{robot}_{openxr} * PoseMatrix_openxr * T_{openxr}_{robot} * T_r
+            #   - First, transform T_r to the (basis) OpenXR Convention (The function of T_{openxr}_{robot})
+            #   - Then, apply the rotation PoseMatrix_openxr in the OpenXR Convention (The function of PoseMatrix_openxr)
+            #   - Finally, transform back to the Robot Convention (The function of T_{robot}_{openxr})
+            #   - This results in the same rotation effect under the Robot Convention as in the OpenXR Convention.
+            Brobot_world_head = T_ROBOT_OPENXR @ Bxr_world_head @ T_OPENXR_ROBOT
+            left_IPxr_Brobot_world_arm  = T_ROBOT_OPENXR @ left_IPxr_Bxr_world_arm @ T_OPENXR_ROBOT
+            right_IPxr_Brobot_world_arm = T_ROBOT_OPENXR @ right_IPxr_Bxr_world_arm @ T_OPENXR_ROBOT
+
+            # Change initial pose convention 
+            # From (initial pose) OpenXR Arm Convention to (initial pose) Unitree Humanoid Arm URDF Convention
+            # Reason for right multiply (T_TO_UNITREE_HUMANOID_LEFT_ARM) : Rotate 90 degrees counterclockwise about its own x-axis.
+            # Reason for right multiply (T_TO_UNITREE_HUMANOID_RIGHT_ARM): Rotate 90 degrees clockwise about its own x-axis.
+            left_IPunitree_Brobot_world_arm = left_IPxr_Brobot_world_arm @ (T_TO_UNITREE_HUMANOID_LEFT_ARM if left_arm_is_valid else np.eye(4))
+            right_IPunitree_Brobot_world_arm = right_IPxr_Brobot_world_arm @ (T_TO_UNITREE_HUMANOID_RIGHT_ARM if right_arm_is_valid else np.eye(4))
+
+            # Transfer from WORLD to HEAD coordinate (translation adjustment only)
+            left_IPunitree_Brobot_head_arm = left_IPunitree_Brobot_world_arm.copy()
+            right_IPunitree_Brobot_head_arm = right_IPunitree_Brobot_world_arm.copy()
+            left_IPunitree_Brobot_head_arm[0:3, 3]  = left_IPunitree_Brobot_head_arm[0:3, 3] - Brobot_world_head[0:3, 3]
+            right_IPunitree_Brobot_head_arm[0:3, 3] = right_IPunitree_Brobot_world_arm[0:3, 3] - Brobot_world_head[0:3, 3]
+
+            # =====coordinate origin offset=====
+            # The origin of the coordinate for IK Solve is near the WAIST joint motor. You can use teleop/robot_control/robot_arm_ik.py Unit_Test to visualize it.
+            # The origin of the coordinate of IPunitree_Brobot_head_arm is HEAD. 
+            # So it is necessary to translate the origin of IPunitree_Brobot_head_arm from HEAD to WAIST.
+            left_IPunitree_Brobot_wrist_arm = left_IPunitree_Brobot_head_arm.copy()
+            right_IPunitree_Brobot_wrist_arm = right_IPunitree_Brobot_head_arm.copy()
+            left_IPunitree_Brobot_wrist_arm[0, 3] +=0.15 # x
+            right_IPunitree_Brobot_wrist_arm[0,3] +=0.15
+            left_IPunitree_Brobot_wrist_arm[2, 3] +=0.45 # z
+            right_IPunitree_Brobot_wrist_arm[2,3] +=0.45
+
+            # -----------------------------------hand position----------------------------------------
+            if left_arm_is_valid and right_arm_is_valid:
+                # Homogeneous, [xyz] to [xyz1]
+                #   np.concatenate([25,3]^T,(1,25)) ==> Bxr_world_hand_pos.shape is (4,25)
+                # Now under (basis) OpenXR Convention, Bxr_world_hand_pos data like this:
+                #    [x0 x1 x2 ··· x23 x24]
+                #    [y0 y1 y1 ··· y23 y24]
+                #    [z0 z1 z2 ··· z23 z24]
+                #    [ 1  1  1 ···  1    1]
+                left_IPxr_Bxr_world_hand_pos  = np.concatenate([self.tvuer.left_hand_positions.T, np.ones((1, self.tvuer.left_hand_positions.shape[0]))])
+                right_IPxr_Bxr_world_hand_pos = np.concatenate([self.tvuer.right_hand_positions.T, np.ones((1, self.tvuer.right_hand_positions.shape[0]))])
+
+                # Change basis convention
+                # From (basis) OpenXR Convention to (basis) Robot Convention
+                # Just a change of basis for 3D points. No rotation, only translation. So, no need to right-multiply fast_mat_inv(T_ROBOT_OPENXR).
+                left_IPxr_Brobot_world_hand_pos  = T_ROBOT_OPENXR @ left_IPxr_Bxr_world_hand_pos
+                right_IPxr_Brobot_world_hand_pos = T_ROBOT_OPENXR @ right_IPxr_Bxr_world_hand_pos
+
+                # Transfer from WORLD to ARM frame under (basis) Robot Convention:
+                #   Brobot_{world}_{arm}^T * Brobot_{world}_pos ==> Brobot_{arm}_{world} * Brobot_{world}_pos ==> Brobot_arm_hand_pos, Now it's based on the arm frame.
+                left_IPxr_Brobot_arm_hand_pos  = fast_mat_inv(left_IPxr_Brobot_world_arm) @ left_IPxr_Brobot_world_hand_pos
+                right_IPxr_Brobot_arm_hand_pos = fast_mat_inv(right_IPxr_Brobot_world_arm) @ right_IPxr_Brobot_world_hand_pos
+                
+                # Change initial pose convention
+                # From (initial pose) XR Hand Convention to (initial pose) Unitree Humanoid Hand URDF Convention:
+                #   T_TO_UNITREE_HAND @ IPxr_Brobot_arm_hand_pos ==> IPunitree_Brobot_arm_hand_pos
+                #   ((4,4) @ (4,25))[0:3, :].T ==> (4,25)[0:3, :].T ==> (3,25).T ==> (25,3)           
+                # Now under (initial pose) Unitree Humanoid Hand URDF Convention, matrix shape like this:
+                #    [x0, y0, z0]
+                #    [x1, y1, z1]
+                #    ···
+                #    [x23,y23,z23]
+                #    [x24,y24,z24]
+                left_IPunitree_Brobot_arm_hand_pos  = (T_TO_UNITREE_HAND @ left_IPxr_Brobot_arm_hand_pos)[0:3, :].T
+                right_IPunitree_Brobot_arm_hand_pos = (T_TO_UNITREE_HAND @ right_IPxr_Brobot_arm_hand_pos)[0:3, :].T
+            else:
+                left_IPunitree_Brobot_arm_hand_pos  = np.zeros((25, 3))
+                right_IPunitree_Brobot_arm_hand_pos = np.zeros((25, 3))
+
+            # -----------------------------------hand rotation----------------------------------------
+            if self.return_hand_rot_data:
+                left_Bxr_world_hand_rot, left_hand_rot_is_valid  = safe_rot_update(CONST_HAND_ROT, self.tvuer.left_hand_orientations) # [25, 3, 3]
+                right_Bxr_world_hand_rot, right_hand_rot_is_valid = safe_rot_update(CONST_HAND_ROT, self.tvuer.right_hand_orientations)
+
+                if left_hand_rot_is_valid and right_hand_rot_is_valid:
+                    left_Bxr_arm_hand_rot = np.einsum('ij,njk->nik', left_IPxr_Bxr_world_arm[:3, :3].T, left_Bxr_world_hand_rot)
+                    right_Bxr_arm_hand_rot = np.einsum('ij,njk->nik', right_IPxr_Bxr_world_arm[:3, :3].T, right_Bxr_world_hand_rot)
+                    # Change basis convention
+                    left_Brobot_arm_hand_rot = np.einsum('ij,njk,kl->nil', R_ROBOT_OPENXR, left_Bxr_arm_hand_rot, R_OPENXR_ROBOT)
+                    right_Brobot_arm_hand_rot = np.einsum('ij,njk,kl->nil', R_ROBOT_OPENXR, right_Bxr_arm_hand_rot, R_OPENXR_ROBOT)
+                else:
+                    left_Brobot_arm_hand_rot = left_Bxr_world_hand_rot
+                    right_Brobot_arm_hand_rot = right_Bxr_world_hand_rot
+            else:
+                left_Brobot_arm_hand_rot = None
+                right_Brobot_arm_hand_rot = None
+            return TeleData(
+                head_pose=Brobot_world_head,
+                left_wrist_pose=left_IPunitree_Brobot_wrist_arm,
+                right_wrist_pose=right_IPunitree_Brobot_wrist_arm,
+                left_hand_pos=left_IPunitree_Brobot_arm_hand_pos,
+                right_hand_pos=right_IPunitree_Brobot_arm_hand_pos,
+                left_hand_rot=left_Brobot_arm_hand_rot,
+                right_hand_rot=right_Brobot_arm_hand_rot,
+                left_hand_pinch=self.tvuer.left_hand_pinch,
+                left_hand_pinchValue=self.tvuer.left_hand_pinchValue * 100.0,
+                left_hand_squeeze=self.tvuer.left_hand_squeeze,
+                left_hand_squeezeValue=self.tvuer.left_hand_squeezeValue,
+                right_hand_pinch=self.tvuer.right_hand_pinch,
+                right_hand_pinchValue=self.tvuer.right_hand_pinchValue * 100.0,
+                right_hand_squeeze=self.tvuer.right_hand_squeeze,
+                right_hand_squeezeValue=self.tvuer.right_hand_squeezeValue,
+            )
+        # controller tracking
+        else:
+            # Controller pose data directly follows the (initial pose) Unitree Humanoid Arm URDF Convention (thus no transform is needed).
+            left_IPunitree_Bxr_world_arm, left_arm_is_valid  = safe_mat_update(CONST_LEFT_ARM_POSE, self.tvuer.left_arm_pose)
+            right_IPunitree_Bxr_world_arm, right_arm_is_valid = safe_mat_update(CONST_RIGHT_ARM_POSE, self.tvuer.right_arm_pose)
+
+            # Change basis convention
+            Brobot_world_head = T_ROBOT_OPENXR @ Bxr_world_head @ T_OPENXR_ROBOT
+            left_IPunitree_Brobot_world_arm  = T_ROBOT_OPENXR @ left_IPunitree_Bxr_world_arm @ T_OPENXR_ROBOT
+            right_IPunitree_Brobot_world_arm = T_ROBOT_OPENXR @ right_IPunitree_Bxr_world_arm @ T_OPENXR_ROBOT
+
+            # Transfer from WORLD to HEAD coordinate (translation adjustment only)
+            left_IPunitree_Brobot_head_arm = left_IPunitree_Brobot_world_arm.copy()
+            right_IPunitree_Brobot_head_arm = right_IPunitree_Brobot_world_arm.copy()
+            left_IPunitree_Brobot_head_arm[0:3, 3]  = left_IPunitree_Brobot_head_arm[0:3, 3] - Brobot_world_head[0:3, 3]
+            right_IPunitree_Brobot_head_arm[0:3, 3] = right_IPunitree_Brobot_head_arm[0:3, 3] - Brobot_world_head[0:3, 3]
+
+            # =====coordinate origin offset=====
+            # The origin of the coordinate for IK Solve is near the WAIST joint motor. You can use teleop/robot_control/robot_arm_ik.py Unit_Test to check it.
+            # The origin of the coordinate of IPunitree_Brobot_head_arm is HEAD. 
+            # So it is necessary to translate the origin of IPunitree_Brobot_head_arm from HEAD to WAIST.
+            left_IPunitree_Brobot_wrist_arm = left_IPunitree_Brobot_head_arm.copy()
+            right_IPunitree_Brobot_wrist_arm = right_IPunitree_Brobot_head_arm.copy()
+            left_IPunitree_Brobot_wrist_arm[0, 3] +=0.15 # x
+            right_IPunitree_Brobot_wrist_arm[0,3] +=0.15
+            left_IPunitree_Brobot_wrist_arm[2, 3] +=0.45 # z
+            right_IPunitree_Brobot_wrist_arm[2,3] +=0.45
+            # left_IPunitree_Brobot_waist_arm[1, 3] +=0.02 # y
+            # right_IPunitree_Brobot_waist_arm[1,3] +=0.02
+            return TeleData(
+                head_pose=Brobot_world_head,
+                left_wrist_pose=left_IPunitree_Brobot_wrist_arm,
+                right_wrist_pose=right_IPunitree_Brobot_wrist_arm,
+                left_ctrl_trigger=self.tvuer.left_ctrl_trigger,
+                left_ctrl_triggerValue=10.0 - self.tvuer.left_ctrl_triggerValue * 10,
+                left_ctrl_squeeze=self.tvuer.left_ctrl_squeeze,
+                left_ctrl_squeezeValue=self.tvuer.left_ctrl_squeezeValue,
+                left_ctrl_aButton=self.tvuer.left_ctrl_aButton,
+                left_ctrl_bButton=self.tvuer.left_ctrl_bButton,
+                left_ctrl_thumbstick=self.tvuer.left_ctrl_thumbstick,
+                left_ctrl_thumbstickValue=self.tvuer.left_ctrl_thumbstickValue,
+                right_ctrl_trigger=self.tvuer.right_ctrl_trigger,
+                right_ctrl_triggerValue=10.0 - self.tvuer.right_ctrl_triggerValue * 10,
+                right_ctrl_squeeze=self.tvuer.right_ctrl_squeeze,
+                right_ctrl_squeezeValue=self.tvuer.right_ctrl_squeezeValue,
+                right_ctrl_aButton=self.tvuer.right_ctrl_aButton,
+                right_ctrl_bButton=self.tvuer.right_ctrl_bButton,
+                right_ctrl_thumbstick=self.tvuer.right_ctrl_thumbstick,
+                right_ctrl_thumbstickValue=self.tvuer.right_ctrl_thumbstickValue,
+            )
+        
+    def render_to_xr(self, img):
+        self.tvuer.render_to_xr(img)
+    
+    def close(self):
+        self.tvuer.close()
+
+===== FILE: ./xr_teleoperate/teleop/televuer/test/test_televuer.py =====
+import os, sys
+this_file = os.path.abspath(__file__)
+project_root = os.path.abspath(os.path.join(os.path.dirname(this_file), '..'))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+import time
+from televuer import TeleVuer
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__, level=logging_mp.INFO)
+
+def run_test_TeleVuer():
+    use_hand_track = False
+    # teleimager, if you want to test real image streaming, make sure teleimager server is running
+    from teleimager.image_client import ImageClient
+    img_client = ImageClient(host="192.168.123.164")
+    camera_config = img_client.get_cam_config()
+    # teleimager + televuer
+    tv = TeleVuer(use_hand_tracking=use_hand_track, 
+                  binocular=camera_config['head_camera']['binocular'],
+                  img_shape=camera_config['head_camera']['image_shape'],
+                  display_fps=camera_config['head_camera']['fps'],
+                  display_mode="immersive",   # "ego" or "immersive" or "pass-through"
+                  zmq=camera_config['head_camera']['enable_zmq'],
+                  webrtc=camera_config['head_camera']['enable_webrtc'],
+                  webrtc_url=f"https://192.168.123.164:{camera_config['head_camera']['webrtc_port']}/offer"
+                  )
+    # pure televuer
+    # tv = TeleVuer(use_hand_tracking=use_hand_track, 
+    #               binocular=True, 
+    #               img_shape=(480, 1280), 
+    #               display_fps=30.0,
+    #               display_mode="ego",      # "ego" or "immersive" or "pass-through"
+    #               zmq=False,
+    #               webrtc=True, 
+    #               webrtc_url="https://192.168.123.164:60001/offer"
+    #               )
+
+    try:
+        input("Press Enter to start TeleVuer test...")
+        running = True
+        while running:
+            img, _= img_client.get_head_frame()
+            tv.render_to_xr(img)
+
+            start_time = time.time()
+            logger_mp.info("=" * 80)
+            logger_mp.info("Common Data (always available):")
+            logger_mp.info(f"head_pose shape: {tv.head_pose.shape}\n{tv.head_pose}\n")
+            logger_mp.info(f"left_arm_pose shape: {tv.left_arm_pose.shape}\n{tv.left_arm_pose}\n")
+            logger_mp.info(f"right_arm_pose shape: {tv.right_arm_pose.shape}\n{tv.right_arm_pose}\n")
+            logger_mp.info("=" * 80)
+
+            if use_hand_track:
+                logger_mp.info("Hand Tracking Data:")
+                logger_mp.info(f"left_hand_positions shape: {tv.left_hand_positions.shape}\n{tv.left_hand_positions}\n")
+                logger_mp.info(f"right_hand_positions shape: {tv.right_hand_positions.shape}\n{tv.right_hand_positions}\n")
+                logger_mp.info(f"left_hand_orientations shape: {tv.left_hand_orientations.shape}\n{tv.left_hand_orientations}\n")
+                logger_mp.info(f"right_hand_orientations shape: {tv.right_hand_orientations.shape}\n{tv.right_hand_orientations}\n")
+                logger_mp.info(f"left_hand_pinch: {tv.left_hand_pinch}")
+                logger_mp.info(f"left_hand_pinchValue: {tv.left_hand_pinchValue}")
+                logger_mp.info(f"left_hand_squeeze: {tv.left_hand_squeeze}")
+                logger_mp.info(f"left_hand_squeezeValue: {tv.left_hand_squeezeValue}")
+                logger_mp.info(f"right_hand_pinch: {tv.right_hand_pinch}")
+                logger_mp.info(f"right_hand_pinchValue: {tv.right_hand_pinchValue}")
+                logger_mp.info(f"right_hand_squeeze: {tv.right_hand_squeeze}")
+                logger_mp.info(f"right_hand_squeezeValue: {tv.right_hand_squeezeValue}")
+            else:
+                logger_mp.info("Controller Data:")
+                logger_mp.info(f"left_ctrl_trigger: {tv.left_ctrl_trigger}")
+                logger_mp.info(f"left_ctrl_triggerValue: {tv.left_ctrl_triggerValue}")
+                logger_mp.info(f"left_ctrl_squeeze: {tv.left_ctrl_squeeze}")
+                logger_mp.info(f"left_ctrl_squeezeValue: {tv.left_ctrl_squeezeValue}")
+                logger_mp.info(f"left_ctrl_thumbstick: {tv.left_ctrl_thumbstick}")
+                logger_mp.info(f"left_ctrl_thumbstickValue: {tv.left_ctrl_thumbstickValue}")
+                logger_mp.info(f"left_ctrl_aButton: {tv.left_ctrl_aButton}")
+                logger_mp.info(f"left_ctrl_bButton: {tv.left_ctrl_bButton}")
+                logger_mp.info(f"right_ctrl_trigger: {tv.right_ctrl_trigger}")
+                logger_mp.info(f"right_ctrl_triggerValue: {tv.right_ctrl_triggerValue}")
+                logger_mp.info(f"right_ctrl_squeeze: {tv.right_ctrl_squeeze}")
+                logger_mp.info(f"right_ctrl_squeezeValue: {tv.right_ctrl_squeezeValue}")
+                logger_mp.info(f"right_ctrl_thumbstick: {tv.right_ctrl_thumbstick}")
+                logger_mp.info(f"right_ctrl_thumbstickValue: {tv.right_ctrl_thumbstickValue}")
+                logger_mp.info(f"right_ctrl_aButton: {tv.right_ctrl_aButton}")
+                logger_mp.info(f"right_ctrl_bButton: {tv.right_ctrl_bButton}")
+            logger_mp.info("=" * 80)
+
+            current_time = time.time()
+            time_elapsed = current_time - start_time
+            sleep_time = max(0, 0.016 - time_elapsed)
+            time.sleep(sleep_time)
+            logger_mp.debug(f"main process sleep: {sleep_time}")
+    except KeyboardInterrupt:
+        running = False
+        logger_mp.warning("KeyboardInterrupt, exiting program...")
+    finally:
+        tv.close()
+        logger_mp.warning("Finally, exiting program...")
+        exit(0)
+
+if __name__ == '__main__':
+    run_test_TeleVuer()
+
+===== FILE: ./xr_teleoperate/teleop/televuer/test/test_tv_wrapper.py =====
+import os, sys
+this_file = os.path.abspath(__file__)
+project_root = os.path.abspath(os.path.join(os.path.dirname(this_file), '..'))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+import time
+from televuer import TeleVuerWrapper
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__, level=logging_mp.INFO)
+
+
+def run_test_tv_wrapper():
+    use_hand_track=False
+
+    # teleimager, if you want to test real image streaming, make sure teleimager server is running
+    from teleimager.image_client import ImageClient
+    img_client = ImageClient(host="192.168.123.164")
+    camera_config = img_client.get_cam_config()
+    # teleimager + televuer
+    tv_wrapper = TeleVuerWrapper(use_hand_tracking=use_hand_track, 
+                                binocular=camera_config['head_camera']['binocular'],
+                                img_shape=camera_config['head_camera']['image_shape'],
+                                display_mode="immersive", 
+                                display_fps=camera_config['head_camera']['fps'],
+                                zmq=camera_config['head_camera']['enable_zmq'],
+                                webrtc=camera_config['head_camera']['enable_webrtc'],
+                                webrtc_url=f"https://192.168.123.164:{camera_config['head_camera']['webrtc_port']}/offer"
+                                )
+    # pure televuer
+    # tv_wrapper = TeleVuerWrapper(use_hand_tracking=use_hand_track, 
+    #                              binocular=True, 
+    #                              img_shape=(480, 1280),
+    #                              display_fps=30.0,
+    #                              display_mode="ego", 
+    #                              zmq=True,
+    #                              webrtc=True, 
+    #                              webrtc_url="https://192.168.123.164:60001/offer"
+    #                              )
+    try:
+        input("Press Enter to start tv_wrapper test...")
+        running = True
+        while running:
+            start_time = time.time()
+            img, _= img_client.get_head_frame()
+            tv_wrapper.render_to_xr(img)
+            
+            logger_mp.info("---- TV Wrapper TeleData ----")
+            teleData = tv_wrapper.get_tele_data()
+
+            logger_mp.info("-------------------=== TeleData Snapshot ===-------------------")
+            logger_mp.info(f"[Head Pose]:\n{teleData.head_pose}")
+            logger_mp.info(f"[Left Wrist Pose]:\n{teleData.left_wrist_pose}")
+            logger_mp.info(f"[Right Wrist Pose]:\n{teleData.right_wrist_pose}")
+
+            if use_hand_track:
+                logger_mp.info(f"[Left Hand Positions] shape {teleData.left_hand_pos.shape}:\n{teleData.left_hand_pos}")
+                logger_mp.info(f"[Right Hand Positions] shape {teleData.right_hand_pos.shape}:\n{teleData.right_hand_pos}")
+
+                if teleData.left_hand_rot is not None:
+                    logger_mp.info(f"[Left Hand Rotations] shape {teleData.left_hand_rot.shape}:\n{teleData.left_hand_rot}")
+                if teleData.right_hand_rot is not None:
+                    logger_mp.info(f"[Right Hand Rotations] shape {teleData.right_hand_rot.shape}:\n{teleData.right_hand_rot}")
+
+                logger_mp.info(f"[Left Pinch Value]: {teleData.left_hand_pinchValue:.2f}")
+                logger_mp.info(f"[Left Squeeze Value]: {teleData.left_hand_squeezeValue:.2f}")
+                logger_mp.info(f"[Right Pinch Value]: {teleData.right_hand_pinchValue:.2f}")
+                logger_mp.info(f"[Right Squeeze Value]: {teleData.right_hand_squeezeValue:.2f}")
+
+            else:
+                logger_mp.info(f"[Left Trigger Value]: {teleData.left_ctrl_triggerValue:.2f}")
+                logger_mp.info(f"[Left Squeeze Value]: {teleData.left_ctrl_squeezeValue:.2f}")
+                logger_mp.info(f"[Left Thumbstick Value]: {teleData.left_ctrl_thumbstickValue}")
+                logger_mp.info(f"[Left A/B Buttons]: A={teleData.left_ctrl_aButton}, B={teleData.left_ctrl_bButton}")
+
+                logger_mp.info(f"[Right Trigger Value]: {teleData.right_ctrl_triggerValue:.2f}")
+                logger_mp.info(f"[Right Squeeze Value]: {teleData.right_ctrl_squeezeValue:.2f}")
+                logger_mp.info(f"[Right Thumbstick Value]: {teleData.right_ctrl_thumbstickValue}")
+                logger_mp.info(f"[Right A/B Buttons]: A={teleData.right_ctrl_aButton}, B={teleData.right_ctrl_bButton}")
+
+
+            current_time = time.time()
+            time_elapsed = current_time - start_time
+            sleep_time = max(0, 0.016 - time_elapsed)
+            time.sleep(sleep_time)
+            logger_mp.info(f"main process sleep: {sleep_time}")
+
+    except KeyboardInterrupt:
+        running = False
+        logger_mp.warning("KeyboardInterrupt, exiting program...")
+    finally:
+        tv_wrapper.close()
+        logger_mp.warning("Finally, exiting program...")
+        exit(0)
+
+if __name__ == '__main__':
+    run_test_tv_wrapper()
+
+===== FILE: ./xr_teleoperate/teleop/utils/episode_writer.py =====
+import os
+import cv2
+import json
+import datetime
+import numpy as np
+import time
+from .rerun_visualizer import RerunLogger
+from queue import Queue, Empty
+from threading import Thread
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__)
+
+class EpisodeWriter():
+    def __init__(self, task_dir, task_goal=None, task_desc = None, task_steps = None, frequency=30, image_size=[640, 480], rerun_log = True):
+        """
+        image_size: [width, height]
+        """
+        logger_mp.info("==> EpisodeWriter initializing...\n")
+        self.task_dir = task_dir
+        self.text = {
+            "goal": "Pick up the red cup on the table.",
+            "desc": "task description",
+            "steps":"step1: do this; step2: do that; ...",
+        }
+        if task_goal is not None:
+            self.text['goal'] = task_goal
+        if task_desc is not None:
+            self.text['desc'] = task_desc
+        if task_steps is not None:
+            self.text['steps'] = task_steps
+
+        self.frequency = frequency
+        self.image_size = image_size
+
+        self.rerun_log = rerun_log
+        if self.rerun_log:
+            logger_mp.info("==> RerunLogger initializing...\n")
+            self.rerun_logger = RerunLogger(prefix="online/", IdxRangeBoundary = 60, memory_limit = "300MB")
+            logger_mp.info("==> RerunLogger initializing ok.\n")
+        
+        self.item_id = -1
+        self.episode_id = -1
+        if os.path.exists(self.task_dir):
+            episode_dirs = [episode_dir for episode_dir in os.listdir(self.task_dir) if 'episode_' in episode_dir and not episode_dir.endswith('.zip')]
+            episode_last = sorted(episode_dirs)[-1] if len(episode_dirs) > 0 else None
+            self.episode_id = 0 if episode_last is None else int(episode_last.split('_')[-1])
+            logger_mp.info(f"==> task_dir directory already exist, now self.episode_id is:{self.episode_id}\n")
+        else:
+            os.makedirs(self.task_dir)
+            logger_mp.info(f"==> episode directory does not exist, now create one.\n")
+        self.data_info()
+
+        self.is_available = True  # Indicates whether the class is available for new operations
+        # Initialize the queue and worker thread
+        self.item_data_queue = Queue(-1)
+        self.stop_worker = False
+        self.need_save = False  # Flag to indicate when save_episode is triggered
+        self.worker_thread = Thread(target=self.process_queue)
+        self.worker_thread.start()
+
+        logger_mp.info("==> EpisodeWriter initialized successfully.\n")
+    
+    def is_ready(self):
+        return self.is_available
+
+    def data_info(self, version='1.0.0', date=None, author=None):
+        self.info = {
+                "version": "1.0.0" if version is None else version, 
+                "date": datetime.date.today().strftime('%Y-%m-%d') if date is None else date,
+                "author": "unitree" if author is None else author,
+                "image": {"width":self.image_size[0], "height":self.image_size[1], "fps":self.frequency},
+                "depth": {"width":self.image_size[0], "height":self.image_size[1], "fps":self.frequency},
+                "audio": {"sample_rate": 16000, "channels": 1, "format":"PCM", "bits":16},    # PCM_S16
+                "joint_names":{
+                    "left_arm":   [],
+                    "left_ee":  [],
+                    "right_arm":  [],
+                    "right_ee": [],
+                    "body":       [],
+                },
+
+                "tactile_names": {
+                    "left_ee": [],
+                    "right_ee": [],
+                }, 
+                "sim_state": ""
+            }
+
+ 
+    def create_episode(self):
+        """
+        Create a new episode.
+        Returns:
+            bool: True if the episode is successfully created, False otherwise.
+        Note:
+            Once successfully created, this function will only be available again after save_episode complete its save task.
+        """
+        if not self.is_available:
+            logger_mp.info("==> The class is currently unavailable for new operations. Please wait until ongoing tasks are completed.")
+            return False  # Return False if the class is unavailable
+
+        # Reset episode-related data and create necessary directories
+        self.item_id = -1
+        self.episode_id = self.episode_id + 1
+        
+        self.episode_dir = os.path.join(self.task_dir, f"episode_{str(self.episode_id).zfill(4)}")
+        self.color_dir = os.path.join(self.episode_dir, 'colors')
+        self.depth_dir = os.path.join(self.episode_dir, 'depths')
+        self.audio_dir = os.path.join(self.episode_dir, 'audios')
+        self.json_path = os.path.join(self.episode_dir, 'data.json')
+        os.makedirs(self.episode_dir, exist_ok=True)
+        os.makedirs(self.color_dir, exist_ok=True)
+        os.makedirs(self.depth_dir, exist_ok=True)
+        os.makedirs(self.audio_dir, exist_ok=True)
+        with open(self.json_path, "w", encoding="utf-8") as f:
+            f.write('{\n')
+            f.write('"info": ' + json.dumps(self.info, ensure_ascii=False, indent=4) + ',\n')
+            f.write('"text": ' + json.dumps(self.text, ensure_ascii=False, indent=4) + ',\n')
+            f.write('"data": [\n')
+        self.first_item = True   # Flag to handle commas in JSON array
+
+        if self.rerun_log:
+            self.online_logger = RerunLogger(prefix="online/", IdxRangeBoundary = 60, memory_limit="300MB")
+
+        self.is_available = False  # After the episode is created, the class is marked as unavailable until the episode is successfully saved
+        logger_mp.info(f"==> New episode created: {self.episode_dir}")
+        return True  # Return True if the episode is successfully created
+        
+    def add_item(self, colors, depths=None, states=None, actions=None, tactiles=None, audios=None, sim_state=None):
+        # Increment the item ID
+        self.item_id += 1
+        # Create the item data dictionary
+        item_data = {
+            'idx': self.item_id,
+            'colors': colors,
+            'depths': depths,
+            'states': states,
+            'actions': actions,
+            'tactiles': tactiles,
+            'audios': audios,
+            'sim_state': sim_state,
+        }
+        # Enqueue the item data
+        self.item_data_queue.put(item_data)
+
+    def process_queue(self):
+        while not self.stop_worker or not self.item_data_queue.empty():
+            # Process items in the queue
+            try:
+                item_data = self.item_data_queue.get(timeout=1)
+                try:
+                    self._process_item_data(item_data)
+                except Exception as e:
+                    logger_mp.info(f"Error processing item_data (idx={item_data['idx']}): {e}")
+                self.item_data_queue.task_done()
+            except Empty:
+                pass
+        
+            # Check if save_episode was triggered
+            if self.need_save and self.item_data_queue.empty():
+                self._save_episode()
+
+    def _process_item_data(self, item_data):
+        idx = item_data['idx']
+        colors = item_data.get('colors', {})
+        depths = item_data.get('depths', {})
+        audios = item_data.get('audios', {})
+
+        # Save images
+        if colors:
+            for idx_color, (color_key, color) in enumerate(colors.items()):
+                color_name = f'{str(idx).zfill(6)}_{color_key}.jpg'
+                if not cv2.imwrite(os.path.join(self.color_dir, color_name), color):
+                    logger_mp.info(f"Failed to save color image.")
+                item_data['colors'][color_key] = os.path.join('colors', color_name)
+
+        # Save depths
+        if depths:
+            for idx_depth, (depth_key, depth) in enumerate(depths.items()):
+                depth_name = f'{str(idx).zfill(6)}_{depth_key}.jpg'
+                if not cv2.imwrite(os.path.join(self.depth_dir, depth_name), depth):
+                    logger_mp.info(f"Failed to save depth image.")
+                item_data['depths'][depth_key] = os.path.join('depths', depth_name)
+
+        # Save audios
+        if audios:
+            for mic, audio in audios.items():
+                audio_name = f'audio_{str(idx).zfill(6)}_{mic}.npy'
+                np.save(os.path.join(self.audio_dir, audio_name), audio.astype(np.int16))
+                item_data['audios'][mic] = os.path.join('audios', audio_name)
+
+        # Update episode data
+        with open(self.json_path, "a", encoding="utf-8") as f:
+            if not self.first_item:
+                f.write(",\n")
+            f.write(json.dumps(item_data, ensure_ascii=False, indent=4))
+            self.first_item = False
+
+        # Log data if necessary
+        if self.rerun_log:
+            curent_record_time = time.time()
+            logger_mp.info(f"==> episode_id:{self.episode_id}  item_id:{idx}  current_time:{curent_record_time}")
+            self.rerun_logger.log_item_data(item_data)
+
+    def save_episode(self):
+        """
+        Trigger the save operation. This sets the save flag, and the process_queue thread will handle it.
+        """
+        self.need_save = True  # Set the save flag
+        logger_mp.info(f"==> Episode saved start...")
+
+    def _save_episode(self):
+        """
+        Save the episode data to a JSON file.
+        """
+        with open(self.json_path, "a", encoding="utf-8") as f:
+            f.write("\n]\n}")      # Close the JSON array and object
+
+        self.need_save = False     # Reset the save flag
+        self.is_available = True   # Mark the class as available after saving
+        logger_mp.info(f"==> Episode saved successfully to {self.json_path}.")
+
+    def close(self):
+        """
+        Stop the worker thread and ensure all tasks are completed.
+        """
+        self.item_data_queue.join()
+        if not self.is_available:  # If self.is_available is False, it means there is still data not saved.
+            self.save_episode()
+        while not self.is_available:
+            time.sleep(0.01)
+        self.stop_worker = True
+        self.worker_thread.join()
+
+===== FILE: ./xr_teleoperate/teleop/utils/ipc.py =====
+import os
+import zmq
+import time
+import threading
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__, level=logging_mp.INFO)
+
+"""
+# Client → Server (Request)
+1) launch
+    {
+        "reqid": unique id,
+        "cmd": "CMD_START"
+    }
+
+2) exit
+    {
+        "reqid": unique id,
+        "cmd": "CMD_STOP"
+    }
+
+3) start or stop (record toggle)
+    {
+        "reqid": unique id,
+        "cmd": "CMD_RECORD_TOGGLE"
+    }
+
+# Server → Client (Reply)
+1) if ok
+    {
+        "repid": same as reqid,
+        "status": "ok",
+        "msg": "ok"
+    }
+2) if error
+    {
+        "repid": same as reqid | 0 | 1,   # 0: no reqid provided, 1: internal error
+        "status": "error",
+        "msg": "reqid not provided" 
+             | "cmd not provided" 
+             | "cmd not supported: {cmd}" 
+             | "internal error msg"
+    }
+
+# Heartbeat (PUB)
+- Heartbeat Pub format:
+    {
+        "START": True | False,          # whether robot follow vr
+        "STOP" : True | False,          # whether exit program
+        "RECORD_RUNNING": True | False, # whether is recording
+        "RECORD_READY": True | False,   # whether ready to record
+    }
+"""
+
+
+class IPC_Server:
+    """
+    Inter - Process Communication Server:
+    - Handle data via REP
+    - Publish heartbeat via PUB, Heartbeat state is provided by external callback get_state()
+    """
+    # Mapping table for on_press keys
+    cmd_map = {
+        "CMD_START": "r",          # launch
+        "CMD_STOP": "q",           # exit
+        "CMD_RECORD_TOGGLE": "s",  # start & stop (toggle record)
+    }
+
+    def __init__(self, on_press=None, get_state=None, hb_fps=10.0):
+        """
+        Args:
+            on_press  : callback(cmd:str), called for every command
+            get_state : callback() -> dict, provides current heartbeat state
+            hb_fps    : heartbeat publish frequency
+        """
+        if callable(on_press):
+            self.on_press = on_press
+        else:
+            raise ValueError("[IPC_Server] on_press callback function must be provided")
+
+        if callable(get_state):
+            self.get_state = get_state
+        else:
+            raise ValueError("[IPC_Server] get_state callback function must be provided")
+        self._hb_interval = 1.0 / float(hb_fps)
+        self._running = True
+        self._data_loop_thread = None
+        self._hb_loop_thread = None
+
+        self.ctx = zmq.Context.instance()
+        self.rep_socket = self.ctx.socket(zmq.REP)
+        self.rep_socket.bind("ipc://@xr_teleoperate_data.ipc")
+        logger_mp.info("[IPC_Server] Listening to Data at ipc://@xr_teleoperate_data.ipc")
+
+        # heartbeat IPC (PUB/SUB)
+        self.pub_socket = self.ctx.socket(zmq.PUB)
+        self.pub_socket.bind("ipc://@xr_teleoperate_hb.ipc")
+        logger_mp.info("[IPC_Server] Publishing HeartBeat at ipc://@xr_teleoperate_hb.ipc")
+
+    def _data_loop(self):
+        """
+        Listen for REQ/REP commands and optional info.
+        """
+        poller = zmq.Poller()
+        poller.register(self.rep_socket, zmq.POLLIN)
+        while self._running:
+            try:
+                socks = dict(poller.poll(20))
+                if self.rep_socket in socks:
+                    msg = self.rep_socket.recv_json()
+                    reply = self._handle_message(msg)
+                    try:
+                        self.rep_socket.send_json(reply)
+                    except Exception as e:
+                        logger_mp.error(f"[IPC_Server] Failed to send reply: {e}")
+                    finally:
+                        logger_mp.debug(f"[IPC_Server] DATA recv: {msg} -> rep: {reply}")
+            except zmq.error.ContextTerminated:
+                break
+            except Exception as e:
+                logger_mp.error(f"[IPC_Server] Data loop exception: {e}")
+
+    def _hb_loop(self):
+        """Publish heartbeat periodically""" 
+        while self._running:
+            start_time = time.monotonic()
+            try:
+                state = dict(self.get_state() or {})
+                self.pub_socket.send_json(state)
+                logger_mp.debug(f"[IPC_Server] HB pub: {state}")
+            except Exception as e:
+                logger_mp.error(f"[IPC_Server] HeartBeat loop exception: {e}")
+            elapsed = time.monotonic() - start_time
+            if elapsed < self._hb_interval:
+                time.sleep(self._hb_interval - elapsed)
+
+    def _handle_message(self, msg: dict) -> dict:
+        """Process message and return reply"""
+        try:
+            # validate reqid
+            reqid = msg.get("reqid", None)
+            if not reqid:
+                return {"repid": 0, "status": "error", "msg": "reqid not provided"}
+
+            # validate cmd
+            cmd = msg.get("cmd", None)
+            if not cmd:
+                return {"repid": reqid, "status": "error", "msg": "cmd not provided"}
+
+            # unsupported cmd
+            if cmd not in self.cmd_map:
+                return {"repid": reqid, "status": "error", "msg": f"cmd not supported: {cmd}"}
+                    
+            # supported cmd path
+            self.on_press(self.cmd_map[cmd])
+            return {"repid": reqid, "status": "ok", "msg": "ok"}
+
+        except Exception as e:
+            return {"repid": 1, "status": "error", "msg": str(e)}
+        
+    # ---------------------------
+    # Public API
+    # ---------------------------
+    def start(self):
+        """Start both data loop and heartbeat loop"""
+        self._data_loop_thread = threading.Thread(target=self._data_loop, daemon=True)
+        self._data_loop_thread.start()
+        self._hb_loop_thread = threading.Thread(target=self._hb_loop, daemon=True)
+        self._hb_loop_thread.start()
+
+    def stop(self):
+        """Stop server"""
+        self._running = False
+        if self._data_loop_thread:
+            self._data_loop_thread.join(timeout=1.0)
+        if self._hb_loop_thread:
+            self._hb_loop_thread.join(timeout=1.0)
+        try:
+            self.rep_socket.setsockopt(zmq.LINGER, 0)
+            self.rep_socket.close()
+        except Exception:
+            pass
+        try:
+            self.pub_socket.setsockopt(zmq.LINGER, 0)
+            self.pub_socket.close()
+        except Exception:
+            pass
+        try:
+            self.ctx.term()
+        except Exception:
+            pass
+
+
+class IPC_Client:
+    """
+    Inter - Process Communication Client:
+    - Send command via REQ
+    - Subscribe heartbeat via SUB
+    """
+    def __init__(self, hb_fps=10.0):
+        """hb_fps: heartbeat subscribe frequency, should match server side."""
+        self.ctx = zmq.Context.instance()
+
+        # heartbeat IPC (PUB/SUB)
+        self._hb_running = True
+        self._hb_last_time = 0           # timestamp of last heartbeat received
+        self._hb_latest_state = {}       # latest heartbeat state
+        self._hb_online = False          # whether heartbeat is online
+        self._hb_interval = 1.0 / float(hb_fps)     # expected heartbeat interval
+        self._hb_lock = threading.Lock()            # lock for heartbeat state
+        self._hb_timeout = 5.0 * self._hb_interval  # timeout to consider offline
+
+        self.sub_socket = self.ctx.socket(zmq.SUB)
+        self.sub_socket.setsockopt(zmq.RCVHWM, 1)
+        self.sub_socket.connect("ipc://@xr_teleoperate_hb.ipc")
+        self.sub_socket.setsockopt_string(zmq.SUBSCRIBE, "")
+        logger_mp.info("[IPC_Client] Subscribed to HeartBeat at ipc://@xr_teleoperate_hb.ipc")
+
+        self._hb_thread = threading.Thread(target=self._hb_loop, daemon=True)
+        self._hb_thread.start()
+
+        # data IPC (REQ/REP)
+        self.req_socket = self.ctx.socket(zmq.REQ)
+        self.req_socket.connect("ipc://@xr_teleoperate_data.ipc")
+        logger_mp.info("[IPC_Client] Connected to Data at ipc://@xr_teleoperate_data.ipc")
+
+    def _make_reqid(self) -> str:
+        import uuid
+        return str(uuid.uuid4())
+
+    # ---------------------------
+    # Heartbeat handling
+    # ---------------------------
+    def _hb_loop(self):
+        consecutive = 0
+        while self._hb_running:
+            start_time = time.monotonic()
+            try:
+                msg = self.sub_socket.recv_json(flags=zmq.NOBLOCK)
+                with self._hb_lock:
+                    self._hb_latest_state = msg
+                    self._hb_last_time = time.monotonic()
+                    consecutive += 1
+                    if consecutive >= 3:  # require 3 consecutive heartbeats to be considered online
+                        self._hb_online = True
+            except zmq.Again:
+                with self._hb_lock:
+                    if self._hb_last_time > 0:
+                        if self._hb_online and (time.monotonic() - self._hb_last_time > self._hb_timeout):
+                            self._hb_latest_state = {}
+                            self._hb_last_time = 0
+                            self._hb_online = False
+                            consecutive = 0
+                            logger_mp.warning("[IPC_Client] HeartBeat timeout -> OFFLINE")
+            except Exception as e:
+                logger_mp.error(f"[IPC_Client] HB loop exception: {e}")
+            elapsed = time.monotonic() - start_time
+            if elapsed < self._hb_interval:
+                time.sleep(self._hb_interval - elapsed)
+
+    # ---------------------------
+    # Public API
+    # ---------------------------
+    def send_data(self, cmd: str) -> dict:
+        """Send command to server and wait reply"""
+        reqid = self._make_reqid()
+        if not self.is_online():
+            logger_mp.warning(f"[IPC_Client] Cannot send {cmd}, server offline (no heartbeat)")
+            return {"repid": reqid, "status": "error", "msg": "server offline (no heartbeat)"}
+        
+        msg = {"reqid": reqid, "cmd": cmd}
+        try:
+            self.req_socket.send_json(msg)
+            # wait up to 1s for reply
+            if self.req_socket.poll(1000):
+                reply = self.req_socket.recv_json()
+            else:
+                return {"repid": reqid, "status": "error", "msg": "timeout waiting for server reply"}
+        except Exception as e:
+            logger_mp.error(f"[IPC_Client] send_data failed: {e}")
+            return {"repid": reqid, "status": "error", "msg": str(e)}
+
+        if reply.get("status") != "ok":
+            return reply
+        if reply.get("repid") != reqid:
+            return {"repid": reqid, "status": "error", "msg": f"reply id mismatch: expected {reqid}, got {reply.get('repid')}"}
+        return reply
+
+    def is_online(self) -> bool:
+        with self._hb_lock:
+            return self._hb_online
+
+    def latest_state(self) -> dict:
+        with self._hb_lock:
+            return dict(self._hb_latest_state)
+    
+    def stop(self):
+        self._hb_running = False
+        if self._hb_thread:
+            self._hb_thread.join(timeout=1.0)
+        try:
+            self.req_socket.setsockopt(zmq.LINGER, 0)
+            self.req_socket.close()
+        except Exception:
+            pass
+        try:
+            self.sub_socket.setsockopt(zmq.LINGER, 0)
+            self.sub_socket.close()
+        except Exception:
+            pass
+        try:
+            self.ctx.term()
+        except Exception:
+            pass
+
+
+# ---------------------------
+# Client Example usage
+# ---------------------------
+if __name__ == "__main__":
+    from sshkeyboard import listen_keyboard, stop_listening
+    client = None
+
+    def on_press(key: str):
+        global client
+        if client is None:
+            logger_mp.warning("⚠️ Client not initialized, ignoring key press")
+            return
+
+        if key == "r":
+            logger_mp.info("▶️ Sending launch command...")
+            rep = client.send_data("CMD_START")
+            logger_mp.info("Reply: %s", rep)
+
+        elif key == "s":
+            logger_mp.info("⏺️ Sending record toggle command...")
+            rep = client.send_data("CMD_RECORD_TOGGLE")
+            logger_mp.info("Reply: %s", rep)
+            
+
+        elif key == "q":
+            logger_mp.info("⏹️ Sending exit command...")
+            rep = client.send_data("CMD_STOP")
+            logger_mp.info("Reply: %s", rep)
+
+        elif key == "b":
+            if client.is_online():
+                state = client.latest_state()
+                logger_mp.info(f"[HEARTBEAT] Current heartbeat: {state}")
+            else:
+                logger_mp.warning("[HEARTBEAT] No heartbeat received (OFFLINE)")
+
+        else:
+            logger_mp.warning(f"⚠️ Undefined key: {key}")
+
+    # Initialize client
+    client = IPC_Client(hb_fps=10.0)
+
+    # Start keyboard listening thread
+    listen_keyboard_thread = threading.Thread(target=listen_keyboard, kwargs={"on_press": on_press, "until": None, "sequential": False}, daemon=True)
+    listen_keyboard_thread.start()
+
+    logger_mp.info("✅ Client started, waiting for keyboard input:\n [r] launch, [s] start/stop record, [b] heartbeat, [q] exit")
+    try:
+        while True:
+            time.sleep(1.0)
+    except KeyboardInterrupt:
+        logger_mp.info("⏹️ User interrupt, preparing to exit...")
+    finally:
+        stop_listening()
+        client.stop()
+        logger_mp.info("✅ Client exited")
+
+
+===== FILE: ./xr_teleoperate/teleop/utils/motion_switcher.py =====
+# for motion switcher
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+# for loco client
+from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+import time
+
+# MotionSwitcher used to switch mode between debug mode and ai mode
+class MotionSwitcher:
+    def __init__(self):
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(1.0)
+        self.msc.Init()
+
+    def Enter_Debug_Mode(self):
+        try:
+            status, result = self.msc.CheckMode()
+            while result['name']:
+                self.msc.ReleaseMode()
+                status, result = self.msc.CheckMode()
+                time.sleep(1)
+            return status, result
+        except Exception as e:
+            return None, None
+    
+    def Exit_Debug_Mode(self):
+        try:
+            status, result = self.msc.SelectMode(nameOrAlias='ai')
+            return status, result
+        except Exception as e:
+            return None, None
+
+class LocoClientWrapper:
+    def __init__(self):
+        self.client = LocoClient()
+        self.client.SetTimeout(0.0001)
+        self.client.Init()
+
+    def Enter_Damp_Mode(self):
+        self.client.Damp()
+    
+    def Move(self, vx, vy, vyaw):
+        self.client.Move(vx, vy, vyaw, continous_move=False)
+
+if __name__ == '__main__':
+    ChannelFactoryInitialize(1) # 0 for real robot, 1 for simulation
+    ms = MotionSwitcher()
+    status, result = ms.Enter_Debug_Mode()
+    print("Enter debug mode:", status, result)
+    time.sleep(5)
+    status, result = ms.Exit_Debug_Mode()
+    print("Exit debug mode:", status, result)
+    time.sleep(2)
+
+
+===== FILE: ./xr_teleoperate/teleop/utils/rerun_visualizer.py =====
+import os
+import json
+import cv2
+import time
+import rerun as rr
+import rerun.blueprint as rrb
+from datetime import datetime
+os.environ["RUST_LOG"] = "error"
+
+class RerunEpisodeReader:
+    def __init__(self, task_dir = ".", json_file="data.json"):
+        self.task_dir = task_dir
+        self.json_file = json_file
+
+    def return_episode_data(self, episode_idx):
+        # Load episode data on-demand
+        episode_dir = os.path.join(self.task_dir, f"episode_{episode_idx:04d}")
+        json_path = os.path.join(episode_dir, self.json_file)
+
+        if not os.path.exists(json_path):
+            raise FileNotFoundError(f"Episode {episode_idx} data.json not found.")
+
+        with open(json_path, 'r', encoding='utf-8') as jsonf:
+            json_file = json.load(jsonf)
+
+        episode_data = []
+
+        # Loop over the data entries and process each one
+        for item_data in json_file['data']:
+            # Process images and other data
+            colors = self._process_images(item_data, 'colors', episode_dir)
+            depths = self._process_images(item_data, 'depths', episode_dir)
+            audios = self._process_audio(item_data, 'audios', episode_dir)
+
+            # Append the data in the item_data list
+            episode_data.append(
+                {
+                    'idx': item_data.get('idx', 0),
+                    'colors': colors,
+                    'depths': depths,
+                    'states': item_data.get('states', {}),
+                    'actions': item_data.get('actions', {}),
+                    'tactiles': item_data.get('tactiles', {}),
+                    'audios': audios,
+                }
+            )
+
+        return episode_data
+
+    def _process_images(self, item_data, data_type, dir_path):
+        images = {}
+
+        for key, file_name in item_data.get(data_type, {}).items():
+            if file_name:
+                file_path = os.path.join(dir_path, file_name)
+                if os.path.exists(file_path):
+                    image = cv2.imread(file_path)
+                    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+                    images[key] = image
+        return images
+
+    def _process_audio(self, item_data, data_type, episode_dir):
+        audio_data = {}
+        dir_path = os.path.join(episode_dir, data_type)
+
+        for key, file_name in item_data.get(data_type, {}).items():
+            if file_name:
+                file_path = os.path.join(dir_path, file_name)
+                if os.path.exists(file_path):
+                    pass  # Handle audio data if needed
+        return audio_data
+
+class RerunLogger:
+    def __init__(self, prefix = "", IdxRangeBoundary = 30, memory_limit = None):
+        self.prefix = prefix
+        self.IdxRangeBoundary = IdxRangeBoundary
+        rr.init(datetime.now().strftime("Runtime_%Y%m%d_%H%M%S"))
+        if memory_limit:
+            rr.spawn(memory_limit = memory_limit, hide_welcome_screen = True)
+        else:
+            rr.spawn(hide_welcome_screen = True)
+
+        # Set up blueprint for live visualization
+        if self.IdxRangeBoundary:
+            self.setup_blueprint()
+
+    def setup_blueprint(self):
+        views = []
+
+        data_plot_paths = [
+                           f"{self.prefix}left_arm", 
+                           f"{self.prefix}right_arm", 
+                           f"{self.prefix}left_ee", 
+                           f"{self.prefix}right_ee"
+        ]
+        for plot_path in data_plot_paths:
+            view = rrb.TimeSeriesView(
+                origin = plot_path,
+                time_ranges=[
+                    rrb.VisibleTimeRange(
+                        "idx",
+                        start = rrb.TimeRangeBoundary.cursor_relative(seq = -self.IdxRangeBoundary),
+                        end = rrb.TimeRangeBoundary.cursor_relative(),
+                    )
+                ],
+                plot_legend = rrb.PlotLegend(visible = True),
+            )
+            views.append(view)
+
+        # image_plot_paths = [
+        #                     f"{self.prefix}colors/color_0",
+        #                     f"{self.prefix}colors/color_1",
+        #                     f"{self.prefix}colors/color_2",
+        #                     f"{self.prefix}colors/color_3"
+        # ]
+        # for plot_path in image_plot_paths:
+        #     view = rrb.Spatial2DView(
+        #         origin = plot_path,
+        #         time_ranges=[
+        #             rrb.VisibleTimeRange(
+        #                 "idx",
+        #                 start = rrb.TimeRangeBoundary.cursor_relative(seq = -self.IdxRangeBoundary),
+        #                 end = rrb.TimeRangeBoundary.cursor_relative(),
+        #             )
+        #         ],
+        #     )
+        #     views.append(view)
+
+        grid = rrb.Grid(contents = views,
+                        grid_columns=2,               
+                        column_shares=[1, 1],
+                        row_shares=[1, 1], 
+        )
+        views.append(rr.blueprint.SelectionPanel(state=rrb.PanelState.Collapsed))
+        views.append(rr.blueprint.TimePanel(state=rrb.PanelState.Collapsed))
+        rr.send_blueprint(grid)
+
+
+    def log_item_data(self, item_data: dict):
+        rr.set_time_sequence("idx", item_data.get('idx', 0))
+
+        # Log states
+        states = item_data.get('states', {}) or {}
+        for part, state_info in states.items():
+            if part != "body" and state_info:
+                values = state_info.get('qpos', [])
+                for idx, val in enumerate(values):
+                    rr.log(f"{self.prefix}{part}/states/qpos/{idx}", rr.Scalar(val))
+
+        # Log actions
+        actions = item_data.get('actions', {}) or {}
+        for part, action_info in actions.items():
+            if part != "body" and action_info:
+                values = action_info.get('qpos', [])
+                for idx, val in enumerate(values):
+                    rr.log(f"{self.prefix}{part}/actions/qpos/{idx}", rr.Scalar(val))
+
+        # # Log colors (images)
+        # colors = item_data.get('colors', {}) or {}
+        # for color_key, color_val in colors.items():
+        #     if color_val is not None:
+        #         rr.log(f"{self.prefix}colors/{color_key}", rr.Image(color_val))
+
+        # # Log depths (images)
+        # depths = item_data.get('depths', {}) or {}
+        # for depth_key, depth_val in depths.items():
+        #     if depth_val is not None:
+        #         # rr.log(f"{self.prefix}depths/{depth_key}", rr.Image(depth_val))
+        #         pass # Handle depth if needed
+
+        # # Log tactile if needed
+        # tactiles = item_data.get('tactiles', {}) or {}
+        # for hand, tactile_vals in tactiles.items():
+        #     if tactile_vals is not None:
+        #         pass # Handle tactile if needed
+
+        # # Log audios if needed
+        # audios = item_data.get('audios', {}) or {}
+        # for audio_key, audio_val in audios.items():
+        #     if audio_val is not None:
+        #         pass  # Handle audios if needed
+
+    def log_episode_data(self, episode_data: list):
+        for item_data in episode_data:
+            self.log_item_data(item_data)
+
+
+if __name__ == "__main__":
+    import gdown
+    import zipfile
+    import os
+    import logging_mp
+    logger_mp = logging_mp.get_logger(__name__, level=logging_mp.INFO)
+
+    zip_file = "rerun_testdata.zip"
+    zip_file_download_url = "https://drive.google.com/file/d/1f5UuFl1z_gaByg_7jDRj1_NxfJZh2evD/view?usp=sharing"
+    unzip_file_output_dir = "./testdata"
+    if not os.path.exists(os.path.join(unzip_file_output_dir, "episode_0006")):
+        if not os.path.exists(zip_file):
+            file_id = zip_file_download_url.split('/')[5]
+            gdown.download(id=file_id, output=zip_file, quiet=False)
+            logger_mp.info("download ok.")
+        if not os.path.exists(unzip_file_output_dir):
+            os.makedirs(unzip_file_output_dir)
+        with zipfile.ZipFile(zip_file, 'r') as zip_ref:
+            zip_ref.extractall(unzip_file_output_dir)
+        logger_mp.info("uncompress ok.")
+        os.remove(zip_file)
+        logger_mp.info("clean file ok.")
+    else:
+        logger_mp.info("rerun_testdata exits.")
+
+
+    episode_reader = RerunEpisodeReader(task_dir = unzip_file_output_dir)
+    # TEST EXAMPLE 1 : OFFLINE DATA TEST
+    user_input = input("Please enter the start signal (enter 'off' or 'on' to start the subsequent program):\n")
+    if user_input.lower() == 'off':
+        episode_data6 = episode_reader.return_episode_data(6)
+        logger_mp.info("Starting offline visualization...")
+        offline_logger = RerunLogger(prefix="offline/")
+        offline_logger.log_episode_data(episode_data6)
+        logger_mp.info("Offline visualization completed.")
+
+    # TEST EXAMPLE 2 : ONLINE DATA TEST, SLIDE WINDOW SIZE IS 60, MEMORY LIMIT IS 50MB
+    if user_input.lower() == 'on':
+        episode_data8 = episode_reader.return_episode_data(8)
+        logger_mp.info("Starting online visualization with fixed idx size...")
+        online_logger = RerunLogger(prefix="online/", IdxRangeBoundary = 60, memory_limit='50MB')
+        for item_data in episode_data8:
+            online_logger.log_item_data(item_data)
+            time.sleep(0.033) # 30hz
+        logger_mp.info("Online visualization completed.")
+
+
+    # # TEST DATA OF data_dir
+    # data_dir = "./data"
+    # episode_data_number = 10
+    # episode_reader2 = RerunEpisodeReader(task_dir = data_dir)
+    # user_input = input("Please enter the start signal (enter 'on' to start the subsequent program):\n")
+    # episode_data8 = episode_reader2.return_episode_data(episode_data_number)
+    # if user_input.lower() == 'on':
+    #     # Example 2: Offline Visualization with Fixed Time Window
+    #     logger_mp.info("Starting offline visualization with fixed idx size...")
+    #     online_logger = RerunLogger(prefix="offline/", IdxRangeBoundary = 60)
+    #     for item_data in episode_data8:
+    #         online_logger.log_item_data(item_data)
+    #         time.sleep(0.033) # 30hz
+    #     logger_mp.info("Offline visualization completed.")
+
+===== FILE: ./xr_teleoperate/teleop/utils/sim_state_topic.py =====
+# Copyright (c) 2025, Unitree Robotics Co., Ltd. All Rights Reserved.
+# License: Apache License, Version 2.0  
+"""
+Simple sim state subscriber class
+Subscribe to rt/sim_state_cmd topic and write to shared memory
+"""
+
+import threading
+import time
+import json
+from multiprocessing import shared_memory
+from typing import Any, Dict, Optional
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.std_msgs.msg.dds_ import String_
+
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__)
+
+
+class SharedMemoryManager:
+    """Shared memory manager"""
+    
+    def __init__(self, name: Optional[str] = None, size: int = 512):
+        """Initialize shared memory manager
+        
+        Args:
+            name: shared memory name, if None, create new one
+            size: shared memory size (bytes)
+        """
+        self.size = size
+        self.lock = threading.RLock()  # reentrant lock
+        
+        if name:
+            try:
+                self.shm = shared_memory.SharedMemory(name=name)
+                self.shm_name = name
+                self.created = False
+            except FileNotFoundError:
+                self.shm = shared_memory.SharedMemory(create=True, size=size)
+                self.shm_name = self.shm.name
+                self.created = True
+        else:

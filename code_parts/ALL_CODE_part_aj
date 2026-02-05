@@ -1,0 +1,3000 @@
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+sub-components:
+
+xbyak
+
+Copyright (c) 2007 MITSUNARI Shigeo. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+Neither the name of the copyright owner nor the names of its contributors may
+be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+THE POSSIBILITY OF SUCH DAMAGE.
+
+_____
+
+Microsoft GSL
+
+Copyright (c) 2015 Microsoft Corporation. All rights reserved.
+
+This code is licensed under the MIT License (MIT).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+_____
+
+Tensorflow
+
+Copyright 2018 The TensorFlow Authors. All rights reserved.
+
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction,
+and distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by
+the copyright owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all
+other entities that control, are controlled by, or are under common
+control with that entity. For the purposes of this definition,
+"control" means (i) the power, direct or indirect, to cause the
+direction or management of such entity, whether by contract or
+otherwise, or (ii) ownership of fifty percent (50%) or more of the
+outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity
+exercising permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications,
+including but not limited to software source code, documentation
+source, and configuration files.
+
+"Object" form shall mean any form resulting from mechanical
+transformation or translation of a Source form, including but
+not limited to compiled object code, generated documentation,
+and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or
+Object form, made available under the License, as indicated by a
+copyright notice that is included in or attached to the work
+(an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object
+form, that is based on (or derived from) the Work and for which the
+editorial revisions, annotations, elaborations, or other modifications
+represent, as a whole, an original work of authorship. For the purposes
+of this License, Derivative Works shall not include works that remain
+separable from, or merely link (or bind by name) to the interfaces of,
+the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including
+the original version of the Work and any modifications or additions
+to that Work or Derivative Works thereof, that is intentionally
+submitted to Licensor for inclusion in the Work by the copyright owner
+or by an individual or Legal Entity authorized to submit on behalf of
+the copyright owner. For the purposes of this definition, "submitted"
+means any form of electronic, verbal, or written communication sent
+to the Licensor or its representatives, including but not limited to
+communication on electronic mailing lists, source code control systems,
+and issue tracking systems that are managed by, or on behalf of, the
+Licensor for the purpose of discussing and improving the Work, but
+excluding communication that is conspicuously marked or otherwise
+designated in writing by the copyright owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity
+on behalf of whom a Contribution has been received by Licensor and
+subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+this License, each Contributor hereby grants to You a perpetual,
+worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+copyright license to reproduce, prepare Derivative Works of,
+publicly display, publicly perform, sublicense, and distribute the
+Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+this License, each Contributor hereby grants to You a perpetual,
+worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+(except as stated in this section) patent license to make, have made,
+use, offer to sell, sell, import, and otherwise transfer the Work,
+where such license applies only to those patent claims licensable
+by such Contributor that are necessarily infringed by their
+Contribution(s) alone or by combination of their Contribution(s)
+with the Work to which such Contribution(s) was submitted. If You
+institute patent litigation against any entity (including a
+cross-claim or counterclaim in a lawsuit) alleging that the Work
+or a Contribution incorporated within the Work constitutes direct
+or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate
+as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+Work or Derivative Works thereof in any medium, with or without
+modifications, and in Source or Object form, provided that You
+meet the following conditions:
+
+(a) You must give any other recipients of the Work or
+Derivative Works a copy of this License; and
+
+(b) You must cause any modified files to carry prominent notices
+stating that You changed the files; and
+
+(c) You must retain, in the Source form of any Derivative Works
+that You distribute, all copyright, patent, trademark, and
+attribution notices from the Source form of the Work,
+excluding those notices that do not pertain to any part of
+the Derivative Works; and
+
+(d) If the Work includes a "NOTICE" text file as part of its
+distribution, then any Derivative Works that You distribute must
+include a readable copy of the attribution notices contained
+within such NOTICE file, excluding those notices that do not
+pertain to any part of the Derivative Works, in at least one
+of the following places: within a NOTICE text file distributed
+as part of the Derivative Works; within the Source form or
+documentation, if provided along with the Derivative Works; or,
+within a display generated by the Derivative Works, if and
+wherever such third-party notices normally appear. The contents
+of the NOTICE file are for informational purposes only and
+do not modify the License. You may add Your own attribution
+notices within Derivative Works that You distribute, alongside
+or as an addendum to the NOTICE text from the Work, provided
+that such additional attribution notices cannot be construed
+as modifying the License.
+
+You may add Your own copyright statement to Your modifications and
+may provide additional or different license terms and conditions
+for use, reproduction, or distribution of Your modifications, or
+for any such Derivative Works as a whole, provided Your use,
+reproduction, and distribution of the Work otherwise complies with
+the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+any Contribution intentionally submitted for inclusion in the Work
+by You to the Licensor shall be under the terms and conditions of
+this License, without any additional terms or conditions.
+Notwithstanding the above, nothing herein shall supersede or modify
+the terms of any separate license agreement you may have executed
+with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+names, trademarks, service marks, or product names of the Licensor,
+except as required for reasonable and customary use in describing the
+origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+agreed to in writing, Licensor provides the Work (and each
+Contributor provides its Contributions) on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+implied, including, without limitation, any warranties or conditions
+of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+PARTICULAR PURPOSE. You are solely responsible for determining the
+appropriateness of using or redistributing the Work and assume any
+risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+whether in tort (including negligence), contract, or otherwise,
+unless required by applicable law (such as deliberate and grossly
+negligent acts) or agreed to in writing, shall any Contributor be
+liable to You for damages, including any direct, indirect, special,
+incidental, or consequential damages of any character arising as a
+result of this License or out of the use or inability to use the
+Work (including but not limited to damages for loss of goodwill,
+work stoppage, computer failure or malfunction, or any and all
+other commercial damages or losses), even if such Contributor
+has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+the Work or Derivative Works thereof, You may choose to offer,
+and charge a fee for, acceptance of support, warranty, indemnity,
+or other liability obligations and/or rights consistent with this
+License. However, in accepting such obligations, You may act only
+on Your own behalf and on Your sole responsibility, not on behalf
+of any other Contributor, and only if You agree to indemnify,
+defend, and hold each Contributor harmless for any liability
+incurred by, or claims asserted against, such Contributor by reason
+of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2017, The TensorFlow Authors.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+_____
+
+Microsoft Cognitive Toolkit (CNTK)
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+_____
+
+NumPy License
+
+Copyright (c) 2005, NumPy Developers
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+    Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+    Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+    Neither the name of the NumPy Developers nor the names of any contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+_____
+
+Pytorch / Caffe2
+
+From PyTorch:
+
+Copyright (c) 2016-     Facebook, Inc            (Adam Paszke)
+Copyright (c) 2014-     Facebook, Inc            (Soumith Chintala)
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+
+From Caffe2:
+
+Copyright (c) 2016-present, Facebook Inc. All rights reserved.
+
+All contributions by Facebook:
+Copyright (c) 2016 Facebook Inc.
+
+All contributions by Google:
+Copyright (c) 2015 Google Inc.
+All rights reserved.
+
+All contributions by Yangqing Jia:
+Copyright (c) 2015 Yangqing Jia
+All rights reserved.
+
+All contributions from Caffe:
+Copyright(c) 2013, 2014, 2015, the respective contributors
+All rights reserved.
+
+All other contributions:
+Copyright(c) 2015, 2016 the respective contributors
+All rights reserved.
+
+Caffe2 uses a copyright model similar to Caffe: each contributor holds
+copyright over their contributions to Caffe2. The project versioning records
+all such contribution and copyright details. If a contributor wants to further
+mark their specific copyright on a particular contribution, they should
+indicate their copyright solely in the commit message of the change when it is
+committed. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+3. Neither the names of Facebook, Deepmind Technologies, NYU, NEC Laboratories America
+   and IDIAP Research Institute nor the names of its contributors may be
+   used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+_____
+
+Caffe
+
+COPYRIGHT
+
+All contributions by the University of California:
+Copyright (c) 2014-2017 The Regents of the University of California (Regents)
+All rights reserved.
+
+All other contributions:
+Copyright (c) 2014-2017, the respective contributors
+All rights reserved.
+
+Caffe uses a shared copyright model: each contributor holds copyright over
+their contributions to Caffe. The project versioning records all such
+contribution and copyright details. If a contributor wants to further mark
+their specific copyright on a particular contribution, they should indicate
+their copyright solely in the commit message of the change when it is
+committed.
+
+LICENSE
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+CONTRIBUTION AGREEMENT
+
+By contributing to the BVLC/caffe repository through pull-request, comment,
+or otherwise, the contributor releases their content to the
+license and copyright terms herein.
+
+_____
+
+The LLVM Compiler Infrastructure
+
+==============================================================================
+LLVM Release License
+==============================================================================
+University of Illinois/NCSA
+Open Source License
+
+Copyright (c) 2003-2017 University of Illinois at Urbana-Champaign.
+All rights reserved.
+
+Developed by:
+
+    LLVM Team
+
+    University of Illinois at Urbana-Champaign
+
+    http://llvm.org
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimers.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimers in the
+      documentation and/or other materials provided with the distribution.
+
+    * Neither the names of the LLVM Team, University of Illinois at
+      Urbana-Champaign, nor the names of its contributors may be used to
+      endorse or promote products derived from this Software without specific
+      prior written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+==============================================================================
+Copyrights and Licenses for Third Party Software Distributed with LLVM:
+==============================================================================
+The LLVM software contains code written by third parties.  Such software will
+have its own individual LICENSE.TXT file in the directory in which it appears.
+This file will describe the copyrights, license, and restrictions which apply
+to that code.
+
+The disclaimer of warranty in the University of Illinois Open Source License
+applies to all code in the LLVM Distribution, and nothing in any of the
+other licenses gives permission to use the names of the LLVM Team or the
+University of Illinois to endorse or promote products derived from this
+Software.
+
+The following pieces of software have additional or alternate copyrights,
+licenses, and/or restrictions:
+
+Program             Directory
+-------             ---------
+Google Test         llvm/utils/unittest/googletest
+OpenBSD regex       llvm/lib/Support/{reg*, COPYRIGHT.regex}
+pyyaml tests        llvm/test/YAMLParser/{*.data, LICENSE.TXT}
+ARM contributions   llvm/lib/Target/ARM/LICENSE.TXT
+md5 contributions   llvm/lib/Support/MD5.cpp llvm/include/llvm/Support/MD5.h
+
+_____
+
+google/benchmark
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+CONTRIBUTORS
+
+# People who have agreed to one of the CLAs and can contribute patches.
+# The AUTHORS file lists the copyright holders; this file
+# lists people.  For example, Google employees are listed here
+# but not in AUTHORS, because Google holds the copyright.
+#
+# Names should be added to this file only after verifying that
+# the individual or the individual's organization has agreed to
+# the appropriate Contributor License Agreement, found here:
+#
+# https://developers.google.com/open-source/cla/individual
+# https://developers.google.com/open-source/cla/corporate
+#
+# The agreement for individuals can be filled out on the web.
+#
+# When adding J Random Contributor's name to this file,
+# either J's name or J's organization's name should be
+# added to the AUTHORS file, depending on whether the
+# individual or corporate CLA was used.
+#
+# Names should be added to this file as:
+#     Name <email address>
+#
+# Please keep the list sorted.
+
+Albert Pretorius <pretoalb@gmail.com>
+Arne Beer <arne@twobeer.de>
+Billy Robert O'Neal III <billy.oneal@gmail.com> <bion@microsoft.com>
+Chris Kennelly <ckennelly@google.com> <ckennelly@ckennelly.com>
+Christopher Seymour <chris.j.seymour@hotmail.com>
+David Coeurjolly <david.coeurjolly@liris.cnrs.fr>
+Deniz Evrenci <denizevrenci@gmail.com>
+Dominic Hamon <dma@stripysock.com> <dominic@google.com>
+Dominik Czarnota <dominik.b.czarnota@gmail.com>
+Eric Fiselier <eric@efcs.ca>
+Eugene Zhuk <eugene.zhuk@gmail.com>
+Evgeny Safronov <division494@gmail.com>
+Federico Ficarelli <federico.ficarelli@gmail.com>
+Felix Homann <linuxaudio@showlabor.de>
+Ismael Jimenez Martinez <ismael.jimenez.martinez@gmail.com>
+Jern-Kuan Leong <jernkuan@gmail.com>
+JianXiong Zhou <zhoujianxiong2@gmail.com>
+Joao Paulo Magalhaes <joaoppmagalhaes@gmail.com>
+John Millikin <jmillikin@stripe.com>
+Jussi Knuuttila <jussi.knuuttila@gmail.com>
+Kai Wolf <kai.wolf@gmail.com>
+Kishan Kumar <kumar.kishan@outlook.com>
+Kaito Udagawa <umireon@gmail.com>
+Lei Xu <eddyxu@gmail.com>
+Matt Clarkson <mattyclarkson@gmail.com>
+Maxim Vafin <maxvafin@gmail.com>
+Nick Hutchinson <nshutchinson@gmail.com>
+Oleksandr Sochka <sasha.sochka@gmail.com>
+Pascal Leroy <phl@google.com>
+Paul Redmond <paul.redmond@gmail.com>
+Pierre Phaneuf <pphaneuf@google.com>
+Radoslav Yovchev <radoslav.tm@gmail.com>
+Raul Marin <rmrodriguez@cartodb.com>
+Ray Glover <ray.glover@uk.ibm.com>
+Robert Guo <robert.guo@mongodb.com>
+Roman Lebedev <lebedev.ri@gmail.com>
+Shuo Chen <chenshuo@chenshuo.com>
+Tobias Ulvgård <tobias.ulvgard@dirac.se>
+Tom Madams <tom.ej.madams@gmail.com> <tmadams@google.com>
+Yixuan Qiu <yixuanq@gmail.com>
+Yusuke Suzuki <utatane.tea@gmail.com>
+Zbigniew Skowron <zbychs@gmail.com>
+
+AUTHORS
+
+# This is the official list of benchmark authors for copyright purposes.
+# This file is distinct from the CONTRIBUTORS files.
+# See the latter for an explanation.
+#
+# Names should be added to this file as:
+#	Name or Organization <email address>
+# The email address is not required for organizations.
+#
+# Please keep the list sorted.
+
+Albert Pretorius <pretoalb@gmail.com>
+Arne Beer <arne@twobeer.de>
+Carto
+Christopher Seymour <chris.j.seymour@hotmail.com>
+David Coeurjolly <david.coeurjolly@liris.cnrs.fr>
+Deniz Evrenci <denizevrenci@gmail.com>
+Dirac Research
+Dominik Czarnota <dominik.b.czarnota@gmail.com>
+Eric Fiselier <eric@efcs.ca>
+Eugene Zhuk <eugene.zhuk@gmail.com>
+Evgeny Safronov <division494@gmail.com>
+Federico Ficarelli <federico.ficarelli@gmail.com>
+Felix Homann <linuxaudio@showlabor.de>
+Google Inc.
+International Business Machines Corporation
+Ismael Jimenez Martinez <ismael.jimenez.martinez@gmail.com>
+Jern-Kuan Leong <jernkuan@gmail.com>
+JianXiong Zhou <zhoujianxiong2@gmail.com>
+Joao Paulo Magalhaes <joaoppmagalhaes@gmail.com>
+Jussi Knuuttila <jussi.knuuttila@gmail.com>
+Kaito Udagawa <umireon@gmail.com>
+Kishan Kumar <kumar.kishan@outlook.com>
+Lei Xu <eddyxu@gmail.com>
+Matt Clarkson <mattyclarkson@gmail.com>
+Maxim Vafin <maxvafin@gmail.com>
+MongoDB Inc.
+Nick Hutchinson <nshutchinson@gmail.com>
+Oleksandr Sochka <sasha.sochka@gmail.com>
+Paul Redmond <paul.redmond@gmail.com>
+Radoslav Yovchev <radoslav.tm@gmail.com>
+Roman Lebedev <lebedev.ri@gmail.com>
+Shuo Chen <chenshuo@chenshuo.com>
+Steinar H. Gunderson <sgunderson@bigfoot.com>
+Stripe, Inc.
+Yixuan Qiu <yixuanq@gmail.com>
+Yusuke Suzuki <utatane.tea@gmail.com>
+Zbigniew Skowron <zbychs@gmail.com>
+
+_____
+
+HalideIR
+
+Copyright (c) 2016 HalideIR contributors
+Copyright (c) 2012-2014 MIT CSAIL, Google Inc., and other contributors
+HalideIR is derived from the Halide project.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+_____
+
+Distributed Machine Learning Common Codebase
+
+Copyright (c) 2015 by Contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+_____
+
+DLPack: Open In Memory Tensor Structure
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+
+
+===== FILE: ./unitree_rl_lab/docker/docker-compose.yaml =====
+x-default-isaac-lab-template-environment: &default-isaac-lab-template-environment
+  - OMNI_KIT_ALLOW_ROOT=1
+
+x-default-isaac-lab-template-deploy: &default-isaac-lab-template-deploy
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: all
+          capabilities: [ gpu ]
+
+services:
+  isaac-lab-template:
+    env_file: .env.base
+    build:
+      context: ../
+      dockerfile: docker/Dockerfile
+      args:
+        - ISAACLAB_BASE_IMAGE_ARG=${ISAACLAB_BASE_IMAGE}
+        - DOCKER_ISAACLAB_EXTENSION_TEMPLATE_PATH_ARG=${DOCKER_ISAACLAB_EXTENSION_TEMPLATE_PATH}
+    image: isaac-lab-template
+    container_name: isaac-lab-template
+    volumes:
+      - type: bind
+        source: ../
+        target: ${DOCKER_ISAACLAB_EXTENSION_TEMPLATE_PATH}
+    network_mode: host
+    environment: *default-isaac-lab-template-environment
+    deploy: *default-isaac-lab-template-deploy
+    # This is the entrypoint for the container
+    entrypoint: bash
+    stdin_open: true
+    tty: true
+
+
+===== FILE: ./unitree_rl_lab/doc/licenses/isaaclab-license.txt =====
+Copyright (c) 2022-2025, The Isaac Lab Project Developers (https://github.com/isaac-sim/IsaacLab/blob/main/CONTRIBUTORS.md).
+
+All rights reserved.
+
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== FILE: ./unitree_rl_lab/doc/licenses/onnxruntime-license.txt =====
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+===== FILE: ./unitree_rl_lab/docs/G1_23DOF_MIMIC_DEBUG.md =====
+# G1-23DOF Mimic Policy Debug Report
+
+## Проблема
+
+**Симптомы:**
+- В Isaac Lab: velocity, mimic (bata_dias, dance_102, gangnam_style) для G1-23dof работают нормально
+- В MuJoCo/реальном роботе:
+  - `passive`, `fixstand`, `velocity` - работают корректно
+  - `mimic` политики (bata_dias, dance_102, gangnam_style) - робот "сходит с ума", конечности разворачиваются неправильно
+  - На реальном роботе: аварийное отключение с ошибкой
+
+## Анализ
+
+### 1. Сравнение конфигураций
+
+#### Velocity (РАБОТАЕТ) - `UNITREE_G1_23DOF_CFG`
+
+```python
+# unitree.py:366-394
+joint_sdk_names=[
+    "left_hip_pitch_joint",       # SDK 0
+    "left_hip_roll_joint",        # SDK 1
+    "left_hip_yaw_joint",         # SDK 2
+    "left_knee_joint",            # SDK 3
+    "left_ankle_pitch_joint",     # SDK 4
+    "left_ankle_roll_joint",      # SDK 5
+    "right_hip_pitch_joint",      # SDK 6
+    "right_hip_roll_joint",       # SDK 7
+    "right_hip_yaw_joint",        # SDK 8
+    "right_knee_joint",           # SDK 9
+    "right_ankle_pitch_joint",    # SDK 10
+    "right_ankle_roll_joint",     # SDK 11
+    "waist_yaw_joint",            # SDK 12
+    "",                           # SDK 13 (waist_roll - НЕ СУЩЕСТВУЕТ)
+    "",                           # SDK 14 (waist_pitch - НЕ СУЩЕСТВУЕТ)
+    "left_shoulder_pitch_joint",  # SDK 15
+    "left_shoulder_roll_joint",   # SDK 16
+    "left_shoulder_yaw_joint",    # SDK 17
+    "left_elbow_joint",           # SDK 18
+    "left_wrist_roll_joint",      # SDK 19
+    "",                           # SDK 20 (left_wrist_pitch - НЕ СУЩЕСТВУЕТ)
+    "",                           # SDK 21 (left_wrist_yaw - НЕ СУЩЕСТВУЕТ)
+    "right_shoulder_pitch_joint", # SDK 22
+    "right_shoulder_roll_joint",  # SDK 23
+    "right_shoulder_yaw_joint",   # SDK 24
+    "right_elbow_joint",          # SDK 25
+    "right_wrist_roll_joint",     # SDK 26
+]
+```
+
+**Ключевое:** 27 элементов с `""` плейсхолдерами для несуществующих SDK моторов.
+
+#### Mimic (НЕ РАБОТАЛО) - `UNITREE_G1_23DOF_MIMIC_CFG`
+
+```python
+# unitree.py:820-844 (ДО ИСПРАВЛЕНИЯ)
+joint_sdk_names=[
+    "left_hip_pitch_joint",       # позиция 0  → SDK 0 ✓
+    "left_hip_roll_joint",        # позиция 1  → SDK 1 ✓
+    "left_hip_yaw_joint",         # позиция 2  → SDK 2 ✓
+    "left_knee_joint",            # позиция 3  → SDK 3 ✓
+    "left_ankle_pitch_joint",     # позиция 4  → SDK 4 ✓
+    "left_ankle_roll_joint",      # позиция 5  → SDK 5 ✓
+    "right_hip_pitch_joint",      # позиция 6  → SDK 6 ✓
+    "right_hip_roll_joint",       # позиция 7  → SDK 7 ✓
+    "right_hip_yaw_joint",        # позиция 8  → SDK 8 ✓
+    "right_knee_joint",           # позиция 9  → SDK 9 ✓
+    "right_ankle_pitch_joint",    # позиция 10 → SDK 10 ✓
+    "right_ankle_roll_joint",     # позиция 11 → SDK 11 ✓
+    "waist_yaw_joint",            # позиция 12 → SDK 12 ✓
+    "left_shoulder_pitch_joint",  # позиция 13 → SDK 13 ✗ ДОЛЖЕН БЫТЬ SDK 15!
+    "left_shoulder_roll_joint",   # позиция 14 → SDK 14 ✗ ДОЛЖЕН БЫТЬ SDK 16!
+    "left_shoulder_yaw_joint",    # позиция 15 → SDK 15 ✗ ДОЛЖЕН БЫТЬ SDK 17!
+    "left_elbow_joint",           # позиция 16 → SDK 16 ✗ ДОЛЖЕН БЫТЬ SDK 18!
+    "left_wrist_roll_joint",      # позиция 17 → SDK 17 ✗ ДОЛЖЕН БЫТЬ SDK 19!
+    "right_shoulder_pitch_joint", # позиция 18 → SDK 18 ✗ ДОЛЖЕН БЫТЬ SDK 22!
+    "right_shoulder_roll_joint",  # позиция 19 → SDK 19 ✗ ДОЛЖЕН БЫТЬ SDK 23!
+    "right_shoulder_yaw_joint",   # позиция 20 → SDK 20 ✗ ДОЛЖЕН БЫТЬ SDK 24!
+    "right_elbow_joint",          # позиция 21 → SDK 21 ✗ ДОЛЖЕН БЫТЬ SDK 25!
+    "right_wrist_roll_joint",     # позиция 22 → SDK 22 ✗ ДОЛЖЕН БЫТЬ SDK 26!
+]
+```
+
+**Ошибка:** 23 элемента БЕЗ плейсхолдеров. Позиция в массиве = SDK индекс, что неверно!
+
+### 2. Результирующий `joint_ids_map`
+
+При экспорте `deploy.yaml` функция `export_deploy_cfg.py` генерирует `joint_ids_map` на основе `joint_sdk_names`:
+
+```python
+joint_ids_map, _ = resolve_matching_names(asset.data.joint_names, joint_sdk_names, preserve_order=True)
+```
+
+#### Velocity deploy.yaml (ПРАВИЛЬНО):
+```yaml
+joint_ids_map: [0, 6, 12, 1, 7, 15, 22, 2, 8, 16, 23, 3, 9, 17, 24, 4, 10, 18, 25, 5, 11, 19, 26]
+```
+- Использует SDK индексы: 0-12, **15-19, 22-26**
+- Пропускает: 13, 14, 20, 21
+
+#### Mimic deploy.yaml (НЕПРАВИЛЬНО):
+```yaml
+joint_ids_map: [0, 6, 12, 1, 7, 13, 18, 2, 8, 14, 19, 3, 9, 15, 20, 4, 10, 16, 21, 5, 11, 17, 22]
+```
+- Использует SDK индексы: 0-22
+- **Включает несуществующие:** 13, 14, 20, 21
+
+### 3. Как это влияет на робота
+
+`joint_ids_map` используется в `State_Mimic::run()` для отправки команд на моторы:
+
+```cpp
+void State_Mimic::run()
+{
+    auto action = env->action_manager->processed_actions();
+    for(int i(0); i < env->robot->data.joint_ids_map.size(); i++) {
+        lowcmd->msg_.motor_cmd()[env->robot->data.joint_ids_map[i]].q() = action[i];
+    }
+}
+```
+
+#### Что происходило с неправильным mapping:
+
+| Isaac Lab Joint | Ожидаемый SDK Motor | Фактический SDK Motor | Результат |
+|-----------------|---------------------|----------------------|-----------|
+| left_shoulder_pitch | 15 | **13** (waist_roll) | Команда руки идёт на несуществующий мотор поясницы |
+| left_shoulder_roll | 16 | **14** (waist_pitch) | Команда руки идёт на несуществующий мотор поясницы |
+| right_shoulder_pitch | 22 | **18** (left_elbow) | Команда правой руки идёт на левый локоть! |
+| right_elbow | 25 | **21** (left_wrist_yaw) | Команда правого локтя идёт на несуществующий мотор |
+
+**Результат:** Робот получает команды на неправильные моторы → конечности двигаются хаотично → аварийное отключение.
+
+### 4. Дополнительная проблема: `stiffness/damping`
+
+В `State_Mimic::enter()` stiffness/damping применяются напрямую по индексу:
+
+```cpp
+void State_Mimic::enter()
+{
+    for (int i = 0; i < env->robot->data.joint_stiffness.size(); ++i)
+    {
+        lowcmd->msg_.motor_cmd()[i].kp() = env->robot->data.joint_stiffness[i];
+        lowcmd->msg_.motor_cmd()[i].kd() = env->robot->data.joint_damping[i];
+    }
+}
+```
+
+- Mimic deploy.yaml имел 23-элементные массивы stiffness/damping
+- Velocity deploy.yaml имел 27-элементные массивы с нулями на позициях 13, 14, 20, 21
+- При 23 элементах: `motor_cmd[13-22]` получают неправильные значения kp/kd
+
+## Исправления
+
+### 1. Исправлен `UNITREE_G1_23DOF_MIMIC_CFG.joint_sdk_names`
+
+**Файл:** `source/unitree_rl_lab/unitree_rl_lab/assets/robots/unitree.py:820-849`
+
+```python
+# SDK order with placeholders for non-existent joints (same as UNITREE_G1_23DOF_CFG)
+joint_sdk_names=[
+    "left_hip_pitch_joint",       # SDK 0
+    "left_hip_roll_joint",        # SDK 1
+    "left_hip_yaw_joint",         # SDK 2
+    "left_knee_joint",            # SDK 3
+    "left_ankle_pitch_joint",     # SDK 4
+    "left_ankle_roll_joint",      # SDK 5
+    "right_hip_pitch_joint",      # SDK 6
+    "right_hip_roll_joint",       # SDK 7
+    "right_hip_yaw_joint",        # SDK 8
+    "right_knee_joint",           # SDK 9
+    "right_ankle_pitch_joint",    # SDK 10
+    "right_ankle_roll_joint",     # SDK 11
+    "waist_yaw_joint",            # SDK 12
+    "",                           # SDK 13 (waist_roll - not present in 23dof)
+    "",                           # SDK 14 (waist_pitch - not present in 23dof)
+    "left_shoulder_pitch_joint",  # SDK 15
+    "left_shoulder_roll_joint",   # SDK 16
+    "left_shoulder_yaw_joint",    # SDK 17
+    "left_elbow_joint",           # SDK 18
+    "left_wrist_roll_joint",      # SDK 19
+    "",                           # SDK 20 (left_wrist_pitch - not present in 23dof)
+    "",                           # SDK 21 (left_wrist_yaw - not present in 23dof)
+    "right_shoulder_pitch_joint", # SDK 22
+    "right_shoulder_roll_joint",  # SDK 23
+    "right_shoulder_yaw_joint",   # SDK 24
+    "right_elbow_joint",          # SDK 25
+    "right_wrist_roll_joint",     # SDK 26
+],
+```
+
+### 2. Исправлены deploy.yaml для всех mimic политик
+
+**Файлы:**
+- `deploy/robots/g1_23dof/config/policy/mimic/bata_dias/params/deploy.yaml`
+- `deploy/robots/g1_23dof/config/policy/mimic/gangnam_style/params/deploy.yaml`
+- `deploy/robots/g1_23dof/config/policy/mimic/dance_102/params/deploy.yaml`
+
+**Изменения:**
+
+```yaml
+# Правильный joint_ids_map (как у velocity)
+joint_ids_map: [0, 6, 12, 1, 7, 15, 22, 2, 8, 16, 23, 3, 9, 17, 24, 4, 10, 18, 25, 5, 11, 19, 26]
+
+# Stiffness в SDK порядке (27 элементов, нули на 13,14,20,21)
+stiffness: [40.2, 99.1, 40.2, 99.1, 28.5, 28.5, 40.2, 99.1, 40.2, 99.1, 28.5, 28.5,
+  40.2, 0, 0, 14.3, 14.3, 14.3, 14.3, 16.8, 0, 0, 14.3, 14.3, 14.3, 14.3, 16.8]
+
+# Damping в SDK порядке (27 элементов, нули на 13,14,20,21)
+damping: [2.56, 6.31, 2.56, 6.31, 1.81, 1.81, 2.56, 6.31, 2.56, 6.31, 1.81, 1.81,
+  2.56, 0, 0, 0.907, 0.907, 0.907, 0.907, 1.07, 0, 0, 0.907, 0.907, 0.907, 0.907, 1.07]
+```
+
+## G1 SDK Motor Layout (Reference)
+
+```
+SDK Index | Joint Name              | G1-29DOF | G1-23DOF
+----------|-------------------------|----------|----------
+0         | left_hip_pitch_joint    | ✓        | ✓
+1         | left_hip_roll_joint     | ✓        | ✓
+2         | left_hip_yaw_joint      | ✓        | ✓
+3         | left_knee_joint         | ✓        | ✓
+4         | left_ankle_pitch_joint  | ✓        | ✓
+5         | left_ankle_roll_joint   | ✓        | ✓
+6         | right_hip_pitch_joint   | ✓        | ✓
+7         | right_hip_roll_joint    | ✓        | ✓
+8         | right_hip_yaw_joint     | ✓        | ✓
+9         | right_knee_joint        | ✓        | ✓
+10        | right_ankle_pitch_joint | ✓        | ✓
+11        | right_ankle_roll_joint  | ✓        | ✓
+12        | waist_yaw_joint         | ✓        | ✓
+13        | waist_roll_joint        | ✓        | ✗
+14        | waist_pitch_joint       | ✓        | ✗
+15        | left_shoulder_pitch     | ✓        | ✓
+16        | left_shoulder_roll      | ✓        | ✓
+17        | left_shoulder_yaw       | ✓        | ✓
+18        | left_elbow_joint        | ✓        | ✓
+19        | left_wrist_roll_joint   | ✓        | ✓
+20        | left_wrist_pitch_joint  | ✓        | ✗
+21        | left_wrist_yaw_joint    | ✓        | ✗
+22        | right_shoulder_pitch    | ✓        | ✓
+23        | right_shoulder_roll     | ✓        | ✓
+24        | right_shoulder_yaw      | ✓        | ✓
+25        | right_elbow_joint       | ✓        | ✓
+26        | right_wrist_roll_joint  | ✓        | ✓
+27        | right_wrist_pitch_joint | ✓        | ✗
+28        | right_wrist_yaw_joint   | ✓        | ✗
+```
+
+## Рекомендации
+
+1. **После исправления deploy.yaml:** Существующие обученные модели могут работать, так как policy.onnx обучался с правильными observations в Isaac Lab.
+
+2. **Для гарантированного результата:** Переобучить mimic политики с исправленным конфигом:
+   ```bash
+   ./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Mimic-Bata-Dias --headless --num_envs 4096
+   ```
+
+3. **При создании новых конфигов для 23DOF:** Всегда использовать 27-элементный `joint_sdk_names` с плейсхолдерами `""` для несуществующих моторов.
+
+## Коммит
+
+```
+9757cd5 fix(g1-23dof): correct joint_ids_map for mimic policies
+```
+
+---
+
+*Документ создан: 2026-01-03*
+*Автор анализа: Claude Code*
+
+
+===== FILE: ./unitree_rl_lab/G1_23DOF_DATA_ORDERING.md =====
+# G1-23DOF Data Ordering Problem & Solution
+
+## Problem Summary
+
+When converting G1 from 29DOF to 23DOF, CSV motion files stop working correctly because **column indices no longer match SDK motor indices**.
+
+## Root Cause
+
+### Two Different Joint Ordering Systems
+
+**1. SDK Order (27 motors, physical robot):**
+```
+0-5:   left leg (hip_pitch, hip_roll, hip_yaw, knee, ankle_pitch, ankle_roll)
+6-11:  right leg
+12:    waist_yaw
+13-14: waist_roll/pitch      ← NOT IN 23DOF
+15-19: left arm (shoulder_pitch, shoulder_roll, shoulder_yaw, elbow, wrist_roll)
+20-21: left wrist_pitch/yaw  ← NOT IN 23DOF
+22-26: right arm
+```
+
+**2. Isaac Lab Order (23 joints, training/simulation):**
+```
+Index → SDK Motor
+0  → 0   (left_hip_pitch)
+1  → 6   (right_hip_pitch)
+2  → 12  (waist_yaw)
+3  → 1   (left_hip_roll)
+4  → 7   (right_hip_roll)
+5  → 15  (left_shoulder_pitch)
+6  → 22  (right_shoulder_pitch)
+7  → 2   (left_hip_yaw)
+8  → 8   (right_hip_yaw)
+9  → 16  (left_shoulder_roll)
+10 → 23  (right_shoulder_roll)
+11 → 3   (left_knee)
+12 → 9   (right_knee)
+13 → 17  (left_shoulder_yaw)
+14 → 24  (right_shoulder_yaw)
+15 → 4   (left_ankle_pitch)
+16 → 10  (right_ankle_pitch)
+17 → 18  (left_elbow)
+18 → 25  (right_elbow)
+19 → 5   (left_ankle_roll)
+20 → 11  (right_ankle_roll)
+21 → 19  (left_wrist_roll)
+22 → 26  (right_wrist_roll)
+```
+
+### The Mapping Array (joint_ids_map)
+
+```cpp
+static const std::vector<int> JOINT_IDS_MAP = {
+    0, 6, 12,       // left_hip_pitch, right_hip_pitch, waist_yaw
+    1, 7,           // left_hip_roll, right_hip_roll
+    15, 22,         // left_shoulder_pitch, right_shoulder_pitch
+    2, 8,           // left_hip_yaw, right_hip_yaw
+    16, 23,         // left_shoulder_roll, right_shoulder_roll
+    3, 9,           // left_knee, right_knee
+    17, 24,         // left_shoulder_yaw, right_shoulder_yaw
+    4, 10,          // left_ankle_pitch, right_ankle_pitch
+    18, 25,         // left_elbow, right_elbow
+    5, 11,          // left_ankle_roll, right_ankle_roll
+    19, 26,         // left_wrist_roll, right_wrist_roll
+};
+```
+
+### What Went Wrong
+
+Original 29DOF CSV had 36 columns (7 pose + 29 joints).
+
+Simple removal of 6 joints (columns 20, 21, 27, 28, 34, 35) created 30 columns (7 pose + 23 joints), BUT:
+- CSV columns were in "compressed SDK order" (just removed gaps)
+- C++ code expected Isaac Lab order (uses `joint_ids_map` for remapping)
+- Result: joints received wrong position commands
+
+**Example of mismatch:**
+```
+CSV column 7 (first joint) = left_hip_pitch (SDK 0) ← CORRECT
+CSV column 8 = left_hip_roll (SDK 1)
+...but Isaac Lab order expects:
+Column 7 = left_hip_pitch (SDK 0)
+Column 8 = right_hip_pitch (SDK 6)  ← MISMATCH!
+```
+
+## Solution We Used (Simple)
+
+**Recreate CSV files in Isaac Lab joint order.**
+
+Created script: `scripts/mimic/convert_29dof_to_23dof_isaac_order.py`
+
+```python
+# Isaac Lab order mapping for 23DOF
+# Maps Isaac Lab index → 29DOF SDK index (column offset +7 for pose)
+ISAAC_TO_29DOF_SDK = [
+    0, 6, 12,       # hip_pitch L/R, waist_yaw
+    1, 7,           # hip_roll L/R
+    15, 22,         # shoulder_pitch L/R
+    2, 8,           # hip_yaw L/R
+    16, 23,         # shoulder_roll L/R
+    3, 9,           # knee L/R
+    17, 24,         # shoulder_yaw L/R
+    4, 10,          # ankle_pitch L/R
+    18, 25,         # elbow L/R
+    5, 11,          # ankle_roll L/R
+    19, 26,         # wrist_roll L/R
+]
+
+# For each row in 29DOF CSV:
+# 1. Keep pose columns 0-6 unchanged
+# 2. Reorder joint columns 7+ according to Isaac Lab order
+for isaac_idx, sdk_29_idx in enumerate(ISAAC_TO_29DOF_SDK):
+    output_row[7 + isaac_idx] = input_row[7 + sdk_29_idx]
+```
+
+**Converted files:**
+- `bata_dias_23dof_60hz.csv`
+- `gangnam_style_23dof_60hz.csv`
+- `dance_102_23dof_60hz.csv`
+
+## Alternative Solution (Complex)
+
+**Modify C++ code to accept SDK-order CSV and remap internally.**
+
+Would require changes to:
+1. `State_Replay.cpp` - add remapping when reading CSV
+2. `State_Mimic.h` (MotionLoader_) - add remapping in constructor
+
+```cpp
+// In MotionLoader_ constructor, after loading CSV:
+// Remap from SDK order to Isaac Lab order
+Eigen::VectorXf remapped(23);
+for (int isaac_idx = 0; isaac_idx < 23; ++isaac_idx) {
+    int sdk_idx = JOINT_IDS_MAP[isaac_idx];
+    // Find which CSV column has this SDK index
+    remapped[isaac_idx] = raw_joints[sdk_to_csv_map[sdk_idx]];
+}
+```
+
+**Why we didn't use this:**
+- More complex, error-prone
+- CSV format becomes non-standard
+- Harder to debug (can't visually inspect CSV)
+- Isaac Lab training already uses Isaac Lab order
+
+## Additional Issue: kp/kd Arrays
+
+### Problem
+
+`config.yaml` had 23-element kp/kd arrays, but `State_FixStand` and `State_Replay` use direct SDK indexing:
+```cpp
+lowcmd->msg_.motor_cmd()[i].kp() = kp[i];  // i = 0..26
+```
+
+With only 23 elements, motors 22-26 (right arm) never received gains!
+
+### Solution
+
+Changed all kp/kd arrays to 27 elements in SDK order:
+
+```yaml
+kp: [
+  100., 100., 100., 150., 40., 40.,  # SDK 0-5: left leg
+  100., 100., 100., 150., 40., 40.,  # SDK 6-11: right leg
+  200,                                # SDK 12: waist_yaw
+  0, 0,                               # SDK 13-14: not in 23dof
+  40, 40, 40, 40, 40,                 # SDK 15-19: left arm
+  0, 0,                               # SDK 20-21: not in 23dof
+  40, 40, 40, 40, 40,                 # SDK 22-26: right arm
+]
+```
+
+## Files Modified
+
+| File | Change |
+|------|--------|
+| `scripts/mimic/convert_29dof_to_23dof_isaac_order.py` | Created - CSV conversion script |
+| `config/policy/mimic/*/params/*_23dof_60hz.csv` | Recreated in Isaac Lab order |
+| `src/State_Replay.cpp` | Added JOINT_IDS_MAP, fixed kp/kd to 27 elements |
+| `include/State_Mimic.h` | Added documentation about CSV format |
+| `config/config.yaml` | Changed all kp/kd to 27 elements in SDK order |
+
+## Key Takeaways
+
+1. **Always check joint ordering** when converting between DOF configurations
+2. **CSV files for deployment must match the order expected by C++ code**
+3. **State_Mimic uses `joint_ids_map`** (Isaac Lab order) for motor commands
+4. **State_FixStand/Passive use direct SDK indexing** (need 27-element arrays)
+5. **State_Replay now uses JOINT_IDS_MAP** for CSV data, but direct indexing for kp/kd
+
+## Quick Reference
+
+```
+Isaac Lab CSV format (30 columns):
+[x, y, z, qx, qy, qz, qw, j0, j1, ..., j22]
+                        └── 23 joints in Isaac Lab order
+
+SDK motor array (27 elements):
+[0..5: L_leg, 6..11: R_leg, 12: waist, 13-14: SKIP, 15..19: L_arm, 20-21: SKIP, 22..26: R_arm]
+```
+
+
+===== FILE: ./unitree_rl_lab/G1_23DOF_DEMO_PLAN.md =====
+# G1-23dof EDU: План демонстрации и обучения
+
+Документ для поездки к реальному роботу G1-23dof (EDU версия).
+
+**Дата создания:** 2025-12-29
+
+---
+
+## Содержание
+
+1. [Статус обучения](#статус-обучения)
+2. [Что нужно взять](#что-нужно-взять)
+3. [Подготовка перед поездкой](#подготовка-перед-поездкой)
+4. [План демонстрации](#план-демонстрации)
+5. [План обучения людей](#план-обучения-людей)
+6. [Управление геймпадом](#управление-геймпадом)
+7. [Troubleshooting](#troubleshooting)
+
+---
+
+## Статус обучения
+
+| Задача | Task ID | Статус | Описание |
+|--------|---------|--------|----------|
+| **Velocity** | `Unitree-G1-23dof-Velocity` | Обучается | Ходьба по командам |
+| **Bata Dias** | `Unitree-G1-23dof-Mimic-Bata-Dias` | Обучается | Танец из Rokoko MoCap |
+
+### Проверка прогресса
+
+```bash
+# Проверить последние чекпоинты
+ls -la logs/rsl_rl/unitree_g1_23dof_velocity/*/model_*.pt | tail -5
+ls -la logs/rsl_rl/unitree_g1_23dof_mimic_bata_dias/*/model_*.pt | tail -5
+
+# TensorBoard мониторинг
+tensorboard --logdir logs/rsl_rl/
+# Открыть http://localhost:6006
+```
+
+---
+
+## Что нужно взять
+
+### Оборудование
+
+- [ ] Ноутбук с Linux (Ubuntu 22.04+)
+- [ ] Xbox 360 / PS4 / DualShock 4 геймпад
+- [ ] Ethernet кабель (CAT5e/CAT6)
+- [ ] USB флешка 8GB+ (резервные файлы)
+- [ ] Зарядка для ноутбука
+
+### Файлы для копирования
+
+После завершения обучения скопировать:
+
+```
+unitree_rl_lab/deploy/robots/g1_23dof/
+├── config/
+│   ├── config.yaml                           # Конфигурация FSM
+│   └── policy/
+│       ├── velocity/
+│       │   └── exported/policy.onnx          # Модель ходьбы
+│       └── mimic/bata_dias/
+│           ├── exported/policy.onnx          # Модель танца
+│           └── params/bata_dias_23dof_60hz.csv
+├── build/
+│   └── g1_ctrl                               # Исполняемый файл
+├── src/
+├── include/
+└── CMakeLists.txt
+```
+
+### Документация (опционально)
+
+- [ ] CLAUDE.md
+- [ ] G1_23DOF_GUIDE.md
+- [ ] ROKOKO_PIPELINE.md
+- [ ] Этот файл (G1_23DOF_DEMO_PLAN.md)
+
+---
+
+## Подготовка перед поездкой
+
+### 1. Дождаться завершения обучения
+
+Рекомендуемый минимум: **10,000-15,000 iterations** для базового качества.
+Оптимально: **25,000-30,000 iterations**.
+
+### 2. Экспорт моделей в ONNX
+
+```bash
+cd /home/dias/Documents/unitree/unitree_rl_lab
+conda activate env_isaaclab
+
+# Экспорт Velocity
+./unitree_rl_lab.sh -e --task Unitree-G1-23dof-Velocity
+
+# Экспорт Bata Dias
+./unitree_rl_lab.sh -e --task Unitree-G1-23dof-Mimic-Bata-Dias
+```
+
+### 3. Копирование ONNX в deploy
+
+```bash
+# Найти последний запуск и скопировать
+VELOCITY_RUN=$(ls -td logs/rsl_rl/unitree_g1_23dof_velocity/*/ | head -1)
+MIMIC_RUN=$(ls -td logs/rsl_rl/unitree_g1_23dof_mimic_bata_dias/*/ | head -1)
+
+cp "${VELOCITY_RUN}exported/policy.onnx" \
+   deploy/robots/g1_23dof/config/policy/velocity/exported/
+
+cp "${MIMIC_RUN}exported/policy.onnx" \
+   deploy/robots/g1_23dof/config/policy/mimic/bata_dias/exported/
+```
+
+### 4. Тест в MuJoCo (локально)
+
+```bash
+# Терминал 1: MuJoCo симулятор
+cd /home/dias/Documents/unitree/unitree_mujoco/simulate/build
+./unitree_mujoco
+
+# Терминал 2: Контроллер
+cd /home/dias/Documents/unitree/unitree_rl_lab/deploy/robots/g1_23dof/build
+./g1_ctrl --network lo
+```
+
+### 5. Упаковка файлов
+
+```bash
+# Создать архив для переноса
+cd /home/dias/Documents/unitree/unitree_rl_lab
+tar -czvf g1_23dof_deploy.tar.gz deploy/robots/g1_23dof/
+
+# Скопировать на флешку
+cp g1_23dof_deploy.tar.gz /media/usb/
+```
+
+---
+
+## План демонстрации
+
+### Этап 1: Демонстрация в симуляции (30 мин)
+
+**Цель:** Показать как система работает без риска повреждения робота.
+
+```bash
+# 1. Запустить MuJoCo
+cd unitree_mujoco/simulate/build
+./unitree_mujoco
+
+# 2. Запустить контроллер
+cd unitree_rl_lab/deploy/robots/g1_23dof/build
+./g1_ctrl --network lo
+
+# 3. Управление геймпадом:
+#    LT + ↑  = Встать
+#    RB + X  = Ходьба
+#    LT + A  = Танец Bata Dias
+#    LT + B  = Стоп
+```
+
+**Что показать:**
+- Переключение между режимами (FSM)
+- Ходьба в разных направлениях (левый стик)
+- Вращение (правый стик)
+- Танец Bata Dias
+
+### Этап 2: Подключение к реальному роботу (20 мин)
+
+**Подключение по Ethernet:**
+
+```bash
+# Типичный IP робота G1
+ROBOT_IP="192.168.123.161"
+
+# Проверка связи
+ping $ROBOT_IP
+
+# SSH на робот
+ssh unitree@$ROBOT_IP
+# Пароль обычно: 123
+```
+
+**Копирование файлов:**
+
+```bash
+# С ноутбука на робота
+scp -r deploy/robots/g1_23dof unitree@$ROBOT_IP:~/
+```
+
+**Компиляция на роботе (если нужно):**
+
+```bash
+# На роботе
+cd ~/g1_23dof
+mkdir -p build && cd build
+cmake .. && make -j4
+```
+
+### Этап 3: Запуск на реальном роботе (40 мин)
+
+**ВАЖНО: Меры безопасности**
+
+1. Убедиться что робот на ровной поверхности
+2. Иметь возможность быстро нажать E-STOP
+3. Первый запуск делать с подстраховкой (2 человека рядом)
+4. Начинать с режима FixStand, не сразу с Velocity
+
+**Запуск:**
+
+```bash
+# На роботе
+cd ~/g1_23dof/build
+./g1_ctrl --network eth0
+
+# Если Wi-Fi:
+./g1_ctrl --network wlan0
+```
+
+**Последовательность:**
+
+1. `LT + ↑` — Робот встаёт (FixStand)
+2. Подождать 3-5 секунд пока стабилизируется
+3. `RB + X` — Переход в режим ходьбы (Velocity)
+4. Аккуратно двигать левый стик — робот идёт
+5. `LT + B` — Вернуться в Passive (остановка)
+
+**Демонстрация танца:**
+
+1. Из FixStand: `LT + A` — Танец Bata Dias
+2. Робот выполняет заученное движение
+3. `LT + B` — Остановка
+
+---
+
+## План обучения людей
+
+### Модуль 1: Обзор архитектуры (45 мин)
+
+**Слайд 1: Общая схема**
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    PIPELINE ОБУЧЕНИЯ                        │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  1. ДАННЫЕ              2. ОБУЧЕНИЕ           3. DEPLOY     │
+│  ─────────              ──────────            ────────      │
+│  Rokoko MoCap    →      Isaac Lab      →      ONNX Runtime  │
+│  или Velocity           (GPU, Python)         (CPU, C++)    │
+│  rewards                                                    │
+│                                                             │
+│  CSV файлы              .pt чекпоинты         policy.onnx   │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Слайд 2: Два типа обучения**
+
+| Тип | Velocity | Mimic |
+|-----|----------|-------|
+| **Цель** | Ходить по командам | Повторять движения |
+| **Данные** | Не нужны | CSV с позами суставов |
+| **Источник** | Reward функции | Motion Capture |
+| **Применение** | Локомоция | Танцы, жесты |
+
+**Слайд 3: G1-29dof vs G1-23dof**
+
+```
+G1-29dof (полная версия):
+  Ноги: 12 суставов
+  Талия: 3 сустава (yaw, roll, pitch)
+  Руки: 14 суставов (включая запястья)
+
+G1-23dof (EDU версия):
+  Ноги: 12 суставов (без изменений)
+  Талия: 1 сустав (только yaw)
+  Руки: 10 суставов (без wrist_pitch/yaw)
+
+Удалённые суставы:
+  - waist_roll_joint
+  - waist_pitch_joint
+  - left_wrist_pitch_joint
+  - left_wrist_yaw_joint
+  - right_wrist_pitch_joint
+  - right_wrist_yaw_joint
+```
+
+### Модуль 2: Практика — запуск обучения (1 час)
+
+**Шаг 1: Настройка окружения**
+
+```bash
+# Активация conda
+conda activate env_isaaclab
+
+# Проверка GPU
+nvidia-smi
+```
+
+**Шаг 2: Запуск обучения Velocity**
+
+```bash
+cd /home/dias/Documents/unitree/unitree_rl_lab
+
+# С визуализацией (для демонстрации, медленнее)
+./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Velocity --num_envs 64
+
+# Headless (для реального обучения, быстрее)
+./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Velocity --headless --num_envs 4096
+```
+
+**Шаг 3: Мониторинг**
+
+```bash
+# TensorBoard
+tensorboard --logdir logs/rsl_rl/
+# Открыть http://localhost:6006
+
+# Проверка чекпоинтов
+watch -n 60 'ls -la logs/rsl_rl/unitree_g1_23dof_velocity/*/model_*.pt | tail -5'
+```
+
+**Шаг 4: Просмотр результата**
+
+```bash
+# Визуализация обученной модели
+./unitree_rl_lab.sh -p --task Unitree-G1-23dof-Velocity
+```
+
+### Модуль 3: Практика — deploy на робота (1 час)
+
+**Шаг 1: Экспорт в ONNX**
+
+```bash
+./unitree_rl_lab.sh -e --task Unitree-G1-23dof-Velocity
+```
+
+**Шаг 2: Структура deploy**
+
+```
+deploy/robots/g1_23dof/
+├── config/
+│   ├── config.yaml          ← FSM конфигурация
+│   └── policy/
+│       └── velocity/
+│           └── exported/
+│               └── policy.onnx  ← Нейросеть
+├── src/
+│   └── State_RLBase.cpp     ← Логика RL состояния
+├── include/
+│   └── Types.h
+├── main.cpp                 ← Точка входа
+└── CMakeLists.txt
+```
+
+**Шаг 3: Компиляция**
+
+```bash
+cd deploy/robots/g1_23dof
+mkdir -p build && cd build
+cmake ..
+make -j$(nproc)
+```
+
+**Шаг 4: Запуск**
+
+```bash
+# В симуляции
+./g1_ctrl --network lo
+
+# На реальном роботе
+./g1_ctrl --network eth0
+```
+
+### Модуль 4: Создание своих движений (опционально, 2 часа)
+
+**Pipeline создания Mimic задачи:**
+
+```
+Rokoko/Video → SMPL → CSV → NPZ → Task → Train → ONNX
+```
+
+**Шаг 1: Подготовка CSV**
+
+CSV файл должен иметь формат:
+- 30 колонок для 23dof: 7 (поза) + 23 (суставы)
+- Частота: 60 FPS рекомендуется
+
+```
+# Формат каждой строки:
+x, y, z, qw, qx, qy, qz, joint1, joint2, ..., joint23
+```
+
+**Шаг 2: Конвертация в NPZ**
+
+```bash
+python scripts/mimic/csv_to_npz.py \
+    -f path/to/motion.csv \
+    --input_fps 60 \
+    --robot g1_23dof \
+    --headless
+```
+
+**Шаг 3: Создание Task**
+
+Скопировать существующий task:
+
+```bash
+cp -r source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_dias \
+      source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/my_motion
+```
+
+Отредактировать `__init__.py`:
+
+```python
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-My-Motion",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        ...
+    },
+)
+```
+
+**Шаг 4: Обучение**
+
+```bash
+./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Mimic-My-Motion --headless
+```
+
+---
+
+## Управление геймпадом
+
+### Xbox 360 / DualShock 4 Layout
+
+```
+              [LB]                              [RB]
+              [LT]                              [RT]
+
+           ┌──────┐                          ┌──────┐
+           │  ↑   │     [BACK]  [START]      │  Y   │
+           │←   →│                          │X   B│
+           │  ↓   │                          │  A   │
+           └──────┘                          └──────┘
+            D-PAD                            Buttons
+
+         (L-STICK)                          (R-STICK)
+           Move                              Rotate
+```
+
+### Команды FSM
+
+| Комбинация | Действие | Из состояния |
+|------------|----------|--------------|
+| `LT + ↑` | FixStand (встать) | Passive |
+| `RB + X` | Velocity (ходьба) | FixStand |
+| `LT + A` | Bata Dias (танец) | FixStand |
+| `LT + B` | Passive (стоп) | Любое |
+
+### Управление движением (в режиме Velocity)
+
+| Стик | Действие |
+|------|----------|
+| L-Stick ↑↓ | Вперёд/Назад |
+| L-Stick ←→ | Влево/Вправо (strafe) |
+| R-Stick ←→ | Поворот |
+
+### Elastic Band (в MuJoCo симуляции)
+
+| Клавиша | Действие |
+|---------|----------|
+| `9` | Вкл/Выкл виртуальную пружину |
+| `7` или `↑` | Поднять робота |
+| `8` или `↓` | Опустить робота |
+
+---
+
+## Troubleshooting
+
+### Проблема: Робот не отвечает на команды
+
+```bash
+# Проверить DDS связь
+# Domain ID должен быть 0 для реального робота, 1 для симуляции
+
+# Проверить сетевой интерфейс
+ip addr show
+
+# Перезапустить контроллер с правильным интерфейсом
+./g1_ctrl --network eth0  # или enp0s31f6, wlan0 и т.д.
+```
+
+### Проблема: Робот падает при старте
+
+1. Убедиться что робот на ровной поверхности
+2. Начинать с FixStand, не сразу с Velocity
+3. Проверить что используется правильная модель (23dof, не 29dof)
+
+### Проблема: ONNX не найден
+
+```bash
+# Проверить путь в config.yaml
+cat deploy/robots/g1_23dof/config/config.yaml | grep policy_dir
+
+# Убедиться что файл существует
+ls -la deploy/robots/g1_23dof/config/policy/velocity/exported/policy.onnx
+```
+
+### Проблема: Ошибка компиляции на роботе
+
+```bash
+# Установить зависимости
+sudo apt install cmake g++ libyaml-cpp-dev
+
+# Проверить что unitree_sdk2 установлен
+pkg-config --libs unitree_sdk2
+```
+
+### Проблема: Геймпад не работает
+
+```bash
+# Проверить подключение
+ls /dev/input/js*
+
+# Тест геймпада
+jstest /dev/input/js0
+
+# Изменить устройство в config.yaml MuJoCo
+# joystick_device: "/dev/input/js0"
+```
+
+---
+
+## Полезные ссылки
+
+| Документ | Описание |
+|----------|----------|
+| `CLAUDE.md` | Главная документация проекта |
+| `G1_23DOF_GUIDE.md` | Детальный гайд по 23dof |
+| `ROKOKO_PIPELINE.md` | Создание движений из Rokoko |
+| `MOTION_CAPTURE_PIPELINE.md` | MoCap pipeline |
+
+---
+
+## Контакты и поддержка
+
+При возникновении вопросов обращаться к документации в репозитории или использовать Claude Code для анализа и решения проблем.
+
+---
+
+*Документ сгенерирован автоматически. Последнее обновление: 2025-12-29*
+
+
+===== FILE: ./unitree_rl_lab/G1_23DOF_GUIDE.md =====
+# G1-23dof Mimic Training Guide
+
+This guide explains how to train motion imitation (mimic) tasks for the G1-23dof robot.
+
+## Overview
+
+### G1-29dof vs G1-23dof
+
+| Feature | G1-29dof | G1-23dof |
+|---------|----------|----------|
+| **Waist joints** | 3 (yaw, roll, pitch) | 1 (yaw only) |
+| **Arm joints** | 7 per arm | 5 per arm |
+| **Total joints** | 29 | 23 |
+| **Wrist** | roll, pitch, yaw | roll only |
+| **Use case** | Full expressiveness | Cost-effective |
+
+### Removed joints in 23dof
+
+```
+Waist:
+├── waist_roll_joint   (removed)
+└── waist_pitch_joint  (removed)
+
+Left arm:
+├── left_wrist_pitch_joint  (removed)
+└── left_wrist_yaw_joint    (removed)
+
+Right arm:
+├── right_wrist_pitch_joint (removed)
+└── right_wrist_yaw_joint   (removed)
+```
+
+## Why Examples Are Only for 29dof
+
+1. **Flagship model**: G1-29dof is the full version with more expressiveness
+2. **Motion capture**: Unitree records dances on real G1-29dof robots
+3. **Official data**: All official CSV files contain 29 joints
+4. **Conversion**: Easier to convert 29dof → 23dof than create separate recordings
+
+## CSV File Format
+
+### 29dof CSV (36 columns)
+```
+x, y, z, qx, qy, qz, qw, j1, j2, ..., j29
+0-2     3-6              7-35 (29 joints)
+```
+
+### 23dof CSV (30 columns)
+```
+x, y, z, qx, qy, qz, qw, j1, j2, ..., j23
+0-2     3-6              7-29 (23 joints)
+```
+
+**Important**: CSV must match the robot's joint count. You cannot use 29dof CSV directly with 23dof robot.
+
+## Complete Pipeline
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ 1. Start with 29dof CSV from Unitree                       │
+│    G1_Take_102.bvh_60hz.csv (36 columns)                   │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 2. Convert to 23dof CSV                                    │
+│    Removes columns: 20, 21, 27, 28, 34, 35                 │
+│    → G1_Take_102_23dof_60hz.csv (30 columns)               │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 3. Create NPZ with body positions via simulation           │
+│    Runs Isaac Lab to compute forward kinematics            │
+│    → G1_Take_102_23dof_60hz.npz                            │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 4. Train policy                                            │
+│    → logs/rsl_rl/.../model_*.pt                            │
+│    → logs/rsl_rl/.../exported/policy.onnx                  │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 5. Deploy to MuJoCo                                        │
+│    Copy policy.onnx + CSV to deploy/robots/g1_23dof/       │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## Step-by-Step Commands
+
+### Step 1: Convert 29dof CSV to 23dof
+
+```bash
+cd /home/dias/Documents/unitree/unitree_rl_lab
+conda activate env_isaaclab
+
+# Use existing conversion script
+python source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/convert_29dof_to_23dof.py
+```
+
+Or create your own conversion:
+
+```python
+import numpy as np
+
+# Load 29dof CSV
+data = np.loadtxt("G1_Take_102.bvh_60hz.csv", delimiter=",")
+
+# Columns to remove (0-indexed, after 7 root columns):
+# waist_roll (13), waist_pitch (14),
+# left_wrist_pitch (20), left_wrist_yaw (21),
+# right_wrist_pitch (27), right_wrist_yaw (28)
+# In CSV: add 7 to get actual column indices
+cols_to_remove = [20, 21, 27, 28, 34, 35]  # 7+13, 7+14, 7+20, 7+21, 7+27, 7+28
+
+data_23dof = np.delete(data, cols_to_remove, axis=1)
+np.savetxt("G1_Take_102_23dof_60hz.csv", data_23dof, delimiter=",")
+```
+
+### Step 2: Create NPZ with Forward Kinematics
+
+```bash
+cd /home/dias/Documents/unitree/unitree_rl_lab
+conda activate env_isaaclab
+
+python scripts/mimic/csv_to_npz.py \
+  -f source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/G1_Take_102_23dof_60hz.csv \
+  --input_fps 60 \
+  --robot g1_23dof
+```
+
+This will:
+- Load the 23dof CSV
+- Spawn G1-23dof robot in Isaac Lab
+- Replay the motion frame by frame
+- Record `body_pos_w`, `body_quat_w` from forward kinematics
+- Save to NPZ file
+
+### Step 3: Train the Policy
+
+```bash
+# With visualization (slower)
+python scripts/rsl_rl/train.py --task Unitree-G1-23dof-Mimic-Dance-102
+
+# Headless (faster, recommended)
+python scripts/rsl_rl/train.py --task Unitree-G1-23dof-Mimic-Dance-102 --headless --num_envs 4096
+```
+
+### Step 4: Test the Trained Policy
+
+```bash
+python scripts/rsl_rl/play.py --task Unitree-G1-23dof-Mimic-Dance-102
+```
+
+### Step 5: Deploy to MuJoCo
+
+```bash
+# Create policy directory
+mkdir -p deploy/robots/g1_23dof/config/policy/mimic/dance_102/exported
+mkdir -p deploy/robots/g1_23dof/config/policy/mimic/dance_102/params
+
+# Copy trained policy
+cp logs/rsl_rl/unitree_g1_23dof_mimic_dance_102/*/exported/policy.onnx \
+   deploy/robots/g1_23dof/config/policy/mimic/dance_102/exported/
+
+# Copy motion CSV for reference
+cp source/.../G1_Take_102_23dof_60hz.csv \
+   deploy/robots/g1_23dof/config/policy/mimic/dance_102/params/
+```
+
+## Robot Configurations
+
+### UNITREE_G1_23DOF_CFG vs UNITREE_G1_23DOF_MIMIC_CFG
+
+Located in `source/unitree_rl_lab/unitree_rl_lab/assets/robots/unitree.py`:
+
+| Config | Purpose | joint_sdk_names |
+|--------|---------|-----------------|
+| `UNITREE_G1_23DOF_CFG` | SDK communication | Has empty strings for index alignment |
+| `UNITREE_G1_23DOF_MIMIC_CFG` | Mimic training | Clean 23 joint names |
+
+**For mimic tasks, always use `UNITREE_G1_23DOF_MIMIC_CFG`**
+
+### Joint Order (23dof)
+
+```python
+joint_sdk_names = [
+    # Left leg (6)
+    "left_hip_pitch_joint",
+    "left_hip_roll_joint",
+    "left_hip_yaw_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "left_ankle_roll_joint",
+    # Right leg (6)
+    "right_hip_pitch_joint",
+    "right_hip_roll_joint",
+    "right_hip_yaw_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+    "right_ankle_roll_joint",
+    # Waist (1)
+    "waist_yaw_joint",
+    # Left arm (5)
+    "left_shoulder_pitch_joint",
+    "left_shoulder_roll_joint",
+    "left_shoulder_yaw_joint",
+    "left_elbow_joint",
+    "left_wrist_roll_joint",
+    # Right arm (5)
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "right_wrist_roll_joint",
+]
+```
+
+### Body Names for Tracking
+
+```python
+body_names = [
+    "pelvis",
+    "left_hip_roll_link",
+    "left_knee_link",
+    "left_ankle_roll_link",
+    "right_hip_roll_link",
+    "right_knee_link",
+    "right_ankle_roll_link",
+    "torso_link",
+    "left_shoulder_roll_link",
+    "left_elbow_link",
+    "left_wrist_roll_rubber_hand",  # Note: rubber_hand, not link
+    "right_shoulder_roll_link",
+    "right_elbow_link",
+    "right_wrist_roll_rubber_hand",
+]
+```
+
+## File Locations
+
+```
+unitree_rl_lab/
+├── scripts/mimic/
+│   └── csv_to_npz.py                    # Supports --robot g1_23dof
+│
+├── source/unitree_rl_lab/unitree_rl_lab/
+│   ├── assets/robots/unitree.py         # Robot configs
+│   │   ├── UNITREE_G1_23DOF_CFG
+│   │   ├── UNITREE_G1_23DOF_MIMIC_CFG
+│   │   └── UNITREE_G1_23DOF_MIMIC_ACTION_SCALE
+│   │
+│   └── tasks/mimic/robots/g1_23dof/
+│       ├── __init__.py
+│       └── dance_102/
+│           ├── __init__.py              # Registers task
+│           ├── tracking_env_cfg.py      # Environment config
+│           ├── convert_29dof_to_23dof.py
+│           ├── create_npz_23dof.py      # Manual NPZ (deprecated)
+│           ├── G1_Take_102_23dof_60hz.csv
+│           └── G1_Take_102_23dof_60hz.npz
+│
+└── deploy/robots/g1_23dof/
+    ├── main.cpp                         # mode_machine = 4
+    ├── config/config.yaml
+    └── config/policy/                   # Deploy trained policies here
+```
+
+## Registered Tasks
+
+| Task ID | Robot | Motion |
+|---------|-------|--------|
+| `Unitree-G1-23dof-Mimic-Dance-102` | G1-23dof | Dance 102 |
+
+## Adding New Dances for 23dof
+
+To add Gangnam Style or other dances:
+
+1. Convert the 29dof CSV:
+```bash
+# Create directory
+mkdir -p source/.../tasks/mimic/robots/g1_23dof/gangnanm_style/
+
+# Convert CSV (modify script for new file)
+python convert_29dof_to_23dof.py \
+  --input G1_gangnam_style_V01.bvh_60hz.csv \
+  --output G1_gangnam_style_23dof_60hz.csv
+```
+
+2. Create NPZ:
+```bash
+python scripts/mimic/csv_to_npz.py \
+  -f .../G1_gangnam_style_23dof_60hz.csv \
+  --input_fps 60 \
+  --robot g1_23dof
+```
+
+3. Create `tracking_env_cfg.py` (copy from dance_102, update paths)
+
+4. Create `__init__.py` to register the task
+
+5. Update `g1_23dof/__init__.py` to import new dance
+
+## Troubleshooting
+
+### Error: Empty joint names
+```
+ValueError: Not all regular expressions are matched!
+        : []
+```
+**Cause**: Using `UNITREE_G1_23DOF_CFG` instead of `UNITREE_G1_23DOF_MIMIC_CFG`
+**Fix**: Use MIMIC version in csv_to_npz.py
+
+### Error: Body name not found
+```
+ValueError: ... left_wrist_roll_link ...
+```
+**Cause**: 23dof uses `left_wrist_roll_rubber_hand` not `left_wrist_roll_link`
+**Fix**: Update body_names in tracking_env_cfg.py
+
+### Error: CUDA device-side assert
+```
+CUDA error: device-side assert triggered
+```
+**Cause**: NPZ has zero body_pos_w (created without simulation)
+**Fix**: Recreate NPZ using `csv_to_npz.py --robot g1_23dof`
+
+### Error: Column count mismatch
+```
+ValueError: could not broadcast input array
+```
+**Cause**: Using 29dof CSV with 23dof robot
+**Fix**: Convert CSV first with `convert_29dof_to_23dof.py`
+
+
+===== FILE: ./unitree_rl_lab/MOTION_CAPTURE_PIPELINE.md =====
+# Motion Capture Pipeline for Humanoid Robot Training
+
+This guide explains how to create CSV motion files for training humanoid robots (G1, H1) using various motion capture and retargeting methods.
+
+## Overview Pipeline
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        MOTION SOURCES                                   │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│   ┌──────────────┐    ┌──────────────┐    ┌──────────────┐             │
+│   │   VIDEO      │    │   MOTION     │    │   DATASETS   │             │
+│   │  (YouTube,   │    │   CAPTURE    │    │  (LAFAN1,    │             │
+│   │   camera)    │    │   (suit)     │    │   AMASS)     │             │
+│   └──────┬───────┘    └──────┬───────┘    └──────┬───────┘             │
+│          │                   │                   │                     │
+│          ▼                   ▼                   │                     │
+│   ┌──────────────┐    ┌──────────────┐           │                     │
+│   │ WHAM / 4D    │    │   BVH file   │           │                     │
+│   │ Humans /     │    │              │           │                     │
+│   │ GVHMR        │    │              │           │                     │
+│   └──────┬───────┘    └──────┬───────┘           │                     │
+│          │                   │                   │                     │
+│          ▼                   ▼                   ▼                     │
+│   ┌──────────────────────────────────────────────────┐                 │
+│   │              SMPL / SMPLX format                 │                 │
+│   │       (universal human representation)           │                 │
+│   └──────────────────────┬───────────────────────────┘                 │
+│                          │                                              │
+└──────────────────────────┼──────────────────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         RETARGETING                                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│   ┌──────────────────────────────────────────────────┐                 │
+│   │         GMR (General Motion Retargeting)         │                 │
+│   │    github.com/YanjieZe/GMR                       │                 │
+│   │                                                  │                 │
+│   │  Supports: Unitree G1, H1, H1_2 + 12 robots     │                 │
+│   │  Input: SMPLX, BVH (LAFAN1, Nokov), FBX         │                 │
+│   │  Output: CSV with joint positions               │                 │
+│   └──────────────────────┬───────────────────────────┘                 │
+│                          │                                              │
+│   OR                     │                                              │
+│                          │                                              │
+│   ┌──────────────────────────────────────────────────┐                 │
+│   │    Humanoid-Motion-Retargeting (Unitree)         │                 │
+│   │    github.com/XinLang2019/Humanoid-Motion-Retarg │                 │
+│   │                                                  │                 │
+│   │  Method: Interaction Mesh + IK optimization     │                 │
+│   │  Input: LAFAN1 motion capture                   │                 │
+│   │  Output: CSV (30 FPS)                           │                 │
+│   └──────────────────────┬───────────────────────────┘                 │
+│                          │                                              │
+└──────────────────────────┼──────────────────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      CSV → NPZ → TRAINING                              │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│   CSV file                 NPZ file                 Policy              │
+│   (x,y,z,quat,joints) --→ (+ body_pos_w) -------→ (policy.onnx)        │
+│                                                                         │
+│   csv_to_npz.py            train.py                                    │
+│   (Isaac Lab simulation)   (RL training)                               │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+## Method Comparison
+
+| Method | Source | Quality | Complexity | G1 Support |
+|--------|--------|---------|------------|------------|
+| **WHAM + GMR** | Any video | Medium | Medium | Yes |
+| **Mixamo + GMR** | Ready animations | High | Low | Yes |
+| **LAFAN1 + GMR** | MoCap dataset | Very High | Low | Yes |
+| **PHC** | Video | High (physics) | High | Yes |
+| **XR Teleoperation** | VR controller | High | Medium | Arms only |
+
+---
+
+## Method 1: Video → SMPL → Robot (Most Flexible)
+
+Extract motion from any video and retarget to robot.
+
+### Step 1: Extract Motion from Video using WHAM
+
+[WHAM](https://github.com/yohanshin/WHAM) (CVPR 2024) reconstructs world-grounded humans with accurate 3D motion.
+
+```bash
+# Install WHAM
+git clone https://github.com/yohanshin/WHAM
+cd WHAM
+conda create -n wham python=3.10 -y
+conda activate wham
+pip install -r requirements.txt
+
+# Download pretrained models
+bash fetch_demo_data.sh
+
+# Extract motion from video
+python demo.py \
+  --video /path/to/dance_video.mp4 \
+  --output_pth output/ \
+  --save_pkl
+```
+
+**Output:** SMPL parameters (pose, shape, translation) in PKL format
+
+### Step 2: Retarget to G1 Robot using GMR
+
+[GMR](https://github.com/YanjieZe/GMR) performs real-time high-quality retargeting.
+
+```bash
+# Install GMR
+git clone https://github.com/YanjieZe/GMR
+cd GMR
+conda create -n gmr python=3.10 -y
+conda activate gmr
+pip install -e .
+
+# Download SMPL-X body models
+# Place in assets/body_models/smplx/
+# Get from: https://smpl-x.is.tue.mpg.de/
+
+# Retarget SMPL → G1
+python scripts/smpl_to_robot.py \
+  --input output/smpl_motion.pkl \
+  --robot unitree_g1 \
+  --output g1_motion.csv
+```
+
+### Step 3: Convert to NPZ and Train
+
+```bash
+cd /path/to/unitree_rl_lab
+conda activate env_isaaclab
+
+# Convert CSV to NPZ (for 29dof)
+python scripts/mimic/csv_to_npz.py \
+  -f g1_motion.csv \
+  --input_fps 30 \
+  --robot g1_29dof
+
+# Or for 23dof (after converting CSV)
+python scripts/mimic/csv_to_npz.py \
+  -f g1_motion_23dof.csv \
+  --input_fps 30 \
+  --robot g1_23dof
+
+# Train
+python scripts/rsl_rl/train.py \
+  --task Unitree-G1-29dof-Mimic-Custom \
+  --headless
+```
+
+---
+
+## Method 2: Mixamo/BVH → Robot (Easiest)
+
+Use pre-made animations from Mixamo.
+
+### Step 1: Download Animation from Mixamo
+
+1. Go to [mixamo.com](https://www.mixamo.com) (free account required)
+2. Choose any character
+3. Browse animations (dance, walk, gestures, etc.)
+4. Download as **FBX** format
+5. Convert to BVH using Blender (optional)
+
+### Step 2: Retarget to G1 using GMR
+
+```bash
+conda activate gmr
+cd GMR
+
+# GMR supports BVH directly
+python scripts/bvh_to_robot.py \
+  --input dance.bvh \
+  --format lafan1 \
+  --robot unitree_g1 \
+  --output g1_dance.csv
+
+# Visualize in MuJoCo (optional)
+python scripts/bvh_to_robot.py \
+  --input dance.bvh \
+  --robot unitree_g1 \
+  --visualize
+```
+
+### Supported BVH Formats
+
+| Format | Source | Notes |
+|--------|--------|-------|
+| `lafan1` | LAFAN1 dataset | Default format |
+| `nokov` | Nokov MoCap system | Chinese MoCap |
+| `mixamo` | Mixamo.com | May need conversion |
+
+---
+
+## Method 3: LAFAN1 Dataset (Highest Quality)
+
+LAFAN1 is the dataset Unitree officially uses for their demos.
+
+### Download LAFAN1
+
+```bash
+# Clone the dataset
+git clone https://github.com/ubisoft/ubisoft-laforge-animation-dataset
+cd ubisoft-laforge-animation-dataset
+
+# Dataset structure:
+# lafan1/
+# ├── aiming1_subject1.bvh
+# ├── dance1_subject1.bvh
+# ├── ...
+```
+
+### Batch Retarget to G1
+
+```bash
+conda activate gmr
+cd GMR
+
+# Retarget all LAFAN1 motions
+python scripts/batch_retarget.py \
+  --input_dir /path/to/lafan1/ \
+  --robot unitree_g1 \
+  --output_dir g1_motions/
+
+# This creates:
+# g1_motions/
+# ├── aiming1_subject1.csv
+# ├── dance1_subject1.csv
+# ├── ...
+```
+
+### Available Motion Types in LAFAN1
+
+| Category | Examples |
+|----------|----------|
+| **Dance** | dance1, dance2, dance3 |
+| **Walk** | walk1, walk2, walk3 |
+| **Run** | run1, run2 |
+| **Jump** | jump1, jump2 |
+| **Fight** | fight1, fight2 |
+| **Ground** | ground1, ground2 |
+
+---
+
+## Method 4: PHC/PULSE (Physics-Based from Video)
+
+[PHC](https://github.com/ZhengyiLuo/PHC) extracts motion from video with physics simulation.
+
+### Features
+
+- Handles noisy video input
+- Physics-based motion correction
+- Supports Unitree G1 and H1 (added October 2024)
+- Retargeting documentation (added December 2024)
+
+### Installation
+
+```bash
+git clone https://github.com/ZhengyiLuo/PHC
+cd PHC
+conda create -n phc python=3.8 -y
+conda activate phc
+pip install -r requirements.txt
+
+# Install Isaac Gym
+# Download from NVIDIA and install
+pip install isaacgym
+```
+
+### Extract and Retarget
+
+```bash
+# Process video
+python scripts/demo_video.py \
+  --video_path /path/to/video.mp4 \
+  --output_dir output/
+
+# Retarget to G1 (documentation added December 2024)
+python scripts/retarget_to_robot.py \
+  --input output/motion.pkl \
+  --robot unitree_g1 \
+  --output g1_motion.csv
+```
+
+---
+
+## Method 5: AMASS Dataset (Largest Collection)
+
+[AMASS](https://amass.is.tue.mpg.de/) unifies 15+ motion capture datasets.
+
+### Download AMASS
+
+1. Register at https://amass.is.tue.mpg.de/
+2. Download desired subsets:
+   - CMU (largest)
+   - BMLrub
+   - KIT
+   - Eyes Japan
+   - etc.
+
+### Convert AMASS to Robot
+
+```bash
+conda activate gmr
+cd GMR
+
+# AMASS uses SMPLX format (directly supported)
+python scripts/amass_to_robot.py \
+  --input /path/to/amass/CMU/01/01_01_stageii.npz \
+  --robot unitree_g1 \
+  --output g1_motion.csv
+```
+
+---
+
+## Method 6: Humanoid-Motion-Retargeting (Unitree Official)
+
+[Official Unitree tool](https://github.com/XinLang2019/Humanoid-Motion-Retargeting) for retargeting.
+
+### Features
+
+- Uses Interaction Mesh + IK optimization
+- Considers joint position and velocity constraints
+- Officially supports G1, H1, H1_2
+
+### Installation
+
+```bash
+git clone https://github.com/XinLang2019/Humanoid-Motion-Retargeting
+cd Humanoid-Motion-Retargeting
+conda create -n retarget python=3.8 -y
+conda activate retarget
+pip install -r requirements.txt
+
+# Install Isaac Gym Preview 3
+```
+
+### Usage
+
+```bash
+# Retarget LAFAN1 to G1
+python retarget.py \
+  --robot g1 \
+  --input_dir /path/to/lafan1/ \
+  --output_dir output/
+
+# Convert CSV to PKL for training
+python csv_to_pkl.py \
+  --input output/dance1.csv \
+  --output output/dance1.pkl
+```
+
+### CSV Output Format
+
+```
+# Each row = one frame at 30 FPS
+# Columns:
+# 0-2: root_x, root_y, root_z
+# 3-6: root_qx, root_qy, root_qz, root_qw
+# 7+: joint angles (29 for G1-29dof, 23 for G1-23dof)
+```
+
+---
+
+## XR Teleoperation (Arms Only)
+
+XR Teleoperation records arm movements but NOT full body.
+
+### What It Records
+
+```
+XR Teleoperate captures:
+├── Arm joint positions (left/right)
+├── Hand/gripper positions
+└── Does NOT capture legs (robot stands still)
+```
+
+### When to Use
+
+| Use Case | XR Teleoperation | MoCap/Video |
+|----------|------------------|-------------|
+| Dancing | No | Yes |
+| Walking | No | Yes |
+| Pick & Place | Yes | No |
+| Manipulation | Yes | No |
+| Gestures (arms) | Yes | Overkill |
+
+### Hybrid Approach
+
+Combine XR teleoperation for arms with generated leg motion:
+
+```python
+# Pseudocode
+arm_motion = load_xr_recording("arms.csv")
+leg_motion = generate_standing_motion(duration=arm_motion.duration)
+full_motion = merge(leg_motion, arm_motion)
+save_csv(full_motion, "full_body.csv")
+```
+
+---
+
+## CSV File Format Reference
+
+### G1-29dof CSV (36 columns)
+
+```csv
+# x, y, z, qx, qy, qz, qw, j1, j2, ..., j29
+0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 1.0, -0.1, 0.0, ...
+```
+
+| Columns | Content |
+|---------|---------|
+| 0-2 | Root position (x, y, z) |
+| 3-6 | Root quaternion (qx, qy, qz, qw) |
+| 7-35 | Joint positions (29 joints) |
+
+### G1-23dof CSV (30 columns)
+
+```csv
+# x, y, z, qx, qy, qz, qw, j1, j2, ..., j23
+0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 1.0, -0.1, 0.0, ...
+```
+
+| Columns | Content |
+|---------|---------|
+| 0-2 | Root position (x, y, z) |
+| 3-6 | Root quaternion (qx, qy, qz, qw) |
+| 7-29 | Joint positions (23 joints) |
+
+### Converting 29dof → 23dof
+
+Remove columns (0-indexed from joint start):
+- 13: waist_roll_joint
+- 14: waist_pitch_joint
+- 20: left_wrist_pitch_joint
+- 21: left_wrist_yaw_joint
+- 27: right_wrist_pitch_joint
+- 28: right_wrist_yaw_joint
+
+---
+
+## Recommended Workflows
+
+### Quick Start (Easiest)
+```
+Mixamo → Download FBX → Blender → BVH → GMR → CSV → csv_to_npz.py → Train
+```
+
+### Custom Dance from Video
+```
+Record video → WHAM → SMPL → GMR → CSV → csv_to_npz.py → Train
+```
+
+### Maximum Quality
+```
+LAFAN1 dataset → GMR → CSV → csv_to_npz.py → Train
+```
+
+### Physics-Corrected Motion
+```
+Video → PHC → Physics-corrected SMPL → GMR → CSV → csv_to_npz.py → Train
+```
+
+---
+
+## Troubleshooting
+
+### BVH Import Errors
+
+**Problem:** GMR doesn't recognize BVH format
+```
+Error: Unknown BVH format
+```
+
+**Solution:** Specify format explicitly or convert in Blender:
+```bash
+python scripts/bvh_to_robot.py --input motion.bvh --format lafan1
+```
+
+### Joint Count Mismatch
+
+**Problem:** CSV has wrong number of joints
+```
+ValueError: Expected 29 joints, got 23
+```
+
+**Solution:** Use correct robot config:
+```bash
+# For 29dof robot
+python csv_to_npz.py -f motion.csv --robot g1_29dof
+
+# For 23dof robot (after converting CSV)
+python csv_to_npz.py -f motion_23dof.csv --robot g1_23dof
+```
+
+### SMPL-X Model Missing
+
+**Problem:** GMR can't find body models
+```
+FileNotFoundError: assets/body_models/smplx/SMPLX_NEUTRAL.npz
+```
+
+**Solution:** Download from https://smpl-x.is.tue.mpg.de/ and place in `assets/body_models/smplx/`
+
+### Motion Too Fast/Slow
+
+**Problem:** Robot moves unrealistically fast or slow
+
+**Solution:** Adjust FPS during conversion:
+```bash
+# Original video was 24 FPS, target is 50 FPS
+python csv_to_npz.py -f motion.csv --input_fps 24 --output_fps 50
+```
+
+---
+
+## Resources

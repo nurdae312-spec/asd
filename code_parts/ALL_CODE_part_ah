@@ -1,0 +1,3000 @@
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2002-2016 Drew Noakes
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+===== FILE: ./unitree_mujoco/simulate/src/joystick/readme.md =====
+This joystick tool is based on https://github.com/drewnoakes/joystick
+
+```
+sudo apt install joystick
+```
+
+===== FILE: ./unitree_mujoco/simulate/src/lodepng/README.md =====
+LodePNG
+-------
+
+PNG encoder and decoder in C and C++, without dependencies
+
+Home page: http://lodev.org/lodepng/
+
+### Documentation
+
+Detailed documentation is included in a large comment in the second half of the
+header file `lodepng.h`.
+
+Source code examples using LodePNG can be found in the examples directory.
+
+An FAQ can be found on http://lodev.org/lodepng/
+
+### Building
+
+Only two files are needed to encode and decode PNGs:
+
+* `lodepng.cpp` (or renamed to `lodepng.c`)
+* `lodepng.h`
+
+All other files are just source code examples, tests, misc utilities, etc...,
+which are normally not needed in projects using this.
+
+You can include the files directly in your project's source tree and its
+makefile, IDE project file, or other build system. No library is necessary.
+
+In addition to C++, LodePNG also supports ANSI C (C89), with all the same
+functionality: C++ only adds extra convenience API.
+
+For C, rename `lodepng.cpp` to `lodepng.c`.
+
+Consider using git submodules to include LodePNG in your project.
+
+### Compiling in C++
+
+If you have a hypothetical `your_program.cpp` that #includes and uses `lodepng.h`,
+you can build as follows:
+
+`g++ your_program.cpp lodepng.cpp -Wall -Wextra -pedantic -ansi -O3`
+
+or:
+
+`clang++ your_program.cpp lodepng.cpp -Wall -Wextra -pedantic -ansi -O3`
+
+This shows compiler flags it was designed for, but normally one would use the
+compiler or build system of their project instead of those commands, and other
+C++ compilers are supported.
+
+### Compiling in C
+
+Rename `lodepng.cpp` to `lodepng.c` for this.
+
+If you have a hypothetical your_program.c that #includes and uses lodepng.h,
+you can build as follows:
+
+`gcc your_program.c lodepng.c -ansi -pedantic -Wall -Wextra -O3`
+
+or
+
+`clang your_program.c lodepng.c -ansi -pedantic -Wall -Wextra -O3`
+
+This shows compiler flags it was designed for, but normally one would use the
+compiler or build system of their project instead of those commands, and other
+C compilers are supported.
+
+### Makefile
+
+There is a Makefile, but this is not intended for using LodePNG itself since the
+way to use that one is to include its source files in your program. The Makefile
+only builds development and testing utilities. It can be used as follows:
+
+`make -j`
+
+
+===== FILE: ./unitree_mujoco/terrain_tool/readme.md =====
+# Terrain Generation Tool
+## Usage
+1. First, install dependencies:
+```bash
+pip3 install noise opencv-python numpy 
+```
+2. Open `terrain_generator.py` and modify the initial configuration at the beginning. Here, we will use the Go2 robot as an example:
+```python
+# Robot directory
+ROBOT = "go2"
+# Input scene file
+INPUT_SCENE_PATH = "./scene.xml"
+# Output
+OUTPUT_SCENE_PATH = "../unitree_robots/" + ROBOT + "/scene_terrain.xml"
+```
+3. Run:
+```bash
+cd terrain_tool
+python3 ./terrain_generator.py
+```
+The program will output the terrain scene file to `/unitree_robots/go2/scene_terrain.xml`. Then, you can modify the simulator configuration file `simulate/config.yaml` and set the scene to the newly generated `scene_terrain.xml`:
+```yaml
+robot_scene: "scene_terrain.xml"
+```
+If you are using a Python-based simulator, modify `simulate_python/config.py`:
+```python
+ROBOT_SCENE = "../unitree_robots/" + ROBOT + "/scene_terrain.xml" 
+```
+After that, run the unitree_mujoco simulator, and you can see the generated terrain.
+# Function Explanation
+Users can utilize `terrain_generator.py` to add the desired terrain. Below is an explanation of the functions.
+##### 1. `AddBox`
+Add a cube, parameters:
+```python
+position=[1.0, 0.0, 0.0] # Center position
+euler=[0.0, 0.0, 0.0] # Orientation
+size=[0.1, 0.1, 0.1] # Size, length x width x height
+``` 
+##### 2. `AddGeometry`
+Add a geometry, parameters:
+```python
+position=[1.0, 0.0, 0.0] # Center position
+euler=[0.0, 0.0, 0.0] # Orientation
+size=[0.1, 0.1, 0.1] # Size, some geometries only require the first two parameters
+geo_type="cylinder" # Geometry type, supports "plane", "sphere", "capsule", "ellipsoid", "cylinder", "box"
+``` 
+##### 3. `AddStairs`
+Add stairs, parameters:
+```python
+init_pos=[1.0, 0.0, 0.0] # Position of the stair near the ground
+yaw=0.0 # Stair orientation
+width=0.2 # Stair width
+height=0.15 # Stair height
+length=1.5 # Stair length
+stair_nums=10 # Number of stairs
+```
+##### 4. `AddSuspendStairs`
+Add floating stairs, parameters:
+```python
+init_pos=[1.0, 0.0, 0.0] # Position of the stair near the ground
+yaw=0.0 # Stair orientation
+width=0.2 # Stair width
+height=0.15 # Stair height
+length=1.5 # Stair length
+gap=0.1 # Floating gap
+stair_nums=10 # Number of stairs
+```
+##### 5. `AddRoughGround`
+Add rough terrain by randomly arranging cubes, parameters:
+```python
+init_pos=[1.0, 0.0, 0.0] # Position of the first cube
+euler=[0.0, -0.0, 0.0], # Terrain orientation relative to the world
+nums=[10, 10], # Number of cubes in x and y directions
+box_size=[0.5, 0.5, 0.5], # Cube size
+box_euler=[0.0, 0.0, 0.0], # Cube orientation
+separation=[0.2, 0.2], # Cube separation in x and y directions
+box_size_rand=[0.05, 0.05, 0.05], # Random increment of cube size
+box_euler_rand=[0.2, 0.2, 0.2], # Random increment of cube orientation
+separation_rand=[0.05, 0.05] # Random increment of cube separation
+```
+
+##### 6.`AddPerlinHeighField`
+Generate terrain based on Perlin noise, parameters:
+```python
+position=[1.0, 0.0, 0.0],  # Terrain center position
+euler=[0.0, 0.0, 0.0],  # Terrain orientation relative to the world
+size=[1.0, 1.0],  # Terrain length and width
+height_scale=0.2,  # Maximum terrain height
+negative_height=0.2,  # Negative height in the z-axis direction
+image_width=128,  # Terrain height map image pixel size
+image_height=128,
+smoothness=100.0,  # Noise smoothness
+perlin_octaves=6,  # Perlin noise parameters
+perlin_persistence=0.5,
+perlin_lacunarity=2.0,
+output_heightmap_image="height_field.png"  # Output height map image name
+```
+
+##### 7. `AddHeighFieldFromImage`
+Generate terrain based on a given image, parameters:
+```python
+position=[1.0, 0.0, 0.0] # Terrain center position
+euler=[0.0, 0.0, 0.0],  # Terrain orientation relative to the world
+size=[2.0, 1.6],  # Terrain length and width
+height_scale=0.02,  # Maximum terrain height
+negative_height=0.1,  # Negative height in the z-axis direction
+input_image_path="./unitree_robot.jpeg" # Input image path
+output_heightmap_image="height_field.png", # Output height map image name
+image_scale=[1.0, 1.0],  # Image scaling factors
+invert_grayscale=False # Invert pixel
+```
+
+
+===== FILE: ./unitree_mujoco/terrain_tool/readme_zh.md =====
+#  地形生成工具
+
+## 使用
+1. 首先安装依赖
+```bash
+pip3 install noise opencv-python numpy 
+```
+2. 打开 terrain_generator.py 修改开头的配置，这里以 Go2 机器人为例
+```python
+
+# 机器人目录
+ROBOT = "go2"
+
+# 输入的场景文件 
+INPUT_SCENE_PATH = "./scene.xml"
+
+# 输出的
+OUTPUT_SCENE_PATH = "../unitree_robots/" + ROBOT + "/scene_terrain.xml"
+```
+3. 运行
+```bash
+cd terrain_tool
+python3 ./terrain_generator.py
+```
+程序将输出地形场景文件到`/unitree_robots/go2/scene_terrain.xml`。接着可以修改仿真器的配置文件`simulate/config.yaml`，将场景改为刚刚生成的 `scene_terrain.xml`:
+```yaml
+robot_scene: "scene_terrain.xml"
+```
+如果使用的是基于 python 的仿真器，则修改`simulate_python/config.py`：
+```python
+ROBOT_SCENE = "../unitree_robots/" + ROBOT + "/scene_terrain.xml" 
+```
+之后运行 unitree_mujoco 仿真器，可以看到所生成的地形。
+
+# 函数解释
+用户可以利用 `terrain_generator.py` 自行添加所需的地形，以下是函数解释。
+
+##### 1. `AddBox`
+添加立方体，参数：
+``` python
+position=[1.0, 0.0, 0.0] # 中心位置
+euler=[0.0, 0.0, 0.0] # 姿态
+size=[0.1, 0.1, 0.1] # 尺寸，长宽高
+``` 
+##### 2. `AddGeometry`
+添加几何体, 参数：
+``` python
+position=[1.0, 0.0, 0.0] # 中心位置
+euler=[0.0, 0.0, 0.0] # 姿态
+size=[0.1, 0.1, 0.1] # 尺寸，部分几何体只需要用到前两个参数
+geo_type="cylinder" # 几何体类型，支持"plane", "sphere", "capsule", "ellipsoid", "cylinder", "box"
+``` 
+
+##### 3. `AddStairs`
+添加楼梯，参数：
+```python
+init_pos=[1.0, 0.0, 0.0] # 靠近地面的台阶的位置
+yaw=0.0 # 楼梯朝向
+width=0.2 # 台阶宽度
+height=0.15 # 台阶高度
+length=1.5 # 台阶长度
+stair_nums=10 #台阶数量
+```
+
+##### 4. `AddSuspendStairs`
+添加悬浮楼梯，参数：
+```python
+init_pos=[1.0, 0.0, 0.0] # 靠近地面的台阶的位置
+yaw=0.0 # 楼梯朝向
+width=0.2 # 台阶宽度
+height=0.15 # 台阶高度
+length=1.5 # 台阶长度
+gap=0.1 # 悬浮间隙
+stair_nums=10 # 台阶数量
+```
+
+##### 5. `AddRoughGround`
+添加杂乱地形，通过随机排列立方体实现杂乱的地形，参数：
+```python
+init_pos=[1.0, 0.0, 0.0] # 第一个立方体的位置
+euler=[0.0, -0.0, 0.0], # 地形相对于世界的欧拉角
+nums=[10, 10], # 在 x 和 y 方向上的立方体个数
+box_size=[0.5, 0.5, 0.5], # 立方体的尺寸
+box_euler=[0.0, 0.0, 0.0], # 立方体的姿态
+separation=[0.2, 0.2], # 立方体在 x 和 y 方向上的间隔
+box_size_rand=[0.05, 0.05, 0.05], # 立方体尺寸的随机增量
+box_euler_rand=[0.2, 0.2, 0.2], # 立方体姿态的随机增量
+separation_rand=[0.05, 0.05] # 立方体间隔的随机增量
+```
+
+##### 6.`AddPerlinHeighField`
+基于 Perlin 噪声生成高程图地形，参数：
+```python
+position=[1.0, 0.0, 0.0],  # 地形中心位置
+euler=[0.0, -0.0, 0.0],  # 地形相对于世界的欧拉角
+size=[1.0, 1.0],  # 地形长宽
+height_scale=0.2,  # 地形最大高度
+negative_height=0.2,  # z 轴负方向高度
+image_width=128,  # 地形高程图像素尺寸
+img_height=128,
+smooth=100.0,  # 噪声平滑度
+perlin_octaves=6  # Perlin 噪声参数
+perlin_persistence=0.5
+perlin_lacunarity=2.0
+output_hfield_image="height_field.png" # 输出的高程图名称
+```
+
+##### 7. `AddHeighFieldFromImage`
+基于给定的图像生成地形
+```python
+position=[1.0, 0.0, 0.0] # 地形中心位置
+euler=[0.0, -0.0, 0.0],  # 地形相对于世界的欧拉角
+size=[2.0, 1.6],  # 地形长宽
+height_scale=0.02,  # 地形最大高度
+negative_height=0.1,  # z 轴负方向高度
+input_img="./unitree_robot.jpeg" # 输入的图像路径
+output_hfield_image="height_field.png", # 输出的高程图名称
+image_scale=[1.0, 1.0],  # 缩放图像比例
+invert_gray=False # 反转像素
+```
+
+===== FILE: ./unitree_mujoco/terrain_tool/terrain_generator.py =====
+import xml.etree.ElementTree as xml_et
+import numpy as np
+import cv2
+import noise
+
+ROBOT = "go2"
+INPUT_SCENE_PATH = "./scene.xml"
+OUTPUT_SCENE_PATH = "../unitree_robots/" + ROBOT + "/scene_terrain.xml"
+
+
+# zyx euler angle to quaternion
+def euler_to_quat(roll, pitch, yaw):
+    cx = np.cos(roll / 2)
+    sx = np.sin(roll / 2)
+    cy = np.cos(pitch / 2)
+    sy = np.sin(pitch / 2)
+    cz = np.cos(yaw / 2)
+    sz = np.sin(yaw / 2)
+
+    return np.array(
+        [
+            cx * cy * cz + sx * sy * sz,
+            sx * cy * cz - cx * sy * sz,
+            cx * sy * cz + sx * cy * sz,
+            cx * cy * sz - sx * sy * cz,
+        ],
+        dtype=np.float64,
+    )
+
+
+# zyx euler angle to rotation matrix
+def euler_to_rot(roll, pitch, yaw):
+    rot_x = np.array(
+        [
+            [1, 0, 0],
+            [0, np.cos(roll), -np.sin(roll)],
+            [0, np.sin(roll), np.cos(roll)],
+        ],
+        dtype=np.float64,
+    )
+
+    rot_y = np.array(
+        [
+            [np.cos(pitch), 0, np.sin(pitch)],
+            [0, 1, 0],
+            [-np.sin(pitch), 0, np.cos(pitch)],
+        ],
+        dtype=np.float64,
+    )
+    rot_z = np.array(
+        [
+            [np.cos(yaw), -np.sin(yaw), 0],
+            [np.sin(yaw), np.cos(yaw), 0],
+            [0, 0, 1],
+        ],
+        dtype=np.float64,
+    )
+    return rot_z @ rot_y @ rot_x
+
+
+# 2d rotate
+def rot2d(x, y, yaw):
+    nx = x * np.cos(yaw) - y * np.sin(yaw)
+    ny = x * np.sin(yaw) + y * np.cos(yaw)
+    return nx, ny
+
+
+# 3d rotate
+def rot3d(pos, euler):
+    R = euler_to_rot(euler[0], euler[1], euler[2])
+    return R @ pos
+
+
+def list_to_str(vec):
+    return " ".join(str(s) for s in vec)
+
+
+class TerrainGenerator:
+
+    def __init__(self) -> None:
+        self.scene = xml_et.parse(INPUT_SCENE_PATH)
+        self.root = self.scene.getroot()
+        self.worldbody = self.root.find("worldbody")
+        self.asset = self.root.find("asset")
+
+    # Add Box to scene
+    def AddBox(self,
+               position=[1.0, 0.0, 0.0],
+               euler=[0.0, 0.0, 0.0], 
+               size=[0.1, 0.1, 0.1]):
+        geo = xml_et.SubElement(self.worldbody, "geom")
+        geo.attrib["pos"] = list_to_str(position)
+        geo.attrib["type"] = "box"
+        geo.attrib["size"] = list_to_str(
+            0.5 * np.array(size))  # half size of box for mujoco
+        quat = euler_to_quat(euler[0], euler[1], euler[2])
+        geo.attrib["quat"] = list_to_str(quat)
+    
+    def AddGeometry(self,
+               position=[1.0, 0.0, 0.0],
+               euler=[0.0, 0.0, 0.0], 
+               size=[0.1, 0.1],geo_type="box"):
+        
+        # geo_type supports "plane", "sphere", "capsule", "ellipsoid", "cylinder", "box"
+        geo = xml_et.SubElement(self.worldbody, "geom")
+        geo.attrib["pos"] = list_to_str(position)
+        geo.attrib["type"] = geo_type
+        geo.attrib["size"] = list_to_str(
+            0.5 * np.array(size))  # half size of box for mujoco
+        quat = euler_to_quat(euler[0], euler[1], euler[2])
+        geo.attrib["quat"] = list_to_str(quat)
+
+    def AddStairs(self,
+                  init_pos=[1.0, 0.0, 0.0],
+                  yaw=0.0,
+                  width=0.2,
+                  height=0.15,
+                  length=1.5,
+                  stair_nums=10):
+
+        local_pos = [0.0, 0.0, -0.5 * height]
+        for i in range(stair_nums):
+            local_pos[0] += width
+            local_pos[2] += height
+            x, y = rot2d(local_pos[0], local_pos[1], yaw)
+            self.AddBox([x + init_pos[0], y + init_pos[1], local_pos[2]],
+                        [0.0, 0.0, yaw], [width, length, height])
+
+    def AddSuspendStairs(self,
+                         init_pos=[1.0, 0.0, 0.0],
+                         yaw=1.0,
+                         width=0.2,
+                         height=0.15,
+                         length=1.5,
+                         gap=0.1,
+                         stair_nums=10):
+
+        local_pos = [0.0, 0.0, -0.5 * height]
+        for i in range(stair_nums):
+            local_pos[0] += width
+            local_pos[2] += height
+            x, y = rot2d(local_pos[0], local_pos[1], yaw)
+            self.AddBox([x + init_pos[0], y + init_pos[1], local_pos[2]],
+                        [0.0, 0.0, yaw],
+                        [width, length, abs(height - gap)])
+
+    def AddRoughGround(self,
+                       init_pos=[1.0, 0.0, 0.0],
+                       euler=[0.0, -0.0, 0.0],
+                       nums=[10, 10],
+                       box_size=[0.5, 0.5, 0.5],
+                       box_euler=[0.0, 0.0, 0.0],
+                       separation=[0.2, 0.2],
+                       box_size_rand=[0.05, 0.05, 0.05],
+                       box_euler_rand=[0.2, 0.2, 0.2],
+                       separation_rand=[0.05, 0.05]):
+
+        local_pos = [0.0, 0.0, -0.5 * box_size[2]]
+        new_separation = np.array(separation) + np.array(
+            separation_rand) * np.random.uniform(-1.0, 1.0, 2)
+        for i in range(nums[0]):
+            local_pos[0] += new_separation[0]
+            local_pos[1] = 0.0
+            for j in range(nums[1]):
+                new_box_size = np.array(box_size) + np.array(
+                    box_size_rand) * np.random.uniform(-1.0, 1.0, 3)
+                new_box_euler = np.array(box_euler) + np.array(
+                    box_euler_rand) * np.random.uniform(-1.0, 1.0, 3)
+                new_separation = np.array(separation) + np.array(
+                    separation_rand) * np.random.uniform(-1.0, 1.0, 2)
+
+                local_pos[1] += new_separation[1]
+                pos = rot3d(local_pos, euler) + np.array(init_pos)
+                self.AddBox(pos, new_box_euler, new_box_size)
+
+    def AddPerlinHeighField(
+            self,
+            position=[1.0, 0.0, 0.0],  # position
+            euler=[0.0, -0.0, 0.0],  # attitude
+            size=[1.0, 1.0],  # width and length
+            height_scale=0.2,  # max height
+            negative_height=0.2,  # height in the negative direction of z axis
+            image_width=128,  # height field image size
+            img_height=128,
+            smooth=100.0,  # smooth scale
+            perlin_octaves=6,  # perlin noise parameter
+            perlin_persistence=0.5,
+            perlin_lacunarity=2.0,
+            output_hfield_image="height_field.png"):
+
+        # Generating height field based on perlin noise
+        terrain_image = np.zeros((img_height, image_width), dtype=np.uint8)
+        for y in range(image_width):
+            for x in range(image_width):
+                # Perlin noise
+                noise_value = noise.pnoise2(x / smooth,
+                                            y / smooth,
+                                            octaves=perlin_octaves,
+                                            persistence=perlin_persistence,
+                                            lacunarity=perlin_lacunarity)
+                terrain_image[y, x] = int((noise_value + 1) / 2 * 255)
+
+        cv2.imwrite("../unitree_robots/" + ROBOT + "/" + output_hfield_image,
+                    terrain_image)
+
+        hfield = xml_et.SubElement(self.asset, "hfield")
+        hfield.attrib["name"] = "perlin_hfield"
+        hfield.attrib["size"] = list_to_str(
+            [size[0] / 2.0, size[1] / 2.0, height_scale, negative_height])
+        hfield.attrib["file"] = "../" + output_hfield_image
+
+        geo = xml_et.SubElement(self.worldbody, "geom")
+        geo.attrib["type"] = "hfield"
+        geo.attrib["hfield"] = "perlin_hfield"
+        geo.attrib["pos"] = list_to_str(position)
+        quat = euler_to_quat(euler[0], euler[1], euler[2])
+        geo.attrib["quat"] = list_to_str(quat)
+
+    def AddHeighFieldFromImage(
+            self,
+            position=[1.0, 0.0, 0.0],  # position
+            euler=[0.0, -0.0, 0.0],  # attitude
+            size=[2.0, 1.6],  # width and length
+            height_scale=0.02,  # max height
+            negative_height=0.1,  # height in the negative direction of z axis
+            input_img=None,
+            output_hfield_image="height_field.png",
+            image_scale=[1.0, 1.0],  # reduce image resolution
+            invert_gray=False):
+
+        input_image = cv2.imread(input_img)  # 替换为你的图像文件路径
+
+        width = int(input_image.shape[1] * image_scale[0])
+        height = int(input_image.shape[0] * image_scale[1])
+        resized_image = cv2.resize(input_image, (width, height),
+                                   interpolation=cv2.INTER_AREA)
+        terrain_image = cv2.cvtColor(resized_image, cv2.COLOR_BGR2GRAY)
+        if invert_gray:
+            terrain_image = 255 - position
+        cv2.imwrite("../unitree_robots/" + ROBOT + "/" + output_hfield_image,
+                    terrain_image)
+
+        hfield = xml_et.SubElement(self.asset, "hfield")
+        hfield.attrib["name"] = "image_hfield"
+        hfield.attrib["size"] = list_to_str(
+            [size[0] / 2.0, size[1] / 2.0, height_scale, negative_height])
+        hfield.attrib["file"] = "../" + output_hfield_image
+
+        geo = xml_et.SubElement(self.worldbody, "geom")
+        geo.attrib["type"] = "hfield"
+        geo.attrib["hfield"] = "image_hfield"
+        geo.attrib["pos"] = list_to_str(position)
+        quat = euler_to_quat(euler[0], euler[1], euler[2])
+        geo.attrib["quat"] = list_to_str(quat)
+
+    def Save(self):
+        self.scene.write(OUTPUT_SCENE_PATH)
+
+
+if __name__ == "__main__":
+    tg = TerrainGenerator()
+
+    # Box obstacle
+    tg.AddBox(position=[1.5, 0.0, 0.1], euler=[0, 0, 0.0], size=[1, 1.5, 0.2])
+    
+    # Geometry obstacle
+    # geo_type supports "plane", "sphere", "capsule", "ellipsoid", "cylinder", "box"
+    tg.AddGeometry(position=[1.5, 0.0, 0.25], euler=[0, 0, 0.0], size=[1.0,0.5,0.5],geo_type="cylinder")
+
+    # Slope
+    tg.AddBox(position=[2.0, 2.0, 0.5],
+              euler=[0.0, -0.5, 0.0],
+              size=[3, 1.5, 0.1])
+
+    # Stairs
+    tg.AddStairs(init_pos=[1.0, 4.0, 0.0], yaw=0.0)
+
+    # Suspend stairs
+    tg.AddSuspendStairs(init_pos=[1.0, 6.0, 0.0], yaw=0.0)
+
+    # Rough ground
+    tg.AddRoughGround(init_pos=[-2.5, 5.0, 0.0],
+                      euler=[0, 0, 0.0],
+                      nums=[10, 8])
+
+    # Perlin heigh field
+    tg.AddPerlinHeighField(position=[-1.5, 4.0, 0.0], size=[2.0, 1.5])
+
+    # Heigh field from image
+    tg.AddHeighFieldFromImage(position=[-1.5, 2.0, 0.0],
+                              euler=[0, 0, -1.57],
+                              size=[2.0,2.0],
+                              input_img="./unitree_robot.jpeg",
+                              image_scale=[1.0, 1.0],
+                              output_hfield_image="unitree_hfield.png")
+
+    tg.Save()
+
+
+===== FILE: ./unitree_mujoco/unitree_robots/g1/g1_joint_index_dds.md =====
+# 电机顺序
+
+## G1 全身关节电机顺序
+
+`unitree_hg::msg::dds_::LowCmd_.motor_cmd` 与 `unitree_hg::msg::dds_::LowState_.motor_state` 包含 G1 全身电机（不含手）的信息，其电机顺序如下：
+
+### 23DOF 版本
+
+| Joint Index in IDL | Joint Name (LowCmd_.mode or LowState_.mode == 0) | Joint Name (LowCmd_.mode or LowState_.mode == 1) |
+| ------------------ | ------------------------------------------------ | ------------------------------------------------ |
+| 0                  | L_LEG_HIP_PITCH                                  | L_LEG_HIP_PITCH                                  |
+| 1                  | L_LEG_HIP_ROLL                                   | L_LEG_HIP_ROLL                                   |
+| 2                  | L_LEG_HIP_YAW                                    | L_LEG_HIP_YAW                                    |
+| 3                  | L_LEG_KNEE                                       | L_LEG_KNEE                                       |
+| 4                  | **L_LEG_ANKLE_PITCH**                            | **L_LEG_ANKLE_B**                                |
+| 5                  | **L_LEG_ANKLE_ROLL**                             | **L_LEG_ANKLE_A**                                |
+| 6                  | R_LEG_HIP_PITCH                                  | R_LEG_HIP_PITCH                                  |
+| 7                  | R_LEG_HIP_ROLL                                   | R_LEG_HIP_ROLL                                   |
+| 8                  | R_LEG_HIP_YAW                                    | R_LEG_HIP_YAW                                    |
+| 9                  | R_LEG_KNEE                                       | R_LEG_KNEE                                       |
+| 10                 | **R_LEG_ANKLE_PITCH**                            | **R_LEG_ANKLE_B**                                |
+| 11                 | **R_LEG_ANKLE_ROLL**                             | **R_LEG_ANKLE_A**                                |
+| 12                 | TORSO                                            | TORSO                                            |
+| 13                 | L_SHOULDER_PITCH                                 | L_SHOULDER_PITCH                                 |
+| 14                 | L_SHOULDER_ROLL                                  | L_SHOULDER_ROLL                                  |
+| 15                 | L_SHOULDER_YAW                                   | L_SHOULDER_YAW                                   |
+| 16                 | L_ELBOW_PITCH                                    | L_ELBOW_PITCH                                    |
+| 17                 | L_ELBOW_ROLL                                     | L_ELBOW_ROLL                                     |
+| 18                 | R_SHOULDER_PITCH                                 | R_SHOULDER_PITCH                                 |
+| 19                 | R_SHOULDER_ROLL                                  | R_SHOULDER_ROLL                                  |
+| 20                 | R_SHOULDER_YAW                                   | R_SHOULDER_YAW                                   |
+| 21                 | R_ELBOW_PITCH                                    | R_ELBOW_PITCH                                    |
+| 22                 | R_ELBOW_ROLL                                     | R_ELBOW_ROLL                                     |
+
+### 29DOF 版本
+
+| Joint Index in IDL | Joint Name (LowCmd_.mode or LowState_.mode == 0) | Joint Name (LowCmd_.mode or LowState_.mode == 1) |
+| ------------------ | ------------------------------------------------ | ------------------------------------------------ |
+| 0                  | L_LEG_HIP_PITCH                                  | L_LEG_HIP_PITCH                                  |
+| 1                  | L_LEG_HIP_ROLL                                   | L_LEG_HIP_ROLL                                   |
+| 2                  | L_LEG_HIP_YAW                                    | L_LEG_HIP_YAW                                    |
+| 3                  | L_LEG_KNEE                                       | L_LEG_KNEE                                       |
+| 4                  | **L_LEG_ANKLE_PITCH**                            | **L_LEG_ANKLE_B**                                |
+| 5                  | **L_LEG_ANKLE_ROLL**                             | **L_LEG_ANKLE_A**                                |
+| 6                  | R_LEG_HIP_PITCH                                  | R_LEG_HIP_PITCH                                  |
+| 7                  | R_LEG_HIP_ROLL                                   | R_LEG_HIP_ROLL                                   |
+| 8                  | R_LEG_HIP_YAW                                    | R_LEG_HIP_YAW                                    |
+| 9                  | R_LEG_KNEE                                       | R_LEG_KNEE                                       |
+| 10                 | **R_LEG_ANKLE_PITCH**                            | **R_LEG_ANKLE_B**                                |
+| 11                 | **R_LEG_ANKLE_ROLL**                             | **R_LEG_ANKLE_A**                                |
+| 12                 | WAIST_YAW                                        | WAIST_YAW                                        |
+| 13                 | **WAIST_ROLL**                                   | **WAIST_A**                                      |
+| 14                 | **WAIST_PITCH**                                  | **WAIST_B**                                      |
+| 15                 | L_SHOULDER_PITCH                                 | L_SHOULDER_PITCH                                 |
+| 16                 | L_SHOULDER_ROLL                                  | L_SHOULDER_ROLL                                  |
+| 17                 | L_SHOULDER_YAW                                   | L_SHOULDER_YAW                                   |
+| 18                 | L_ELBOW                                          | L_ELBOW                                          |
+| 19                 | L_WRIST_ROLL                                     | L_WRIST_ROLL                                     |
+| 20                 | L_WRIST_PITCH                                    | L_WRIST_PITCH                                    |
+| 21                 | L_WRIST_YAW                                      | L_WRIST_YAW                                      |
+| 22                 | R_SHOULDER_PITCH                                 | R_SHOULDER_PITCH                                 |
+| 23                 | R_SHOULDER_ROLL                                  | R_SHOULDER_ROLL                                  |
+| 24                 | R_SHOULDER_YAW                                   | R_SHOULDER_YAW                                   |
+| 25                 | R_ELBOW                                          | R_ELBOW                                          |
+| 26                 | R_WRIST_ROLL                                     | R_WRIST_ROLL                                     |
+| 27                 | R_WRIST_PITCH                                    | R_WRIST_PITCH                                    |
+| 28                 | R_WRIST_YAW                                      | R_WRIST_YAW                                      |
+
+### 14DOF 双臂版本
+
+| Joint Index in IDL | Joint Name       |
+| ------------------ | ---------------- |
+| 0                  | (empty)          |
+| 1                  | (empty)          |
+| 2                  | (empty)          |
+| 3                  | (empty)          |
+| 4                  | (empty)          |
+| 5                  | (empty)          |
+| 6                  | (empty)          |
+| 7                  | (empty)          |
+| 8                  | (empty)          |
+| 9                  | (empty)          |
+| 10                 | (empty)          |
+| 11                 | (empty)          |
+| 12                 | (empty)          |
+| 13                 | (empty)          |
+| 14                 | (empty)          |
+| 15                 | L_SHOULDER_PITCH |
+| 16                 | L_SHOULDER_ROLL  |
+| 17                 | L_SHOULDER_YAW   |
+| 18                 | L_ELBOW          |
+| 19                 | L_WRIST_ROLL     |
+| 20                 | L_WRIST_PITCH    |
+| 21                 | L_WRIST_YAW      |
+| 22                 | R_SHOULDER_PITCH |
+| 23                 | R_SHOULDER_ROLL  |
+| 24                 | R_SHOULDER_YAW   |
+| 25                 | R_ELBOW          |
+| 26                 | R_WRIST_ROLL     |
+| 27                 | R_WRIST_PITCH    |
+| 28                 | R_WRIST_YAW      |
+
+## Dex3-1 关节电机顺序
+
+`unitree_hg::msg::dds_::HandCmd_.motor_cmd` 与 `unitree_hg::msg::dds_::HandState_.motor_state` 包含所有的灵巧手电机的信息，其电机顺序如下：
+
+| Hand Joint Index in IDL | Hand Joint Name |
+| ----------------------- | --------------- |
+| 0                       | thumb_0         |
+| 1                       | thumb_1         |
+| 2                       | thumb_2         |
+| 3                       | index_0         |
+| 4                       | index_1         |
+| 5                       | middle_0        |
+| 6                       | middle_1        |
+
+
+===== FILE: ./unitree_rl_lab/4D_HUMANS_GUIDE.md =====
+# 4D-Humans: Установка и использование
+
+Руководство по извлечению 3D поз человека из видео с помощью 4D-Humans (HMR2.0).
+
+## Что это
+
+**4D-Humans** — метод реконструкции и трекинга 3D людей из видео (ICCV 2023, UC Berkeley).
+
+```
+Видео → 4D-Humans → SMPL параметры (PKL) → GMR → CSV для робота → Обучение
+```
+
+**Выход:**
+- `PHALP_*.mp4` — видео с визуализацией 3D мешей
+- `demo_*.pkl` — SMPL параметры для ретаргетинга на робота
+
+## Быстрый старт (если уже установлено)
+
+```bash
+conda activate 4D-humans
+cd ~/Documents/unitree/motion_capture/4D-Humans
+
+# Обработка видео
+python track.py video.source="/путь/к/видео.mp4"
+
+# Результаты в outputs/
+ls outputs/
+# PHALP_*.mp4      — видео с визуализацией
+# results/*.pkl   — данные SMPL
+```
+
+## Установка с нуля
+
+### 1. Создание окружения
+
+```bash
+conda create -n 4D-humans python=3.10 -y
+conda activate 4D-humans
+
+# PyTorch с CUDA
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+
+# Понизить numpy (chumpy не работает с numpy 2.x)
+pip install numpy==1.26.4
+```
+
+### 2. Установка зависимостей
+
+```bash
+cd ~/Documents/unitree/motion_capture/4D-Humans
+
+# chumpy (проблемный пакет — устанавливать ПЕРВЫМ)
+pip install git+https://github.com/mattloper/chumpy.git --no-build-isolation
+
+# Основной пакет
+pip install -e . --no-deps
+
+# Остальные зависимости
+pip install gdown pytorch-lightning "smplx==0.1.28" pyrender opencv-python yacs scikit-image einops timm webdataset dill pandas
+
+# ninja для сборки
+pip install ninja
+
+# Detectron2 (собрать из исходников для PyTorch 2.7+)
+pip install 'git+https://github.com/facebookresearch/detectron2.git' --no-build-isolation
+```
+
+### 3. PHALP для видео трекинга
+
+```bash
+# PHALP без зависимостей (detectron2 уже есть)
+pip install git+https://github.com/brjathu/PHALP.git --no-deps
+
+# Доустановить зависимости PHALP
+pip install joblib scikit-learn rich scenedetect av
+
+# pytube для YouTube
+pip install git+https://github.com/pytube/pytube.git
+```
+
+### 4. SMPL модель
+
+```bash
+mkdir -p ~/Documents/unitree/motion_capture/4D-Humans/data
+
+# Скачать с https://smpl.is.tue.mpg.de/ (бесплатная регистрация)
+# Файл: basicModel_neutral_lbs_10_207_0_v1.0.0.pkl
+# Положить в data/
+
+# Также скопировать в корень (нужно для PHALP)
+cp data/basicModel_neutral_lbs_10_207_0_v1.0.0.pkl .
+```
+
+### 5. Патчи для PyTorch 2.6+
+
+В файле `hmr2/models/__init__.py` (строка 84):
+```python
+# Было:
+model = HMR2.load_from_checkpoint(checkpoint_path, strict=False, cfg=model_cfg)
+
+# Стало:
+import torch
+torch.serialization.add_safe_globals([__builtins__['dict']])
+model = HMR2.load_from_checkpoint(checkpoint_path, strict=False, cfg=model_cfg, weights_only=False)
+```
+
+В файле `track.py` добавить в начало после импортов:
+```python
+# Fix for PyTorch 2.6+ weights_only default change
+_original_torch_load = torch.load
+def _patched_torch_load(*args, **kwargs):
+    if 'weights_only' not in kwargs:
+        kwargs['weights_only'] = False
+    return _original_torch_load(*args, **kwargs)
+torch.load = _patched_torch_load
+```
+
+В файле `track.py` (строка ~150) для обхода neural_renderer:
+```python
+# Было:
+def setup_hmr(self):
+    self.HMAR = HMR2023TextureSampler(self.cfg)
+
+# Стало:
+def setup_hmr(self):
+    # Use HMR2Predictor instead of HMR2023TextureSampler to avoid neural_renderer dependency
+    self.HMAR = HMR2Predictor(self.cfg)
+```
+
+### 6. Проверка установки
+
+```bash
+conda activate 4D-humans
+python -c 'import torch; import detectron2; import hmr2; import phalp; print("OK")'
+```
+
+## Использование
+
+### Обработка изображений
+
+```bash
+python demo.py \
+    --img_folder example_data/images \
+    --out_folder demo_out \
+    --batch_size 1 \
+    --side_view \
+    --save_mesh
+```
+
+### Обработка видео
+
+```bash
+# Локальный файл
+python track.py video.source="example_data/videos/gymnasts.mp4"
+
+# Своё видео
+python track.py video.source="/home/dias/Videos/dance.mp4"
+
+# YouTube (если pytube работает)
+python track.py video.source='"https://www.youtube.com/watch?v=VIDEO_ID"'
+```
+
+### Результаты
+
+```
+outputs/
+├── PHALP_*.mp4           # Видео с визуализацией
+├── results/
+│   └── demo_*.pkl        # SMPL данные
+├── results_tracks/       # Треки
+└── _DEMO/                # Временные файлы
+```
+
+## Структура PKL файла
+
+```python
+import joblib
+data = joblib.load('outputs/results/demo_gymnasts.pkl')
+
+# Структура:
+{
+    'frame_path_001.jpg': {
+        'tracked_ids': [1, 2, 3, ...],      # ID людей
+        'smpl': [                            # Для каждого человека:
+            {
+                'global_orient': (1, 3, 3),  # Ориентация тела
+                'body_pose': (23, 3, 3),     # Позы 23 суставов
+                'betas': (10,),              # Форма тела
+            },
+            ...
+        ],
+        '3d_joints': [(45, 3), ...],         # 3D координаты суставов
+        '2d_joints': [...],                  # 2D проекции
+        'camera': [...],                     # Параметры камеры
+        'bbox': [...],                       # Bounding boxes
+    },
+    'frame_path_002.jpg': {...},
+    ...
+}
+```
+
+## Конвертация в робота G1
+
+### Через GMR (рекомендуется)
+
+```bash
+# Установка GMR
+cd ~/Documents/unitree/motion_capture
+git clone https://github.com/YanjieZe/GMR
+cd GMR
+conda create -n gmr python=3.10 -y
+conda activate gmr
+pip install -e .
+
+# Конвертация PKL → CSV
+python scripts/smpl_to_robot.py \
+    --input ~/Documents/unitree/motion_capture/4D-Humans/outputs/results/demo_gymnasts.pkl \
+    --robot unitree_g1 \
+    --output g1_motion.csv
+```
+
+### Обучение робота
+
+```bash
+cd ~/Documents/unitree/unitree_rl_lab
+conda activate env_isaaclab
+
+# Конвертация CSV → NPZ
+python scripts/mimic/csv_to_npz.py -f g1_motion.csv --input_fps 30
+
+# Обучение
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Mimic-Custom --headless
+```
+
+## Первый запуск — что скачивается
+
+При первом запуске автоматически скачиваются:
+
+| Файл | Размер | Назначение |
+|------|--------|------------|
+| `hmr2_data.tar.gz` | ~2.5 GB | Веса HMR2 |
+| `model_final_f05665.pkl` | ~2.77 GB | ViTDet детектор |
+| `model_final_2d9806.pkl` | ~431 MB | Mask RCNN |
+| `hmar_v2_weights.pth` | ~166 MB | HMAR модель |
+| `pose_predictor.pth` | ~140 MB | Предсказание поз |
+
+Всё кэшируется в `~/.cache/4DHumans/` и `~/.cache/phalp/`.
+
+## Troubleshooting
+
+### chumpy не устанавливается
+```bash
+pip install numpy==1.26.4
+pip install git+https://github.com/mattloper/chumpy.git --no-build-isolation
+```
+
+### detectron2 не устанавливается
+```bash
+pip install ninja
+pip install 'git+https://github.com/facebookresearch/detectron2.git' --no-build-isolation
+```
+
+### WeightsUnpickler error (PyTorch 2.6+)
+Добавить патч `weights_only=False` (см. раздел "Патчи для PyTorch 2.6+")
+
+### neural_renderer не устанавливается
+Если нет CUDA Toolkit (nvcc), используй HMR2Predictor вместо HMR2023TextureSampler (см. патч в track.py)
+
+### SMPL модель не найдена
+```bash
+cp data/basicModel_neutral_lbs_10_207_0_v1.0.0.pkl .
+cp data/basicModel_neutral_lbs_10_207_0_v1.0.0.pkl ~/.cache/phalp/3D/
+```
+
+## Системные требования
+
+- Ubuntu 22.04
+- NVIDIA GPU (RTX 3080+ рекомендуется)
+- ~10 GB свободного места для моделей
+- Python 3.10
+- PyTorch 2.x + CUDA 11.8+
+
+## Ссылки
+
+- [4D-Humans GitHub](https://github.com/shubham-goel/4D-Humans)
+- [PHALP GitHub](https://github.com/brjathu/PHALP)
+- [SMPL модель](https://smpl.is.tue.mpg.de/)
+- [GMR для ретаргетинга](https://github.com/YanjieZe/GMR)
+- [Статья arXiv](https://arxiv.org/abs/2305.20091)
+
+
+===== FILE: ./unitree_rl_lab/CLAUDE.md =====
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Quick Links
+
+- **[MOTION_CAPTURE_PIPELINE.md](./MOTION_CAPTURE_PIPELINE.md)** — How to create CSV motion files (Video→SMPL→Robot, Mixamo, LAFAN1, PHC)
+- **[ROKOKO_PIPELINE.md](./ROKOKO_PIPELINE.md)** — Rokoko FBX → CSV pipeline for mimic training
+- **[G1_23DOF_GUIDE.md](./G1_23DOF_GUIDE.md)** — Mimic training for G1-23dof robot (CSV conversion, NPZ creation, training)
+- **[G1_23DOF_DATA_ORDERING.md](./G1_23DOF_DATA_ORDERING.md)** — Проблема порядка данных 29DOF→23DOF: SDK vs Isaac Lab индексация, решение и альтернативы
+- **[XR_TELEOPERATE_GUIDE.md](./XR_TELEOPERATE_GUIDE.md)** — Подробное руководство по запуску xr_teleoperate + unitree_sim_isaaclab
+- **[4D_HUMANS_GUIDE.md](./4D_HUMANS_GUIDE.md)** — 4D-Humans: извлечение 3D поз из видео (Video→SMPL→PKL)
+- **[SETUP_LOG.md](./SETUP_LOG.md)** — Журнал установки unitree_rl_lab
+
+## Projects Overview
+
+This workspace contains 5 interconnected Unitree robotics projects:
+
+| Project | Purpose | Stack |
+|---------|---------|-------|
+| **unitree_rl_lab** | RL training for locomotion (walking, running) | Python, Isaac Lab 2.3.0, Isaac Sim 5.1.0 |
+| **unitree_sim_isaaclab** | Manipulation simulation & data collection | Python, Isaac Lab, Isaac Sim 4.5/5.0 |
+| **unitree_mujoco** | Lightweight MuJoCo simulation + policy deploy | C++/Python, MuJoCo 3.2.6 |
+| **unitree_sdk2** | Low-level C++ robot control SDK | C++, CMake |
+| **xr_teleoperate** | XR teleoperation & data recording | Python, WebRTC, Pinocchio |
+
+## Architecture
+
+```
+xr_teleoperate (data collection)
+       ↓
+unitree_sim_isaaclab (simulation/replay)
+       ↓
+unitree_rl_lab (RL training)
+       ↓
+unitree_sdk2 (deploy to real robot)
+```
+
+All projects share DDS communication protocol for sim-to-real compatibility.
+
+## Common Commands
+
+### unitree_rl_lab
+
+```bash
+conda activate env_isaaclab
+
+# Install
+./unitree_rl_lab.sh -i
+
+# List available tasks
+./unitree_rl_lab.sh -l
+
+# Train (headless)
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity
+
+# Inference (with visualization)
+./unitree_rl_lab.sh -p --task Unitree-G1-29dof-Velocity
+
+# Direct script usage
+python scripts/rsl_rl/train.py --headless --task Unitree-G1-29dof-Velocity
+python scripts/rsl_rl/play.py --task Unitree-G1-29dof-Velocity
+```
+
+**Configuration**: Set `UNITREE_MODEL_DIR` or `UNITREE_ROS_DIR` in `source/unitree_rl_lab/unitree_rl_lab/assets/robots/unitree.py`
+
+### unitree_sim_isaaclab
+
+```bash
+conda activate unitree_sim_env
+
+# Download assets
+. fetch_assets.sh
+
+# Run simulation with teleoperation
+python sim_main.py --device cpu --enable_cameras \
+  --task Isaac-PickPlace-Cylinder-G129-Dex1-Joint \
+  --enable_dex1_dds --robot_type g129
+
+# Data replay
+python sim_main.py ... --replay --file_path "/path/to/data"
+
+# Data generation with augmentation
+python sim_main.py ... --generate_data --generate_data_dir "./data" \
+  --modify_light --modify_camera
+
+# Headless mode (no GUI)
+python sim_main.py ... --headless
+```
+
+**Tasks**: `Isaac-PickPlace-Cylinder-*`, `Isaac-PickPlace-RedBlock-*`, `Isaac-Stack-RgyBlock-*`, `Isaac-Move-*-Wholebody`
+
+### unitree_sdk2
+
+```bash
+cd /home/dias/Documents/unitree/unitree_sdk2
+
+# Install dependencies
+sudo apt install cmake g++ build-essential libyaml-cpp-dev \
+  libboost-all-dev libeigen3-dev libspdlog-dev libfmt-dev
+
+# Build
+rm -rf build && mkdir build && cd build
+cmake .. && make -j$(nproc)
+
+# Install to system
+sudo make install
+```
+
+**Installed to:**
+- Library: `/usr/local/lib/libunitree_sdk2.a`
+- Headers: `/usr/local/include/unitree/`
+- CMake: `/usr/local/lib/cmake/unitree_sdk2/`
+
+**Built examples** (in `build/bin/`):
+
+| Example | Description |
+|---------|-------------|
+| `g1_loco_client` | High-level locomotion |
+| `g1_dual_arm_example` | Dual arm low-level control |
+| `g1_dex3_example` | Dex3 hand control |
+| `g1_arm5_sdk_dds_example` | Arm control (5 DOF) |
+| `g1_arm7_sdk_dds_example` | Arm control (7 DOF) |
+| `test_publisher` / `test_subscriber` | DDS test |
+
+**Test DDS:**
+```bash
+export LD_LIBRARY_PATH=/home/dias/Documents/unitree/unitree_sdk2/thirdparty/lib/x86_64:$LD_LIBRARY_PATH
+./build/bin/test_publisher &
+./build/bin/test_subscriber
+```
+
+**Use in CMake project:**
+```cmake
+find_package(unitree_sdk2 REQUIRED)
+target_link_libraries(your_app unitree_sdk2)
+```
+
+### unitree_mujoco
+
+```bash
+cd /home/dias/Documents/unitree/unitree_mujoco
+
+# Install dependencies
+sudo apt install libglfw3-dev libyaml-cpp-dev
+
+# Download MuJoCo (if not exists)
+mkdir -p ~/.mujoco
+cd ~/.mujoco
+wget https://github.com/google-deepmind/mujoco/releases/download/3.2.6/mujoco-3.2.6-linux-x86_64.tar.gz
+tar -xzf mujoco-3.2.6-linux-x86_64.tar.gz
+
+# Create symlink
+cd /home/dias/Documents/unitree/unitree_mujoco/simulate
+ln -sf ~/.mujoco/mujoco-3.2.6 mujoco
+
+# Build
+mkdir build && cd build
+cmake .. -DCMAKE_PREFIX_PATH="/usr/local/lib/cmake"
+make -j$(nproc)
+```
+
+**Run simulator:**
+```bash
+cd /home/dias/Documents/unitree/unitree_mujoco/simulate/build
+
+# G1-29dof
+./unitree_mujoco -r g1 -s scene_29dof.xml -i 1 -n lo
+
+# Go2
+./unitree_mujoco -r go2 -s scene.xml -i 1 -n lo
+
+# H1
+./unitree_mujoco -r h1 -s scene.xml -i 1 -n lo
+```
+
+**Parameters:**
+- `-r` — robot type (g1, go2, h1, h1_2, b2, b2w, go2w)
+- `-s` — scene file
+- `-i` — DDS domain ID (1 for simulation, 0 for real robot)
+- `-n` — network interface (lo for localhost)
+
+**Available robots:**
+| Robot | Scene Files |
+|-------|-------------|
+| g1 | scene.xml, scene_23dof.xml, scene_29dof.xml |
+| go2 | scene.xml, scene_terrain.xml |
+| h1 | scene.xml |
+| h1_2 | scene.xml |
+
+### xr_teleoperate
+
+```bash
+conda activate tv
+
+# Run teleoperation (simulation)
+python teleop/teleop_hand_and_arm.py --ee=dex3 --sim --record
+
+# Controls: r=start teleop, s=start/stop recording, q=quit
+```
+
+## Deploy to Physical Robot (Sim2Real)
+
+```bash
+# Build controller (requires unitree_sdk2 installed)
+cd unitree_rl_lab/deploy/robots/g1_29dof
+mkdir build && cd build
+cmake .. && make
+
+# Run on robot
+./g1_ctrl --network eth0
+```
+
+## Key Paths
+
+- **Robot configs**: `unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/assets/robots/unitree.py`
+- **RL tasks**: `unitree_rl_lab/source/unitree_rl_lab/unitree_rl_lab/tasks/`
+- **Sim tasks**: `unitree_sim_isaaclab/tasks/g1_tasks/`, `tasks/h1-2_tasks/`
+- **Deploy code**: `unitree_rl_lab/deploy/robots/`
+- **DDS module**: `unitree_sim_isaaclab/dds/`
+
+## System Requirements
+
+| Component | Minimum | Recommended |
+|-----------|---------|-------------|
+| **OS** | Ubuntu 20.04 / 22.04 | **Ubuntu 22.04** |
+| **NVIDIA Driver** | 535.129+ | 550.x or 580.x |
+| **GPU** | RTX 2070 | RTX 3080+ / RTX 4080 |
+| **VRAM** | 8 GB | 16 GB+ |
+| **RAM** | 32 GB | 64 GB |
+| **Disk** | 50 GB free | 100 GB free |
+| **GLIBC** | 2.35+ (for Isaac Sim 5.x) | 2.35+ |
+
+## Ubuntu Version Compatibility
+
+**Ubuntu 22.04 is recommended** — all projects work with simple pip install.
+
+### Full Compatibility Matrix
+
+| Project | Ubuntu 20.04 | Ubuntu 22.04 | Ubuntu 24.04 | Notes |
+|---------|--------------|--------------|--------------|-------|
+| **unitree_rl_lab** | ❌ | ✅ | ✅ | Requires Isaac Sim 5.1.0 (GLIBC 2.35+) |
+| **unitree_sim_isaaclab** | ⚠️ Binary only | ✅ pip install | ✅ pip install | Isaac Sim 5.0.0 |
+| **unitree_sdk2** | ✅ | ✅ | ✅ | C++ - just rebuild |
+| **unitree_mujoco** | ✅ | ✅ | ✅ | Very portable, minimal deps |
+| **xr_teleoperate** | ✅ | ✅ | ✅ | Python only |
+| **MuJoCo (engine)** | ✅ | ✅ | ✅ | Works everywhere (Linux/Win/Mac) |
+
+### Simulator Comparison
+
+| Simulator | Ubuntu 20.04 | Ubuntu 22.04 | Ubuntu 24.04 | Install |
+|-----------|--------------|--------------|--------------|---------|
+| **MuJoCo** | ✅ | ✅ | ✅ | `pip install mujoco` |
+| **Isaac Sim 4.x** | ✅ | ✅ | ❓ | Binary download |
+| **Isaac Sim 5.x** | ❌ | ✅ | ✅ | `pip install isaacsim` |
+
+### Why Ubuntu 20.04 has limitations
+
+Isaac Sim 5.x requires **GLIBC 2.35+**, but Ubuntu 20.04 has GLIBC 2.31:
+```bash
+# Check your GLIBC version
+ldd --version
+```
+
+GLIBC is a core system library that **cannot be upgraded** without upgrading Ubuntu itself.
+
+### Upgrade Ubuntu 20.04 → 22.04
+
+```bash
+# 1. Update current system
+sudo apt update && sudo apt upgrade -y
+
+# 2. Install update manager
+sudo apt install update-manager-core
+
+# 3. Run upgrade (will upgrade to 22.04 LTS, NOT 24.04)
+sudo do-release-upgrade
+```
+
+**Notes:**
+- `do-release-upgrade` upgrades to next LTS only: 20.04 → 22.04 → 24.04
+- Process takes 30-60 minutes
+- Backup important data before upgrading
+- Avoid `-d` flag (development/unstable releases)
+
+### After Upgrade Checklist
+
+After upgrading to Ubuntu 22.04:
+
+```bash
+# 1. Verify GLIBC version (should be 2.35+)
+ldd --version
+
+# 2. Reinstall NVIDIA drivers if needed
+sudo apt install nvidia-driver-535
+
+# 3. Rebuild unitree_sdk2
+cd /home/dias/Documents/unitree/unitree_sdk2
+rm -rf build && mkdir build && cd build
+cmake .. && make
+
+# 4. Reinstall conda environments (clean install recommended)
+conda env remove -n env_isaaclab
+conda env remove -n unitree_sim_env
+# Then follow installation steps below
+```
+
+### Recommendation
+
+**Upgrade to Ubuntu 22.04** for full compatibility with all projects:
+- ✅ unitree_sdk2 works (just rebuild with `cmake .. && make`)
+- ✅ unitree_sim_isaaclab works (pip install)
+- ✅ unitree_rl_lab works (pip install)
+- ✅ unitree_mujoco works (pip install)
+- ✅ All other projects work unchanged
+
+## Environment Setup
+
+Two separate conda environments are required due to version incompatibility.
+
+### Ubuntu 22.04+ (pip install) — Recommended
+
+```bash
+# For unitree_rl_lab (Isaac Sim 5.1.0 + IsaacLab 2.3.0)
+conda create -n env_isaaclab python=3.11
+conda activate env_isaaclab
+pip install "isaacsim[all,extscache]==5.1.0" --extra-index-url https://pypi.nvidia.com
+
+# Install Isaac Lab
+git clone https://github.com/isaac-sim/IsaacLab.git
+cd IsaacLab
+git checkout v2.3.0
+./isaaclab.sh --install
+
+# For unitree_sim_isaaclab (Isaac Sim 5.0.0 + IsaacLab 2.2.0)
+conda create -n unitree_sim_env python=3.11
+conda activate unitree_sim_env
+pip install "isaacsim[all,extscache]==5.0.0" --extra-index-url https://pypi.nvidia.com
+```
+
+### Ubuntu 20.04 (limited support)
+
+Only **unitree_mujoco** + pre-trained policies work fully. For Isaac Sim:
+
+```bash
+# Option 1: Use Isaac Sim 4.5.0 binary (limited unitree_rl_lab support)
+# Download from: https://developer.nvidia.com/isaac-sim
+
+# Option 2: Use Docker with Ubuntu 22.04 base
+# See unitree_sim_isaaclab/Dockerfile
+
+# Option 3: Upgrade to Ubuntu 22.04 (recommended)
+```
+
+### xr_teleoperate (any Ubuntu)
+
+```bash
+conda create -n tv python=3.10 pinocchio=3.1.0 numpy=1.26.4 -c conda-forge
+```
+
+## Supported Robots
+
+| Robot | unitree_rl_lab | unitree_sim_isaaclab |
+|-------|----------------|---------------------|
+| Go2 | ✓ | - |
+| H1 | ✓ | - |
+| H1-2 (27dof) | - | ✓ |
+| G1-29dof | ✓ | ✓ |
+| G1-23dof | ✓ | - |
+
+**End effectors** (unitree_sim_isaaclab): DEX1 (gripper), DEX3 (3-finger), Inspire
+
+## Simulation Architecture
+
+### Real Robot vs Simulation
+
+On real Unitree robots, the onboard PC1 runs a **proprietary locomotion controller** (walking, balance). In simulation, this controller is **not included** — you need trained RL policies instead.
+
+```
+REAL ROBOT:                          SIMULATION:
+┌─────────────┐                      ┌─────────────┐
+│ Your Code   │                      │ Your Code   │
+│ (sdk2)      │                      │ (sdk2)      │
+└──────┬──────┘                      └──────┬──────┘
+       │ high-level                         │ high-level
+       ▼                                    ▼
+┌─────────────┐                      ┌─────────────┐
+│ Unitree     │                      │ policy.onnx │ ← From unitree_rl_lab
+│ Locomotion  │                      │ (RL policy) │
+│ Controller  │                      └──────┬──────┘
+│ (on PC1)    │                             │ low-level
+└──────┬──────┘                             ▼
+       │ low-level                   ┌─────────────┐
+       ▼                             │ unitree_    │
+┌─────────────┐                      │ mujoco      │
+│ Motors      │                      └─────────────┘
+└─────────────┘
+```
+
+### Simulation Modes in unitree_sim_isaaclab
+
+| Mode | USD File | Description |
+|------|----------|-------------|
+| **BASE_FIX** | `*_base_fix.usd` | Robot body fixed (for arm manipulation only) |
+| **WHOLEBODY** | `*_wholebody_*.usd` | Free body (requires balance controller) |
+
+### Pre-trained Policies (Ready to Use)
+
+Located in `unitree_rl_lab/deploy/robots/g1_29dof/config/policy/`:
+
+| Policy | Path | Description |
+|--------|------|-------------|
+| **Walking** | `velocity/v0/exported/policy.onnx` | Velocity control (vx, vy, ωz) |
+| **Gangnam Style** | `mimic/gangnam_style/exported/policy.onnx` | Dance motion |
+| **Dance 102** | `mimic/dance_102/exported/policy.onnx` | Dance motion |
+| **Bata Dias** | `mimic/bata_dias/exported/policy.onnx` | Custom Rokoko motion |
+
+**Note**: These `.onnx` files are for MuJoCo/real robot deployment only. For Isaac Lab `play.py`, you need `.pt` checkpoints from training.
+
+## Training in Isaac Lab
+
+### Available Training Tasks
+
+| Task | Robot | Type | Pre-trained |
+|------|-------|------|-------------|
+| `Unitree-G1-29dof-Velocity` | G1 (29 joints) | Walking | ✅ Yes |
+| `Unitree-Go2-Velocity` | Go2 (quadruped) | Walking | ❌ No |
+| `Unitree-H1-Velocity` | H1 (humanoid) | Walking | ❌ No |
+| `Unitree-G1-29dof-Mimic-Gangnanm-Style` | G1 | Dance | ✅ Yes |
+| `Unitree-G1-29dof-Mimic-Dance-102` | G1 | Dance | ✅ Yes |
+| `Unitree-G1-29dof-Mimic-Bata-Dias` | G1 | Custom | ✅ Yes |
+| `Unitree-G1-23dof-Mimic-Bata-Dias` | G1-23dof | Custom | ❌ Training |
+| `Unitree-G1-23dof-Velocity` | G1-23dof | Walking | ❌ Training |
+
+## G1-23DOF Conversion (from 29DOF)
+
+### Difference Between 29DOF and 23DOF
+
+G1-23dof is a simplified version without wrist pitch/yaw and waist roll/pitch joints.
+
+**Removed joints (6 total):**
+
+| Joint | 29DOF Index | Description |
+|-------|-------------|-------------|
+| `waist_roll_joint` | 13 | Waist roll |
+| `waist_pitch_joint` | 14 | Waist pitch |
+| `left_wrist_pitch_joint` | 20 | Left wrist pitch |
+| `left_wrist_yaw_joint` | 21 | Left wrist yaw |
+| `right_wrist_pitch_joint` | 27 | Right wrist pitch |
+| `right_wrist_yaw_joint` | 28 | Right wrist yaw |
+
+**Result:** 29 - 6 = 23 joints
+
+### Step 1: Convert CSV (29DOF → 23DOF)
+
+```bash
+cd /home/dias/Documents/unitree/unitree_rl_lab
+
+python -c "
+import numpy as np
+
+# Input: 29dof CSV (36 columns = 7 pose + 29 joints)
+input_csv = 'source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_29dof/YOUR_MOTION/motion.csv'
+output_csv = 'source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/YOUR_MOTION/motion.csv'
+
+data = np.loadtxt(input_csv, delimiter=',')
+print(f'Input: {data.shape}')
+
+# Remove columns: 7+13, 7+14, 7+20, 7+21, 7+27, 7+28
+COLUMNS_TO_REMOVE = [20, 21, 27, 28, 34, 35]
+columns_to_keep = [i for i in range(36) if i not in COLUMNS_TO_REMOVE]
+data_23dof = data[:, columns_to_keep]
+
+print(f'Output: {data_23dof.shape}')  # Should be (N, 30)
+np.savetxt(output_csv, data_23dof, delimiter=',', fmt='%.6f')
+"
+```
+
+Or use existing script:
+```bash
+python source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/dance_102/convert_29dof_to_23dof.py
+```
+
+### Step 2: Create NPZ from CSV
+
+```bash
+conda activate env_isaaclab
+
+python scripts/mimic/csv_to_npz.py \
+    -f source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/YOUR_MOTION/motion.csv \
+    --input_fps 60 \
+    --robot g1_23dof \
+    --headless
+```
+
+**Important:** Use `--robot g1_23dof` flag!
+
+### Step 3: Create Task Configuration
+
+Create directory structure:
+```
+tasks/mimic/robots/g1_23dof/YOUR_MOTION/
+├── __init__.py           # Task registration
+├── tracking_env_cfg.py   # Environment config
+├── motion.csv            # Converted CSV
+└── motion.npz            # Generated NPZ
+```
+
+Copy and modify from existing task (e.g., `bata_dias`):
+```bash
+cp -r tasks/mimic/robots/g1_23dof/bata_dias tasks/mimic/robots/g1_23dof/YOUR_MOTION
+```
+
+Edit `__init__.py`:
+```python
+import gymnasium as gym
+
+gym.register(
+    id="Unitree-G1-23dof-Mimic-YOUR-MOTION",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotEnvCfg",
+        "play_env_cfg_entry_point": f"{__name__}.tracking_env_cfg:RobotPlayEnvCfg",
+        "rsl_rl_cfg_entry_point": f"unitree_rl_lab.tasks.mimic.agents.rsl_rl_ppo_cfg:BasePPORunnerCfg",
+    },
+)
+```
+
+Register in parent `__init__.py`:
+```bash
+echo "from .YOUR_MOTION import *" >> tasks/mimic/robots/g1_23dof/__init__.py
+```
+
+### Step 4: Train
+
+```bash
+# Mimic (dance/motion)
+./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Mimic-Bata-Dias --headless --num_envs 4096
+
+# Velocity (walking)
+./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Velocity --headless --num_envs 4096
+```
+
+### Step 5: Preview Motion (without training)
+
+```bash
+python scripts/mimic/replay_motion.py \
+    -f source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_23dof/bata_dias/bata_dias_full_60hz.npz \
+    --loop
+```
+
+### Multi-GPU Training (Parallel)
+
+```bash
+# Terminal 1: GPU 0
+CUDA_VISIBLE_DEVICES=0 ./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Mimic-Bata-Dias --headless --num_envs 4096
+
+# Terminal 2: GPU 1
+CUDA_VISIBLE_DEVICES=1 ./unitree_rl_lab.sh -t --task Unitree-G1-23dof-Velocity --headless --num_envs 4096
+```
+
+### G1-23DOF Task Files
+
+| Task | Location |
+|------|----------|
+| Velocity | `tasks/locomotion/robots/g1/23dof/` |
+| Bata Dias | `tasks/mimic/robots/g1_23dof/bata_dias/` |
+| Dance 102 | `tasks/mimic/robots/g1_23dof/dance_102/` |
+
+### Two Types of Training
+
+#### Velocity (Locomotion) — No data needed
+
+Robot learns through trial & error with reward functions:
+
+```
+Reward = forward_velocity + stability - energy - falling
+```
+
+```bash
+# Train walking from scratch
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --headless --num_envs 4096
+```
+
+#### Mimic (Imitation) — Requires motion data
+
+Robot learns to replicate recorded human movements:
+
+```
+Motion Capture (CSV) → Convert to NPZ → Train to imitate
+```
+
+### Motion Data Conversion
+
+Before training Mimic tasks, convert CSV to NPZ:
+
+```bash
+cd /home/dias/Documents/unitree/unitree_rl_lab
+conda activate env_isaaclab
+
+# Gangnam Style
+python scripts/mimic/csv_to_npz.py \
+  -f source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_29dof/gangnanm_style/G1_gangnam_style_V01.bvh_60hz.csv \
+  --input_fps 60
+
+# Dance 102
+python scripts/mimic/csv_to_npz.py \
+  -f source/unitree_rl_lab/unitree_rl_lab/tasks/mimic/robots/g1_29dof/dance_102/G1_Take_102.bvh_60hz.csv \
+  --input_fps 60
+```
+
+### Training Commands
+
+```bash
+# With visualization (slower, for debugging)
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --num_envs 64
+
+# Headless (faster, for actual training)
+./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --headless --num_envs 4096
+
+# Monitor with TensorBoard
+tensorboard --logdir logs/rsl_rl/
+# Open http://localhost:6006
+```
+
+### Training Output
+
+After training, models are saved to:
+```
+logs/rsl_rl/<task_name>/
+├── model_*.pt         ← Checkpoints for play.py
+└── exported/
+    └── policy.onnx    ← For MuJoCo/real robot
+```
+
+### Multi-GPU Usage
+
+Isaac Lab uses **1 GPU** by default. Multi-GPU doesn't provide significant speedup for RL (bottleneck is physics simulation, not neural network).
+
+**Best strategies:**
+
+```bash
+# Select specific GPU
+CUDA_VISIBLE_DEVICES=0 ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --headless
+
+# Run 2 experiments in parallel (2x experiments, not 2x speed)
+# Terminal 1:
+CUDA_VISIBLE_DEVICES=0 ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --headless
+# Terminal 2:
+CUDA_VISIBLE_DEVICES=1 ./unitree_rl_lab.sh -t --task Unitree-Go2-Velocity --headless
+```
+
+**Speed optimization**: Increase `--num_envs` (e.g., 4096) instead of adding GPUs.
+
+### Running Simulation with Walking
+
+**Option 1: Isaac Lab (GPU required)**
+```bash
+conda activate env_isaaclab
+cd unitree_rl_lab
+./unitree_rl_lab.sh -p --task Unitree-G1-29dof-Velocity
+```
+
+**Option 2: MuJoCo + policy.onnx (lighter)**
+```bash
+# Terminal 1: Start MuJoCo simulator
+cd unitree_mujoco/simulate/build
+./unitree_mujoco
+
+# Terminal 2: Run controller with policy
+cd unitree_rl_lab/deploy/robots/g1_29dof/build
+./g1_ctrl --network lo
+```
+
+### MuJoCo Gamepad/Keyboard Control
+
+MuJoCo supports Xbox 360, PlayStation (DualShock 4), Switch controllers, and keyboard.
+
+**Config file**: `unitree_mujoco/simulate/config.yaml`
+
+```yaml
+robot: "g1"
+robot_scene: "scene_29dof.xml"
+domain_id: 1
+interface: "lo"
+
+use_joystick: 1
+joystick_type: "xbox"      # "xbox", "switch", or "keyboard"
+joystick_device: "/dev/input/js1"
+joystick_bits: 16
+
+enable_elastic_band: 1     # Virtual spring to prevent falling
+```
+
+**Check connected gamepads:**
+```bash
+ls /dev/input/js*
+jstest /dev/input/js0
+```
+
+**Gamepad Controls (Xbox 360 / DualShock 4):**
+
+| Combo | Action |
+|-------|--------|
+| LT + D-pad ↑ | FixStand (stand up) |
+| RB + X | Velocity (walking mode) |
+| LT + D-pad ↓ | Dance 102 |
+| LT + D-pad ← | Gangnam Style |
+| LT + D-pad → | My Dance |
+| LT + A | Bata Dias |
+| LT + B | Passive (stop) |
+| Left Stick | Movement (forward/back/strafe) |
+| Right Stick | Rotation |
+
+**Keyboard Controls (when `joystick_type: "keyboard"`):**
+
+| Key | Action |
+|-----|--------|
+| 1 | FixStand |
+| 2 | Velocity |
+| 3 | Dance 102 |
+| 4 | Gangnam Style |
+| 0 | Passive |
+| W/S/A/D | Movement |
+| Q/E | Rotation |
+
+**Elastic Band (prevents falling during tests):**
+
+| Key | Action |
+|-----|--------|
+| 9 | Toggle elastic band on/off |
+| 7 or ↑ | Shorten band (lift robot) |
+| 8 or ↓ | Lengthen band (lower robot) |
+
+### Running Dance Policies in MuJoCo
+
+```bash
+# Terminal 1: MuJoCo with gamepad
+cd /home/dias/Documents/unitree/unitree_mujoco/simulate/build
+./unitree_mujoco
+
+# Terminal 2: Controller with dance policies
+cd /home/dias/Documents/unitree/unitree_rl_lab/deploy/robots/g1_29dof/build
+./g1_ctrl --network lo
+```
+
+**Sequence:**
+1. LT + ↑ → Robot stands up (FixStand)
+2. LT + ↓ → Dance 102 **OR** LT + ← → Gangnam Style
+
+### Training Dance Policies
+
+**Available dance motions:**
+
+| Dance | Task ID | Motion File |
+|-------|---------|-------------|
+| Gangnam Style | `Unitree-G1-29dof-Mimic-Gangnanm-Style` | G1_gangnam_style_V01.bvh_60hz.csv |
+| Dance 102 | `Unitree-G1-29dof-Mimic-Dance-102` | G1_Take_102.bvh_60hz.csv |
+| Bata Dias | `Unitree-G1-29dof-Mimic-Bata-Dias` | bata_dias_full_60hz.csv |
+
+**See [ROKOKO_PIPELINE.md](./ROKOKO_PIPELINE.md)** for creating custom motions from Rokoko.
+
+**Train on multiple GPUs in parallel:**
+```bash
+# Terminal 1: GPU 0
+CUDA_VISIBLE_DEVICES=0 ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Mimic-Gangnanm-Style --headless --num_envs 4096
+
+# Terminal 2: GPU 1
+CUDA_VISIBLE_DEVICES=1 ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Mimic-Dance-102 --headless --num_envs 4096
+```
+
+**After training, deploy to MuJoCo:**
+```bash
+# Copy trained ONNX to deploy
+cp logs/rsl_rl/unitree_g1_29dof_mimic_gangnanm_style/*/exported/policy.onnx \
+   deploy/robots/g1_29dof/config/policy/mimic/gangnam_style/exported/
+
+cp logs/rsl_rl/unitree_g1_29dof_mimic_dance_102/*/exported/policy.onnx \
+   deploy/robots/g1_29dof/config/policy/mimic/dance_102/exported/
+```
+
+**View specific training run:**
+```bash
+./unitree_rl_lab.sh -p --task Unitree-G1-29dof-Mimic-Gangnanm-Style --load_run 2025-12-25_18-19-07
+```
+
+## DDS Communication
+
+All simulators use same DDS protocol as real robots:
+
+| Topic | Direction | Description |
+|-------|-----------|-------------|
+| `rt/lowcmd` | → Robot | Joint commands |
+| `rt/lowstate` | ← Robot | Joint states, IMU |
+| `rt/sportmodestate` | ← Robot | High-level state |
+
+**Domain ID**: Simulation uses `domain_id=1`, real robot uses `domain_id=0`
+
+## Troubleshooting
+
+### NVIDIA Driver Issues
+
+**Problem**: Isaac Sim shows wrong driver version or RTX renderer fails
+```
+[Error] The currently installed NVIDIA graphics driver is unsupported
+Installed driver: 535.18
+The unsupported driver range: [0.0, 535.129)
+```
+
+**Solution**: Update NVIDIA driver
+```bash
+sudo apt update
+sudo apt install nvidia-driver-550  # or nvidia-driver-570/580
+sudo reboot
+```
+
+### Missing Motion Data (Mimic tasks)
+
+**Problem**: Training mimic task fails with missing `.npz` file
+```
+AssertionError: Invalid file path: .../G1_gangnam_style_V01.bvh_60hz.npz
+```
+
+**Solution**: Convert CSV to NPZ first (see "Motion Data Conversion" section above)
+
+### No logs directory for play.py
+
+**Problem**: `play.py` fails because no trained model exists
+```
+FileNotFoundError: .../logs/rsl_rl/unitree_g1_29dof_velocity
+```
+
+**Solution**: Train the model first with `train.py`, or use MuJoCo with pre-trained `.onnx` policies
+
+### PCIe Bandwidth Warning
+
+**Problem**: Multi-GPU setup shows PCIe warnings
+```
+[Warning] PCIe link width current (4) and maximum (16) don't match
+```
+
+**Impact**: Reduced GPU-to-GPU transfer speed. Not critical for single-GPU training.
+
+**Solution**: Move GPU to x16 PCIe slot if available, or ignore for single-GPU workloads
+
+### CPU Powersave Mode
+
+**Problem**: Training is slower than expected
+```
+[Warning] CPU performance profile is set to powersave
+```
+
+**Solution**:
+```bash
+sudo cpupower frequency-set -g performance
+```
+
+### cyclonedds Build Error (unitree_sdk2_python)
+
+**Problem**: Installing unitree_sdk2_python fails
+```
+Could not locate cyclonedds. Try to set CYCLONEDDS_HOME or CMAKE_PREFIX_PATH
+```
+
+**Solution**: Build cyclonedds from source first
+```bash
+cd /home/dias/Documents/unitree
+git clone https://github.com/eclipse-cyclonedds/cyclonedds -b releases/0.10.x
+cd cyclonedds && mkdir build install && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
+
+# Then install with CYCLONEDDS_HOME set
+cd /home/dias/Documents/unitree/unitree_sdk2_python
+export CYCLONEDDS_HOME="/home/dias/Documents/unitree/cyclonedds/install"
+pip install -e .
+```
+
+### numpy Version Conflicts
+
+**Problem**: unitree_sdk2_python installs numpy 2.x but Isaac Sim requires 1.26.0
+```
+isaacsim-kernel requires numpy==1.26.0, but you have numpy 2.2.6
+```
+
+**Solution**: Downgrade numpy after installing unitree_sdk2_python
+```bash
+pip install numpy==1.26.0 packaging==23.0 sentry-sdk==1.43.0
+```
+
+### teleimager Missing Dependencies
+
+**Problem**: teleimager requires aiortc
+```
+teleimager 1.0.0 requires aiortc, which is not installed
+```
+
+**Solution**:
+```bash
+pip install aiortc
+```
+
+## xr_teleoperate — VR Teleoperation
+
+### Purpose
+
+Control Unitree robots in real-time using **VR devices** (Apple Vision Pro, Meta Quest 3, Pico 4). The system captures hand/controller movements and translates them to robot arm and hand commands.
+
+### Supported Hardware
+
+| Component | Options |
+|-----------|---------|
+| **VR Headsets** | Apple Vision Pro, Meta Quest 3/3S, Pico 4 Ultra |
+| **Robots** | G1-29dof, G1-23dof, H1, H1-2 |
+| **End Effectors** | Dex1 (gripper), Dex3 (3-finger), Inspire, BrainCo |
+| **Camera** | Realsense D435i (robot head) |
+
+### Directory Structure
+
+```
+xr_teleoperate/
+├── teleop/
+│   ├── teleop_hand_and_arm.py   ← Main entry point
+│   ├── robot_control/            # IK, hand control
+│   ├── televuer/                 # WebRTC VR interface
+│   └── utils/                    # Data recording
+├── assets/                       # Robot URDF models
+└── requirements.txt
+```
+
+### Environment Setup
+
+```bash
+# 1. Create conda environment
+conda create -n tv python=3.10 pinocchio=3.1.0 numpy=1.26.4 -c conda-forge -y
+conda activate tv
+
+# 2. Initialize submodules
+cd /home/dias/Documents/unitree/xr_teleoperate
+git submodule update --init --depth 1
+
+# 3. Install teleimager
+cd teleop/teleimager
+pip install -e . --no-deps
+
+# 4. Install televuer
+cd ../televuer
+pip install -e .
+
+# 5. Install dependencies
+cd ../..
+pip install -r requirements.txt
+pip install aiortc
+
+# 6. Install unitree_sdk2_python
+cd /home/dias/Documents/unitree/unitree_sdk2_python
+pip install -e .
+```
+
+### SSL Certificates Setup
+
+Required for VR device connection:
+
+```bash
+cd /home/dias/Documents/unitree/xr_teleoperate/teleop/televuer
+
+# Generate self-signed certificate
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout key.pem -out cert.pem -subj "/CN=localhost"
+
+# Copy to config directory
+mkdir -p ~/.config/xr_teleoperate/
+cp cert.pem key.pem ~/.config/xr_teleoperate/
+
+# Open firewall port
+sudo ufw allow 8012
+```
+
+### Commands
+
+```bash
+conda activate tv
+cd xr_teleoperate
+
+# Teleoperation in simulation mode
+python teleop/teleop_hand_and_arm.py --arm=g1_29 --ee=dex3 --sim
+
+# Teleoperation with real robot + recording
+python teleop/teleop_hand_and_arm.py --arm=g1_29 --ee=dex3 --record
+
+# Different display modes
+python teleop/teleop_hand_and_arm.py --arm=g1_29 --ee=dex3 --display-mode=immersive
+python teleop/teleop_hand_and_arm.py --arm=g1_29 --ee=dex3 --display-mode=ego
+```
+
+### Keyboard Controls
+
+| Key | Action |
+|-----|--------|
+| `r` | Start teleoperation |
+| `s` | Start/stop recording |
+| `q` | Quit |
+
+### CLI Arguments
+
+| Argument | Options | Description |
+|----------|---------|-------------|
+| `--arm` | g1_29, g1_23, h1, h1_2 | Robot type |
+| `--ee` | dex1, dex3, inspire | End effector |
+| `--input-mode` | hand, controller | Input method |
+| `--display-mode` | immersive, ego, pass-through | VR display mode |
+| `--sim` | flag | Simulation mode |
+| `--record` | flag | Enable recording |
+| `--frequency` | int (default: 30) | Control frequency |
+
+### Data Output
+
+Recorded data is saved for imitation learning:
+```
+recordings/
+├── episode_001/
+│   ├── joint_positions.npy
+│   ├── joint_velocities.npy
+│   ├── hand_positions.npy
+│   └── camera_images/
+```
+
+## unitree_sim_isaaclab — Manipulation Simulation
+
+### Purpose
+
+Isaac Lab-based simulation for **manipulation tasks** (pick-place, stacking). Integrates with xr_teleoperate for dataset collection and augmentation.
+
+### Available Tasks
+
+**G1-29dof Tasks (15 total):**
+
+| Task Type | End Effectors | Description |
+|-----------|---------------|-------------|
+| `Pick-Place-Cylinder` | Dex1, Dex3, Inspire | Pick up cylinder, place at target |
+| `Pick-Place-RedBlock` | Dex1, Dex3, Inspire | Pick up red block |
+| `Stack-RgyBlock` | Dex1, Dex3, Inspire | Stack colored blocks |
+| `Move-Cylinder-Wholebody` | Dex1, Dex3, Inspire | Move while walking |
+| `Pick-RedBlock-into-Drawer` | Dex1, Dex3 | Place block in drawer |
+
+**H1-2 Tasks (6 total):** Pick-Place and Stack with Inspire hand
+
+### Directory Structure
+
+```
+unitree_sim_isaaclab/
+├── sim_main.py              ← Main entry point
+├── tasks/
+│   ├── g1_tasks/            # 15 G1 task definitions
+│   ├── h1-2_tasks/          # 6 H1-2 task definitions
+│   ├── common_config/       # Robot/camera configs
+│   ├── common_observations/ # State observations
+│   ├── common_rewards/      # Reward functions
+│   └── common_termination/  # Task completion conditions
+├── dds/                     # DDS communication layer
+├── action_provider/         # Action sources (DDS, replay)
+├── image_server/            # Camera streaming
+└── requirements.txt
+```
+
+### Environment Setup
+
+```bash
+# 1. Create conda environment
+conda create -n unitree_sim_env python=3.11 -y
+conda activate unitree_sim_env
+
+# 2. Install PyTorch with CUDA
+pip install torch==2.7.0 torchvision==0.22.0 torchaudio==2.7.0 --index-url https://download.pytorch.org/whl/cu126
+
+# 3. Install Isaac Sim 5.0.0
+pip install --upgrade pip
+pip install "isaacsim[all,extscache]==5.0.0" --extra-index-url https://pypi.nvidia.com
+
+# 4. Install Isaac Lab 2.2.0 (separate from unitree_rl_lab's v2.3.0!)
+cd /home/dias/Documents/unitree
+git clone https://github.com/isaac-sim/IsaacLab.git IsaacLab_v2.2
+cd IsaacLab_v2.2
+git checkout v2.2.0
+./isaaclab.sh --install
+
+# 5. Build cyclonedds (required for unitree_sdk2_python)
+cd /home/dias/Documents/unitree
+git clone https://github.com/eclipse-cyclonedds/cyclonedds -b releases/0.10.x
+cd cyclonedds && mkdir build install && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
+
+# 6. Install unitree_sdk2_python
+cd /home/dias/Documents/unitree/unitree_sdk2_python
+export CYCLONEDDS_HOME="/home/dias/Documents/unitree/cyclonedds/install"
+pip install -e .
+
+# 7. Fix dependency conflicts
+pip install numpy==1.26.0 packaging==23.0 sentry-sdk==1.43.0
+
+# 8. Install project requirements and download assets
+cd /home/dias/Documents/unitree/unitree_sim_isaaclab
+pip install -r requirements.txt
+. fetch_assets.sh
+```
+
+### Isaac Lab Versions
+
+**Important**: Two separate Isaac Lab installations are required:
+
+| Project | Isaac Lab | Path |
+|---------|-----------|------|
+| unitree_rl_lab | v2.3.0 | `/home/dias/Documents/unitree/IsaacLab/` |
+| unitree_sim_isaaclab | v2.2.0 | `/home/dias/Documents/unitree/IsaacLab_v2.2/` |
+
+### Commands
+
+```bash
+conda activate unitree_sim_env
+cd unitree_sim_isaaclab
+
+# Run simulation with DDS teleoperation
+python sim_main.py --device gpu --enable_cameras \
+  --task Isaac-PickPlace-Cylinder-G129-Dex3-Joint \
+  --enable_dex3_dds --robot_type g129
+
+# Replay recorded data
+python sim_main.py --device gpu \
+  --task Isaac-PickPlace-Cylinder-G129-Dex3-Joint \
+  --replay --file_path "/path/to/recorded_data"
+
+# Generate augmented dataset
+python sim_main.py --device gpu \
+  --task Isaac-PickPlace-Cylinder-G129-Dex3-Joint \
+  --generate_data --generate_data_dir "./augmented_data" \
+  --modify_light --modify_camera
+
+# Headless mode (no GUI, faster)
+python sim_main.py --headless ...
+
+# Keyboard control for testing
+python send_commands_keyboard.py
+```
+
+### CLI Arguments
+
+| Argument | Description |
+|----------|-------------|
+| `--device cpu/gpu` | Compute device |
+| `--task <name>` | Task name (see task list) |
+| `--enable_dex1_dds` | Enable 2-finger gripper DDS |
+| `--enable_dex3_dds` | Enable 3-finger hand DDS |
+| `--enable_inspire_dds` | Enable Inspire hand DDS |
+| `--robot_type g129/h1_2` | Robot type |
+| `--enable_cameras` | Enable camera observations |
+| `--headless` | No GUI mode |
+| `--replay` | Replay mode |
+| `--file_path` | Path to replay data |
+| `--generate_data` | Data generation mode |
+| `--generate_data_dir` | Output directory |
+| `--modify_light` | Augment lighting |
+| `--modify_camera` | Augment camera angles |
+| `--step_hz` | Control frequency (default: 100) |
+
+### Task Naming Convention
+
+```
+Isaac-<TaskType>-<Object>-<Robot>-<EndEffector>-<ControlMode>
+
+Examples:
+- Isaac-PickPlace-Cylinder-G129-Dex3-Joint
+- Isaac-Stack-RgyBlock-G129-Inspire-Joint
+- Isaac-Move-Cylinder-G129-Dex1-Wholebody
+```
+
+### DDS Integration
+
+Same DDS protocol as real robots:
+
+| Topic | Direction | Description |
+|-------|-----------|-------------|
+| `rt/lowcmd` | → Sim | Joint commands |
+| `rt/lowstate` | ← Sim | Joint states |
+| Hand-specific topics | ↔ | Dex3, Gripper, Inspire commands |
+
+**Domain ID**: Simulation uses `domain_id=1`
+
+## Project Comparison
+
+| Aspect | unitree_rl_lab | unitree_sim_isaaclab | xr_teleoperate |
+|--------|----------------|---------------------|----------------|
+| **Purpose** | RL training (locomotion) | Manipulation simulation | VR teleoperation |
+| **Control** | RL policy | DDS commands | VR controllers |
+| **Tasks** | Walking, dancing | Pick-place, stacking | Data collection |
+| **Isaac Sim** | 5.1.0 | 5.0.0 | Not needed |
+| **Output** | policy.onnx | Dataset | Dataset |
+| **Robot Focus** | Legs + whole body | Arms + hands | Arms + hands |
+
+## Complete Data Pipeline
+
+```
+┌─────────────────────┐
+│   xr_teleoperate    │  ← Operator controls robot via VR
+│  (data collection)  │
+└──────────┬──────────┘
+           │ recorded trajectories
+           ▼
+┌─────────────────────┐
+│ unitree_sim_isaaclab│  ← Replay + augmentation
+│ (simulation/augment)│     (lighting, camera angles)
+└──────────┬──────────┘
+           │ augmented dataset
+           ▼
+┌─────────────────────┐
+│   unitree_rl_lab    │  ← Train policy (imitation/RL)
+│     (training)      │
+└──────────┬──────────┘
+           │ policy.onnx
+           ▼
+┌─────────────────────┐
+│  Real Robot/MuJoCo  │  ← Deploy trained policy
+│    (deployment)     │
+└─────────────────────┘
+```
+
+### When to Use Each Project
+
+| Goal | Project |
+|------|---------|
+| Train walking/running | unitree_rl_lab |
+| Train dancing (mimic) | unitree_rl_lab |
+| Collect manipulation data | xr_teleoperate |
+| Replay/augment data | unitree_sim_isaaclab |
+| Train manipulation policy | unitree_sim_isaaclab + RL |
+| Deploy to real robot | unitree_sdk2 + policy.onnx |
+
+
+===== FILE: ./unitree_rl_lab/deploy/robots/b2/CMakeLists.txt =====
+cmake_minimum_required(VERSION 3.12)
+project(b2_controller)
+
+find_package(Boost REQUIRED COMPONENTS program_options)
+find_package(yaml-cpp REQUIRED)
+
+include_directories(
+  /usr/include/eigen3
+  /usr/local/include/ddscxx # dds
+  /usr/local/include/iceoryx/v2.0.2 # dds
+  include
+  ${PROJECT_SOURCE_DIR}/../../thirdparty/onnxruntime-linux-x64-1.22.0/include
+  ${PROJECT_SOURCE_DIR}/../../include/
+)
+
+link_libraries(
+  unitree_sdk2 ddsc ddscxx rt pthread # dds
+  libboost_program_options.a libyaml-cpp.a fmt
+  ${PROJECT_SOURCE_DIR}/../../thirdparty/onnxruntime-linux-x64-1.22.0/lib/libonnxruntime.so
+)
+
+file(GLOB_RECURSE ADD_SRC_LIST
+  src/*.cpp
+)
+
+add_library(${PROJECT_NAME}_lib ${ADD_SRC_LIST})
+link_libraries(${PROJECT_NAME}_lib)
+
+add_executable(b2_ctrl main.cpp)
+
+===== FILE: ./unitree_rl_lab/deploy/robots/b2/config/config.yaml =====
+FSM:
+  _: # enabled fsms
+    Passive:
+      id: 1
+    FixStand:
+      id: 2
+    Velocity:
+      id: 3
+      type: RLBase
+  Passive:
+    transitions: 
+      FixStand: LT + A.on_pressed
+    mode: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    kd: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+  FixStand:
+    transitions: 
+      Passive: LT + B.on_pressed
+      Velocity: start.on_pressed
+    kp: [400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 400]
+    kd: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+    ts: [0, 1, 3]
+    qs: [
+      [],
+      [0.0, 1.36, -2.65, 0.0, 1.36, -2.65, 0.0, 1.36, -2.65, 0.0, 1.36, -2.65],
+      [0., 0.8, -1.5, 0., 0.8, -1.5, 0., 0.8, -1.5, 0., 0.8, -1.5],
+    ]
+  Velocity:
+    transitions: 
+      Passive: LT + B.on_pressed
+    policy_dir: ../../../logs/rsl_rl/unitree_b2_velocity
+
+
+===== FILE: ./unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeCache.txt =====
+# This is the CMakeCache file.
+# For build in directory: /home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build
+# It was generated by CMake: /usr/bin/cmake
+# You can edit this file to change values found and used by cmake.
+# If you do not want to change any of the values, simply exit the editor.
+# If you do want to change a value, simply edit, save, and exit the editor.
+# The syntax for the file is as follows:
+# KEY:TYPE=VALUE
+# KEY is the name of a variable in the cache.
+# TYPE is a hint to GUIs for the type of VALUE, DO NOT EDIT TYPE!.
+# VALUE is the current value for the KEY.
+
+########################
+# EXTERNAL cache entries
+########################
+
+//The directory containing a CMake configuration file for Boost.
+Boost_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0
+
+//Path to a file.
+Boost_INCLUDE_DIR:PATH=/usr/include
+
+Boost_PROGRAM_OPTIONS_LIBRARY_RELEASE:STRING=/usr/lib/x86_64-linux-gnu/libboost_program_options.so.1.74.0
+
+//Path to a program.
+CMAKE_ADDR2LINE:FILEPATH=/usr/bin/addr2line
+
+//Path to a program.
+CMAKE_AR:FILEPATH=/usr/bin/ar
+
+//Choose the type of build, options are: None Debug Release RelWithDebInfo
+// MinSizeRel ...
+CMAKE_BUILD_TYPE:STRING=
+
+//Enable/Disable color output during build.
+CMAKE_COLOR_MAKEFILE:BOOL=ON
+
+//CXX compiler
+CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++
+
+//A wrapper around 'ar' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_CXX_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-11
+
+//A wrapper around 'ranlib' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_CXX_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-11
+
+//Flags used by the CXX compiler during all build types.
+CMAKE_CXX_FLAGS:STRING=
+
+//Flags used by the CXX compiler during DEBUG builds.
+CMAKE_CXX_FLAGS_DEBUG:STRING=-g
+
+//Flags used by the CXX compiler during MINSIZEREL builds.
+CMAKE_CXX_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+
+//Flags used by the CXX compiler during RELEASE builds.
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+
+//Flags used by the CXX compiler during RELWITHDEBINFO builds.
+CMAKE_CXX_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+
+//C compiler
+CMAKE_C_COMPILER:FILEPATH=/usr/bin/cc
+
+//A wrapper around 'ar' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_C_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-11
+
+//A wrapper around 'ranlib' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_C_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-11
+
+//Flags used by the C compiler during all build types.
+CMAKE_C_FLAGS:STRING=
+
+//Flags used by the C compiler during DEBUG builds.
+CMAKE_C_FLAGS_DEBUG:STRING=-g
+
+//Flags used by the C compiler during MINSIZEREL builds.
+CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+
+//Flags used by the C compiler during RELEASE builds.
+CMAKE_C_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+
+//Flags used by the C compiler during RELWITHDEBINFO builds.
+CMAKE_C_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+
+//Path to a program.
+CMAKE_DLLTOOL:FILEPATH=CMAKE_DLLTOOL-NOTFOUND
+
+//Flags used by the linker during all build types.
+CMAKE_EXE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during DEBUG builds.
+CMAKE_EXE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during MINSIZEREL builds.
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during RELEASE builds.
+CMAKE_EXE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during RELWITHDEBINFO builds.
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Enable/Disable output of compile commands during generation.
+CMAKE_EXPORT_COMPILE_COMMANDS:BOOL=
+
+//Install path prefix, prepended onto install directories.
+CMAKE_INSTALL_PREFIX:PATH=/usr/local
+
+//Path to a program.
+CMAKE_LINKER:FILEPATH=/usr/bin/ld
+
+//Path to a program.
+CMAKE_MAKE_PROGRAM:FILEPATH=/usr/bin/gmake
+
+//Flags used by the linker during the creation of modules during
+// all build types.
+CMAKE_MODULE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of modules during
+// DEBUG builds.
+CMAKE_MODULE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of modules during
+// MINSIZEREL builds.
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELEASE builds.
+CMAKE_MODULE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELWITHDEBINFO builds.
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Path to a program.
+CMAKE_NM:FILEPATH=/usr/bin/nm
+
+//Path to a program.
+CMAKE_OBJCOPY:FILEPATH=/usr/bin/objcopy
+
+//Path to a program.
+CMAKE_OBJDUMP:FILEPATH=/usr/bin/objdump
+
+//Value Computed by CMake
+CMAKE_PROJECT_DESCRIPTION:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_HOMEPAGE_URL:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_NAME:STATIC=g1_23dof_controller
+
+//Path to a program.
+CMAKE_RANLIB:FILEPATH=/usr/bin/ranlib
+
+//Path to a program.
+CMAKE_READELF:FILEPATH=/usr/bin/readelf
+
+//Flags used by the linker during the creation of shared libraries
+// during all build types.
+CMAKE_SHARED_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during DEBUG builds.
+CMAKE_SHARED_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during MINSIZEREL builds.
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELEASE builds.
+CMAKE_SHARED_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELWITHDEBINFO builds.
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//If set, runtime paths are not added when installing shared libraries,
+// but are added when building.
+CMAKE_SKIP_INSTALL_RPATH:BOOL=NO
+
+//If set, runtime paths are not added when using shared libraries.
+CMAKE_SKIP_RPATH:BOOL=NO
+
+//Flags used by the linker during the creation of static libraries
+// during all build types.
+CMAKE_STATIC_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during DEBUG builds.
+CMAKE_STATIC_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during MINSIZEREL builds.
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELEASE builds.
+CMAKE_STATIC_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELWITHDEBINFO builds.
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Path to a program.
+CMAKE_STRIP:FILEPATH=/usr/bin/strip
+
+//If this value is on, makefiles will be generated without the
+// .SILENT directive, and all commands will be echoed to the console
+// during the make.  This is useful for debugging only. With Visual
+// Studio IDE projects all commands are done without /nologo.
+CMAKE_VERBOSE_MAKEFILE:BOOL=FALSE
+
+//The directory containing a CMake configuration file for boost_headers.
+boost_headers_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/boost_headers-1.74.0
+
+//The directory containing a CMake configuration file for boost_program_options.
+boost_program_options_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/boost_program_options-1.74.0
+
+//Value Computed by CMake
+g1_23dof_controller_BINARY_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build
+
+//Value Computed by CMake
+g1_23dof_controller_IS_TOP_LEVEL:STATIC=ON
+
+//Value Computed by CMake
+g1_23dof_controller_SOURCE_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof
+
+//The directory containing a CMake configuration file for yaml-cpp.
+yaml-cpp_DIR:PATH=/home/akylbek/miniconda3/lib/cmake/yaml-cpp
+
+
+########################
+# INTERNAL cache entries
+########################
+
+//ADVANCED property for variable: Boost_DIR
+Boost_DIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_ADDR2LINE
+CMAKE_ADDR2LINE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_AR
+CMAKE_AR-ADVANCED:INTERNAL=1
+//This is the directory where this CMakeCache.txt was created
+CMAKE_CACHEFILE_DIR:INTERNAL=/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build
+//Major version of cmake used to create the current loaded cache
+CMAKE_CACHE_MAJOR_VERSION:INTERNAL=3
+//Minor version of cmake used to create the current loaded cache
+CMAKE_CACHE_MINOR_VERSION:INTERNAL=22
+//Patch version of cmake used to create the current loaded cache
+CMAKE_CACHE_PATCH_VERSION:INTERNAL=1
+//ADVANCED property for variable: CMAKE_COLOR_MAKEFILE
+CMAKE_COLOR_MAKEFILE-ADVANCED:INTERNAL=1
+//Path to CMake executable.
+CMAKE_COMMAND:INTERNAL=/usr/bin/cmake
+//Path to cpack program executable.
+CMAKE_CPACK_COMMAND:INTERNAL=/usr/bin/cpack
+//Path to ctest program executable.
+CMAKE_CTEST_COMMAND:INTERNAL=/usr/bin/ctest
+//ADVANCED property for variable: CMAKE_CXX_COMPILER
+CMAKE_CXX_COMPILER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_AR
+CMAKE_CXX_COMPILER_AR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_RANLIB
+CMAKE_CXX_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS
+CMAKE_CXX_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_DEBUG
+CMAKE_CXX_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_MINSIZEREL
+CMAKE_CXX_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELEASE
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELWITHDEBINFO
+CMAKE_CXX_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER
+CMAKE_C_COMPILER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER_AR
+CMAKE_C_COMPILER_AR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER_RANLIB
+CMAKE_C_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS
+CMAKE_C_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_DEBUG
+CMAKE_C_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_MINSIZEREL
+CMAKE_C_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELEASE
+CMAKE_C_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELWITHDEBINFO
+CMAKE_C_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_DLLTOOL
+CMAKE_DLLTOOL-ADVANCED:INTERNAL=1
+//Executable file format
+CMAKE_EXECUTABLE_FORMAT:INTERNAL=ELF
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS
+CMAKE_EXE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_DEBUG
+CMAKE_EXE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_MINSIZEREL
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELEASE
+CMAKE_EXE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXPORT_COMPILE_COMMANDS
+CMAKE_EXPORT_COMPILE_COMMANDS-ADVANCED:INTERNAL=1
+//Name of external makefile project generator.
+CMAKE_EXTRA_GENERATOR:INTERNAL=
+//Name of generator.
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+//Generator instance identifier.
+CMAKE_GENERATOR_INSTANCE:INTERNAL=
+//Name of generator platform.
+CMAKE_GENERATOR_PLATFORM:INTERNAL=
+//Name of generator toolset.
+CMAKE_GENERATOR_TOOLSET:INTERNAL=
+//Source directory with the top level CMakeLists.txt file for this
+// project
+CMAKE_HOME_DIRECTORY:INTERNAL=/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof
+//Install .so files without execute permission.
+CMAKE_INSTALL_SO_NO_EXE:INTERNAL=1
+//ADVANCED property for variable: CMAKE_LINKER
+CMAKE_LINKER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MAKE_PROGRAM
+CMAKE_MAKE_PROGRAM-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS
+CMAKE_MODULE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_DEBUG
+CMAKE_MODULE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELEASE
+CMAKE_MODULE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_NM
+CMAKE_NM-ADVANCED:INTERNAL=1
+//number of local generators
+CMAKE_NUMBER_OF_MAKEFILES:INTERNAL=1
+//ADVANCED property for variable: CMAKE_OBJCOPY
+CMAKE_OBJCOPY-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_OBJDUMP
+CMAKE_OBJDUMP-ADVANCED:INTERNAL=1
+//Platform information initialized
+CMAKE_PLATFORM_INFO_INITIALIZED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_RANLIB
+CMAKE_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_READELF
+CMAKE_READELF-ADVANCED:INTERNAL=1
+//Path to CMake installation.
+CMAKE_ROOT:INTERNAL=/usr/share/cmake-3.22
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS
+CMAKE_SHARED_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_DEBUG
+CMAKE_SHARED_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELEASE
+CMAKE_SHARED_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_INSTALL_RPATH
+CMAKE_SKIP_INSTALL_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_RPATH
+CMAKE_SKIP_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS
+CMAKE_STATIC_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_DEBUG
+CMAKE_STATIC_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELEASE
+CMAKE_STATIC_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STRIP
+CMAKE_STRIP-ADVANCED:INTERNAL=1
+//uname command
+CMAKE_UNAME:INTERNAL=/usr/bin/uname
+//ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
+CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
+//Details about finding Boost
+FIND_PACKAGE_MESSAGE_DETAILS_Boost:INTERNAL=[/usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake][cfound components: program_options ][v1.74.0()]
+//ADVANCED property for variable: boost_headers_DIR
+boost_headers_DIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: boost_program_options_DIR
+boost_program_options_DIR-ADVANCED:INTERNAL=1
+
+
+
+===== FILE: ./unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/g1_23dof_controller_lib.dir/link.txt =====
+/usr/bin/ar qc libg1_23dof_controller_lib.a CMakeFiles/g1_23dof_controller_lib.dir/src/State_Mimic.cpp.o CMakeFiles/g1_23dof_controller_lib.dir/src/State_RLBase.cpp.o CMakeFiles/g1_23dof_controller_lib.dir/src/State_Replay.cpp.o
+/usr/bin/ranlib libg1_23dof_controller_lib.a
+
+
+===== FILE: ./unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/g1_ctrl.dir/link.txt =====
+/usr/bin/c++ CMakeFiles/g1_ctrl.dir/main.cpp.o -o g1_ctrl  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/../../thirdparty/onnxruntime-linux-x64-1.22.0/lib -lunitree_sdk2 -lddsc -lddscxx -lrt -lpthread -Wl,-Bstatic -lboost_program_options -lyaml-cpp -Wl,-Bdynamic -lfmt ../../../thirdparty/onnxruntime-linux-x64-1.22.0/lib/libonnxruntime.so.1.22.0 libg1_23dof_controller_lib.a -lunitree_sdk2 -lddsc -lddscxx -lrt -lpthread -Wl,-Bstatic -lboost_program_options -lyaml-cpp -Wl,-Bdynamic -lfmt ../../../thirdparty/onnxruntime-linux-x64-1.22.0/lib/libonnxruntime.so.1.22.0 
+
+
+===== FILE: ./unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/TargetDirectories.txt =====
+/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/g1_23dof_controller_lib.dir
+/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/g1_ctrl.dir
+/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build/CMakeFiles/rebuild_cache.dir
+
+
+===== FILE: ./unitree_rl_lab/deploy/robots/g1_23dof/CMakeLists.txt =====
+cmake_minimum_required(VERSION 3.12)
+project(g1_23dof_controller)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Boost REQUIRED COMPONENTS program_options)
+find_package(yaml-cpp REQUIRED)
+
+include_directories(
+  /usr/include/eigen3
+  /usr/local/include/ddscxx # dds
+  /usr/local/include/iceoryx/v2.0.2 # dds
+  include
+  ${PROJECT_SOURCE_DIR}/../../thirdparty/onnxruntime-linux-x64-1.22.0/include
+  ${PROJECT_SOURCE_DIR}/../../include/
+)
+
+link_libraries(
+  unitree_sdk2 ddsc ddscxx rt pthread # dds
+  libboost_program_options.a libyaml-cpp.a fmt
+  ${PROJECT_SOURCE_DIR}/../../thirdparty/onnxruntime-linux-x64-1.22.0/lib/libonnxruntime.so.1.22.0
+)
+
+file(GLOB_RECURSE ADD_SRC_LIST
+  ${PROJECT_SOURCE_DIR}/src/*.cpp
+)
+
+add_library(${PROJECT_NAME}_lib ${ADD_SRC_LIST})
+link_libraries(${PROJECT_NAME}_lib)
+
+add_executable(g1_ctrl main.cpp)
+
+===== FILE: ./unitree_rl_lab/deploy/robots/g1_23dof/config/config.yaml =====
+FSM:
+  _: # enabled fsms
+    Passive:
+      id: 1
+    FixStand:
+      id: 2
+    Velocity:
+      id: 3
+      type: RLBase
+    Mimic_Bata_Dias:
+      id: 104
+      type: Mimic
+    Mimic_Gangnam_Style:
+      id: 105
+      type: Mimic
+    Mimic_Dance_102:

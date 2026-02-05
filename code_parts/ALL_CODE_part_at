@@ -1,0 +1,3000 @@
+
+- **Publisher** - отправляет команды роботу
+- **Subscriber** - получает состояние робота
+
+Пример подписки (Python)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+    from unitree_sdk2py.core.channel import (
+        ChannelSubscriber,
+        ChannelFactoryInitialize
+    )
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+
+    # Инициализация
+    ChannelFactoryInitialize(0, "enp56s0")
+
+    # Создание подписчика
+    sub = ChannelSubscriber("rt/lowstate", LowState_)
+    sub.Init()
+
+    # Чтение (блокирующее)
+    msg = sub.Read()
+
+Пример публикации (Python)
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+    from unitree_sdk2py.core.channel import (
+        ChannelPublisher,
+        ChannelFactoryInitialize
+    )
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+
+    ChannelFactoryInitialize(0, "enp56s0")
+
+    pub = ChannelPublisher("rt/lowcmd", LowCmd_)
+    pub.Init()
+
+    cmd = LowCmd_()
+    # ... заполнение команды ...
+    pub.Write(cmd)
+
+Структура LowState
+------------------
+
+.. code-block:: python
+
+    msg.imu_state.quaternion    # [w, x, y, z]
+    msg.imu_state.gyroscope     # [wx, wy, wz]
+    msg.imu_state.accelerometer # [ax, ay, az]
+
+    msg.motor_state[i].q        # позиция мотора i
+    msg.motor_state[i].dq       # скорость мотора i
+    msg.motor_state[i].tau_est  # момент мотора i
+
+Структура LowCmd
+----------------
+
+.. code-block:: python
+
+    cmd.motor_cmd[i].q    # целевая позиция
+    cmd.motor_cmd[i].dq   # целевая скорость
+    cmd.motor_cmd[i].tau  # момент (feedforward)
+    cmd.motor_cmd[i].kp   # коэффициент P
+    cmd.motor_cmd[i].kd   # коэффициент D
+
+Формула управления мотором:
+
+.. code-block:: text
+
+    τ = kp * (q_target - q_current) + kd * (dq_target - dq_current) + τ_ff
+
+Цикл управления
+---------------
+
+Типичная частота управления: 200-500 Hz
+
+.. code-block:: python
+
+    import time
+
+    CONTROL_FREQ = 200  # Hz
+    dt = 1.0 / CONTROL_FREQ
+
+    while True:
+        start = time.time()
+
+        # 1. Чтение состояния
+        state = sub.Read()
+
+        # 2. Вычисление команды
+        cmd = compute_command(state)
+
+        # 3. Отправка команды
+        pub.Write(cmd)
+
+        # 4. Ожидание до следующего цикла
+        elapsed = time.time() - start
+        if elapsed < dt:
+            time.sleep(dt - elapsed)
+
+Следующие шаги
+--------------
+
+- :doc:`fsm_states` - FSM состояния робота
+- :doc:`sensors` - Работа с сенсорами
+- :doc:`low_level` - Низкоуровневое управление
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/programming/fsm_states.rst.txt =====
+FSM состояния робота
+====================
+
+Робот G1 управляется через конечный автомат (Finite State Machine).
+
+Состояния G1
+------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 25 60
+
+   * - FSM ID
+     - Состояние
+     - Описание
+   * - 0
+     - ZeroTorque
+     - Нулевой момент на всех моторах
+   * - 1
+     - Damp
+     - Демпфирование (мягкое сопротивление)
+   * - 2
+     - Squat
+     - Приседание
+   * - 3
+     - Sit
+     - Сидячее положение
+   * - 4
+     - StandUp
+     - Подъём из сидячего положения
+   * - 500
+     - Start
+     - Начальное состояние
+
+Переключение состояний (Python)
+-------------------------------
+
+.. code-block:: python
+
+    from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+
+    client = LocoClient()
+    client.SetTimeout(10.0)
+    client.Init()
+
+    # Переход в демпфирование
+    client.Damp()
+
+    # Встать
+    client.StandUp()
+
+    # Начать движение
+    client.Start()
+
+    # Остановка (нулевой момент)
+    client.ZeroTorque()
+
+Граф переходов
+--------------
+
+.. code-block:: text
+
+    ┌───────────┐
+    │ ZeroTorque│◄──────────────────┐
+    └─────┬─────┘                   │
+          │                         │
+          ▼                         │
+    ┌───────────┐                   │
+    │   Damp    │                   │
+    └─────┬─────┘                   │
+          │                         │
+          ▼                         │
+    ┌───────────┐     ┌───────────┐│
+    │  StandUp  │────►│   Start   ││
+    └─────┬─────┘     └─────┬─────┘│
+          │                 │      │
+          ▼                 │      │
+    ┌───────────┐           │      │
+    │   Squat   │◄──────────┘      │
+    └─────┬─────┘                  │
+          │                        │
+          ▼                        │
+    ┌───────────┐                  │
+    │    Sit    │──────────────────┘
+    └───────────┘
+
+Важные замечания
+----------------
+
+.. warning::
+
+   - Всегда переходите через промежуточные состояния
+   - Не пропускайте StandUp при подъёме
+   - При аварии используйте ZeroTorque или Damp
+
+Пример безопасного запуска
+--------------------------
+
+.. code-block:: python
+
+    import time
+
+    def safe_startup(client):
+        """Безопасная последовательность запуска."""
+        print("Переход в Damp...")
+        client.Damp()
+        time.sleep(1.0)
+
+        print("Вставание...")
+        client.StandUp()
+        time.sleep(3.0)
+
+        print("Запуск локомоции...")
+        client.Start()
+        time.sleep(1.0)
+
+        print("Готов к управлению!")
+
+    def safe_shutdown(client):
+        """Безопасная остановка."""
+        print("Остановка...")
+        client.Squat()
+        time.sleep(2.0)
+
+        print("Садимся...")
+        client.Sit()
+        time.sleep(2.0)
+
+        print("Демпфирование...")
+        client.Damp()
+
+Управление движением
+--------------------
+
+После перехода в Start можно управлять движением:
+
+.. code-block:: python
+
+    # Скорость: vx, vy, omega_z
+    client.Move(
+        vx=0.5,      # вперёд 0.5 м/с
+        vy=0.0,      # вбок
+        omega=0.0    # поворот
+    )
+
+    # Остановка
+    client.Move(0, 0, 0)
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/programming/low_level.rst.txt =====
+Низкоуровневое управление
+=========================
+
+Низкоуровневое управление позволяет напрямую контролировать моторы.
+
+.. danger::
+
+   Низкоуровневое управление может повредить робота!
+   Используйте только если понимаете что делаете.
+   Начните с симуляции.
+
+PD-контроллер
+-------------
+
+Каждый мотор управляется PD-контроллером:
+
+.. math::
+
+   \tau = k_p (q_{target} - q_{current}) + k_d (\dot{q}_{target} - \dot{q}_{current}) + \tau_{ff}
+
+Где:
+
+- :math:`k_p` - пропорциональный коэффициент
+- :math:`k_d` - дифференциальный коэффициент
+- :math:`\tau_{ff}` - момент прямой связи (feedforward)
+
+Базовый пример
+--------------
+
+.. code-block:: python
+
+    from unitree_sdk2py.core.channel import (
+        ChannelPublisher,
+        ChannelSubscriber,
+        ChannelFactoryInitialize
+    )
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_, LowState_
+    import time
+
+    # Инициализация
+    ChannelFactoryInitialize(1, "lo")  # симуляция
+
+    pub = ChannelPublisher("rt/lowcmd", LowCmd_)
+    pub.Init()
+
+    sub = ChannelSubscriber("rt/lowstate", LowState_)
+    sub.Init()
+
+    # Параметры
+    KP = 50.0
+    KD = 5.0
+
+    def send_command(target_positions):
+        cmd = LowCmd_()
+
+        for i, target_q in enumerate(target_positions):
+            cmd.motor_cmd[i].q = target_q
+            cmd.motor_cmd[i].dq = 0.0
+            cmd.motor_cmd[i].tau = 0.0
+            cmd.motor_cmd[i].kp = KP
+            cmd.motor_cmd[i].kd = KD
+
+        pub.Write(cmd)
+
+Плавное движение
+----------------
+
+.. code-block:: python
+
+    import numpy as np
+
+    def interpolate(start, end, steps):
+        """Линейная интерполяция."""
+        return np.linspace(start, end, steps)
+
+    def smooth_move(pub, sub, target, duration=2.0, freq=200):
+        """Плавное перемещение в целевую позицию."""
+        # Читаем текущую позицию
+        state = sub.Read()
+        current = [state.motor_state[i].q for i in range(len(target))]
+
+        steps = int(duration * freq)
+
+        for step in range(steps):
+            t = step / steps
+
+            # Интерполяция
+            cmd = LowCmd_()
+            for i in range(len(target)):
+                q = current[i] + t * (target[i] - current[i])
+                cmd.motor_cmd[i].q = q
+                cmd.motor_cmd[i].kp = KP
+                cmd.motor_cmd[i].kd = KD
+
+            pub.Write(cmd)
+            time.sleep(1.0 / freq)
+
+Безопасные лимиты
+-----------------
+
+.. code-block:: python
+
+    # Лимиты для G1 (примерные, уточните в документации)
+    JOINT_LIMITS = {
+        'hip_roll': (-0.5, 0.5),
+        'hip_pitch': (-1.5, 1.5),
+        'knee': (-0.1, 2.5),
+        'ankle': (-0.5, 0.5),
+    }
+
+    MAX_VELOCITY = 10.0  # рад/с
+    MAX_TORQUE = 50.0    # Нм
+
+    def safe_command(q, dq, tau, limits):
+        """Обрезка команды до безопасных значений."""
+        q = np.clip(q, limits[0], limits[1])
+        dq = np.clip(dq, -MAX_VELOCITY, MAX_VELOCITY)
+        tau = np.clip(tau, -MAX_TORQUE, MAX_TORQUE)
+        return q, dq, tau
+
+Пример: качание ноги
+--------------------
+
+.. code-block:: python
+
+    import math
+
+    def ankle_swing(pub, duration=5.0, amplitude=0.3, freq_hz=1.0):
+        """Качание лодыжки синусоидой."""
+        ANKLE_ID = 4  # левая лодыжка pitch
+
+        rate = 200  # Hz
+        dt = 1.0 / rate
+        t = 0
+
+        while t < duration:
+            # Синусоидальная траектория
+            q_target = amplitude * math.sin(2 * math.pi * freq_hz * t)
+
+            cmd = LowCmd_()
+            cmd.motor_cmd[ANKLE_ID].q = q_target
+            cmd.motor_cmd[ANKLE_ID].kp = 30.0
+            cmd.motor_cmd[ANKLE_ID].kd = 3.0
+
+            pub.Write(cmd)
+
+            time.sleep(dt)
+            t += dt
+
+Режим нулевого момента
+----------------------
+
+Для "расслабления" робота:
+
+.. code-block:: python
+
+    def zero_torque(pub, num_motors=29):
+        """Перевод всех моторов в режим нулевого момента."""
+        cmd = LowCmd_()
+
+        for i in range(num_motors):
+            cmd.motor_cmd[i].q = 0.0
+            cmd.motor_cmd[i].dq = 0.0
+            cmd.motor_cmd[i].tau = 0.0
+            cmd.motor_cmd[i].kp = 0.0  # Ключевое: kp = 0
+            cmd.motor_cmd[i].kd = 0.0  # kd = 0
+
+        pub.Write(cmd)
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/programming/sensors.rst.txt =====
+Работа с сенсорами
+==================
+
+Робот оснащён различными сенсорами для обратной связи.
+
+IMU (Инерциальный модуль)
+-------------------------
+
+Чтение данных IMU:
+
+.. code-block:: python
+
+    state = sub.Read()
+    imu = state.imu_state
+
+    # Ориентация (кватернион)
+    quat = imu.quaternion  # [w, x, y, z]
+
+    # Угловые скорости
+    gyro = imu.gyroscope   # [wx, wy, wz] рад/с
+
+    # Линейные ускорения
+    accel = imu.accelerometer  # [ax, ay, az] м/с²
+
+Конвертация кватерниона в углы Эйлера:
+
+.. code-block:: python
+
+    import numpy as np
+
+    def quat_to_euler(q):
+        """Кватернион [w,x,y,z] -> углы [roll, pitch, yaw]."""
+        w, x, y, z = q
+
+        # Roll (x-axis rotation)
+        sinr_cosp = 2 * (w * x + y * z)
+        cosr_cosp = 1 - 2 * (x * x + y * y)
+        roll = np.arctan2(sinr_cosp, cosr_cosp)
+
+        # Pitch (y-axis rotation)
+        sinp = 2 * (w * y - z * x)
+        pitch = np.arcsin(np.clip(sinp, -1, 1))
+
+        # Yaw (z-axis rotation)
+        siny_cosp = 2 * (w * z + x * y)
+        cosy_cosp = 1 - 2 * (y * y + z * z)
+        yaw = np.arctan2(siny_cosp, cosy_cosp)
+
+        return roll, pitch, yaw
+
+Энкодеры моторов
+----------------
+
+.. code-block:: python
+
+    state = sub.Read()
+
+    for i in range(29):  # G1-29dof
+        motor = state.motor_state[i]
+
+        q = motor.q         # позиция [рад]
+        dq = motor.dq       # скорость [рад/с]
+        tau = motor.tau_est # оценка момента [Нм]
+        temp = motor.temperature  # температура
+
+        print(f"Motor {i}: pos={q:.2f}, vel={dq:.2f}, tau={tau:.2f}")
+
+Маппинг моторов G1-29dof
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 40 50
+
+   * - ID
+     - Название
+     - Описание
+   * - 0-5
+     - Левая нога
+     - hip_roll, hip_yaw, hip_pitch, knee, ankle_pitch, ankle_roll
+   * - 6-11
+     - Правая нога
+     - аналогично
+   * - 12-18
+     - Левая рука
+     - 7 DOF
+   * - 19-25
+     - Правая рука
+     - 7 DOF
+   * - 26-28
+     - Торс
+     - waist
+
+Контактные датчики
+------------------
+
+.. code-block:: python
+
+    state = sub.Read()
+
+    # Силы на стопах (если доступны)
+    foot_force = state.foot_force  # [LF, RF, LH, RH]
+
+Температурный мониторинг
+------------------------
+
+.. code-block:: python
+
+    def check_overheating(state, threshold=60):
+        """Проверка перегрева моторов."""
+        overheated = []
+        for i, motor in enumerate(state.motor_state):
+            if motor.temperature > threshold:
+                overheated.append((i, motor.temperature))
+        return overheated
+
+    # Использование
+    hot_motors = check_overheating(state)
+    if hot_motors:
+        print(f"Перегрев! Моторы: {hot_motors}")
+
+Пример: логирование данных
+--------------------------
+
+.. code-block:: python
+
+    import csv
+    import time
+
+    def log_sensors(sub, filename, duration=10.0):
+        """Запись данных сенсоров в CSV."""
+        with open(filename, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(['time', 'roll', 'pitch', 'yaw',
+                           'motor0_q', 'motor0_dq'])
+
+            start = time.time()
+            while time.time() - start < duration:
+                state = sub.Read()
+                if state:
+                    imu = state.imu_state
+                    roll, pitch, yaw = quat_to_euler(imu.quaternion)
+
+                    writer.writerow([
+                        time.time() - start,
+                        roll, pitch, yaw,
+                        state.motor_state[0].q,
+                        state.motor_state[0].dq
+                    ])
+
+                time.sleep(0.01)  # 100 Hz
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/quickstart/index.rst.txt =====
+Быстрый старт
+=============
+
+Этот раздел поможет вам начать работу с роботом Unitree без программирования.
+
+Поддерживаемые роботы
+---------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 15 30 35
+
+   * - Робот
+     - DOF
+     - Тип
+     - Назначение
+   * - G1
+     - 23/29
+     - Гуманоид
+     - Исследования, манипуляция
+   * - H1 / H1-2
+     - -
+     - Гуманоид
+     - Логистика, патрулирование
+   * - Go2
+     - -
+     - Квадропед
+     - Патрулирование, исследование
+   * - B2
+     - -
+     - Квадропед
+     - Промышленные задачи
+
+Перед началом работы
+--------------------
+
+1. **Зарядите робота** - убедитесь что батарея заряжена минимум на 50%
+2. **Освободите пространство** - минимум 3x3 метра свободного места
+3. **Подготовьте пульт** - зарядите джойстик (Xbox/Switch/DS4)
+4. **Прочитайте раздел безопасности** - :doc:`safety`
+
+Включение робота G1
+-------------------
+
+1. Установите робота в положение "сидя" на полу или подставке
+2. Нажмите кнопку питания на спине робота
+3. Дождитесь загрузки (около 30-60 секунд)
+4. LED индикаторы должны загореться
+
+.. warning::
+
+   Никогда не включайте робота в положении стоя!
+   Робот может упасть при инициализации.
+
+Следующие шаги
+--------------
+
+- :doc:`joystick` - Управление с джойстика
+- :doc:`safety` - Техника безопасности
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/quickstart/joystick.rst.txt =====
+Управление джойстиком
+=====================
+
+Роботы Unitree поддерживают управление с геймпадов Xbox, Nintendo Switch Pro
+и DualShock 4.
+
+Подключение джойстика
+---------------------
+
+Для симуляции (MuJoCo)
+~~~~~~~~~~~~~~~~~~~~~~
+
+1. Подключите джойстик к ПК по USB или Bluetooth
+2. Проверьте подключение::
+
+    ls /dev/input/js*
+
+3. В файле ``unitree_mujoco/simulate/config.yaml`` укажите тип джойстика::
+
+    joystick_type: xbox  # или switch, ds4
+
+Для реального робота
+~~~~~~~~~~~~~~~~~~~~
+
+Джойстик подключается к PC1 (RockChip) робота через Bluetooth или USB.
+
+Базовые команды (G1-29dof)
+--------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Комбинация
+     - Действие
+   * - LT + D-pad вверх
+     - Встать (FixStand)
+   * - RB + X
+     - Ходьба (Velocity mode)
+   * - LT + B
+     - Остановка (Passive)
+   * - Left Stick
+     - Движение вперёд/назад/вбок
+   * - Right Stick
+     - Поворот
+
+Танцевальные режимы (G1-29dof)
+------------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Комбинация
+     - Действие
+   * - LT + A
+     - Bata Dias танец
+   * - LT + D-pad влево
+     - Gangnam Style
+   * - LT + D-pad вниз
+     - Dance 102
+
+Раскладка кнопок Xbox
+---------------------
+
+::
+
+    Раскладка Xbox Controller:
+
+            LB    RB
+         LT          RT
+
+          (Y)
+       (X)   (B)     Right Stick
+          (A)
+
+       Left Stick    D-pad
+                    ↑
+                  ← · →
+                    ↓
+
+Схема управления
+----------------
+
+.. code-block:: text
+
+    Left Stick:
+    ↑ - Вперёд (forward velocity)
+    ↓ - Назад (backward velocity)
+    ← - Влево (lateral velocity)
+    → - Вправо (lateral velocity)
+
+    Right Stick:
+    ← - Поворот влево (yaw rate)
+    → - Поворот вправо (yaw rate)
+
+Важные замечания
+----------------
+
+.. warning::
+
+   - Всегда начинайте с режима FixStand перед переходом в ходьбу
+   - Не делайте резких движений стиками
+   - При падении немедленно нажмите LT + B для остановки
+
+.. tip::
+
+   Для более плавного управления используйте медленные,
+   постепенные движения стиков.
+
+Устранение проблем
+------------------
+
+**Джойстик не определяется:**
+
+1. Проверьте подключение: ``ls /dev/input/js*``
+2. Установите драйвера: ``sudo apt install joystick``
+3. Протестируйте: ``jstest /dev/input/js0``
+
+**Робот не реагирует на команды:**
+
+1. Проверьте что робот в правильном режиме (FixStand)
+2. Убедитесь что контроллер запущен
+3. Проверьте соединение DDS
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/quickstart/safety.rst.txt =====
+Техника безопасности
+====================
+
+Работа с роботами Unitree требует соблюдения правил безопасности.
+
+Общие правила
+-------------
+
+.. danger::
+
+   Роботы Unitree - это мощные машины с быстрыми движениями!
+   Несоблюдение техники безопасности может привести к травмам.
+
+1. **Рабочая зона**
+
+   - Минимум 3x3 метра свободного пространства
+   - Ровный, нескользкий пол
+   - Отсутствие препятствий и острых предметов
+
+2. **Экстренная остановка**
+
+   - Всегда держите джойстик наготове
+   - Комбинация LT + B - экстренная остановка
+   - Знайте где находится кнопка питания
+
+3. **Батарея**
+
+   - Не используйте при заряде ниже 20%
+   - Не оставляйте заряжаться без присмотра
+   - При вздутии батареи немедленно прекратите использование
+
+Запрещено
+---------
+
+.. warning::
+
+   - Включать робота в положении стоя
+   - Работать с роботом в одиночку (первое время)
+   - Использовать вблизи людей без опыта
+   - Оставлять робота без присмотра во включённом состоянии
+   - Работать на мокрой или скользкой поверхности
+
+FSM состояния безопасности (G1)
+-------------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 25 60
+
+   * - FSM ID
+     - Состояние
+     - Описание
+   * - 0
+     - ZeroTorque
+     - Нулевой момент - робот "расслаблен"
+   * - 1
+     - Damp
+     - Демпфирование - мягкое сопротивление
+   * - 2
+     - Squat
+     - Приседание
+   * - 3
+     - Sit
+     - Сидеть
+   * - 4
+     - StandUp
+     - Встать
+
+При возникновении проблем
+-------------------------
+
+1. **Робот не отвечает:**
+
+   - Нажмите LT + B для перехода в Passive режим
+   - Если не помогает - выключите питание
+
+2. **Робот падает:**
+
+   - Не пытайтесь поймать робота руками!
+   - Уберите людей из зоны падения
+   - После падения проверьте на повреждения
+
+3. **Перегрев:**
+
+   - Прекратите работу
+   - Дайте остыть 15-20 минут
+   - Проверьте температуру моторов через SDK
+
+Чек-лист перед работой
+----------------------
+
+.. code-block:: text
+
+   [ ] Батарея заряжена (>50%)
+   [ ] Рабочая зона свободна
+   [ ] Джойстик заряжен и подключён
+   [ ] Знаю как экстренно остановить
+   [ ] Робот в безопасном положении (сидя)
+   [ ] Рядом есть помощник (для новичков)
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/reference/robots.rst.txt =====
+Справочник по роботам
+=====================
+
+G1 (Гуманоид)
+-------------
+
+.. list-table::
+   :widths: 30 70
+
+   * - Тип
+     - Гуманоид
+   * - DOF
+     - 23 или 29
+   * - IDL
+     - unitree_hg
+   * - Рост
+     - ~1.3 м
+   * - Масса
+     - ~35 кг
+
+**Конфигурации:**
+
+- **G1-23dof** - базовая версия
+- **G1-29dof** - расширенная с 7-DOF руками
+
+**Моторы G1-29dof:**
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 25 25 40
+
+   * - ID
+     - Сустав
+     - Joint Name
+     - Лимиты (рад)
+   * - 0
+     - Левое бедро roll
+     - left_hip_roll
+     - [-0.5, 0.5]
+   * - 1
+     - Левое бедро yaw
+     - left_hip_yaw
+     - [-0.5, 0.5]
+   * - 2
+     - Левое бедро pitch
+     - left_hip_pitch
+     - [-1.5, 1.5]
+   * - 3
+     - Левое колено
+     - left_knee
+     - [-0.1, 2.5]
+   * - 4
+     - Левая лодыжка pitch
+     - left_ankle_pitch
+     - [-0.5, 0.5]
+   * - 5
+     - Левая лодыжка roll
+     - left_ankle_roll
+     - [-0.3, 0.3]
+   * - 6-11
+     - Правая нога
+     - right_*
+     - аналогично
+   * - 12-18
+     - Левая рука
+     - left_arm_*
+     - 7 DOF
+   * - 19-25
+     - Правая рука
+     - right_arm_*
+     - 7 DOF
+   * - 26-28
+     - Торс
+     - waist_*
+     - 3 DOF
+
+H1 / H1-2 (Гуманоид)
+--------------------
+
+.. list-table::
+   :widths: 30 70
+
+   * - Тип
+     - Гуманоид
+   * - IDL
+     - unitree_hg
+   * - Рост
+     - ~1.8 м
+   * - Масса
+     - ~47 кг
+
+Go2 (Квадропед)
+---------------
+
+.. list-table::
+   :widths: 30 70
+
+   * - Тип
+     - Квадропед
+   * - DOF
+     - 12
+   * - IDL
+     - unitree_go
+   * - Масса
+     - ~15 кг
+
+**Моторы Go2:**
+
+- 0-2: Передняя левая нога (hip, thigh, calf)
+- 3-5: Передняя правая нога
+- 6-8: Задняя левая нога
+- 9-11: Задняя правая нога
+
+B2 (Квадропед)
+--------------
+
+.. list-table::
+   :widths: 30 70
+
+   * - Тип
+     - Квадропед промышленный
+   * - IDL
+     - unitree_go
+   * - Масса
+     - ~60 кг
+   * - Грузоподъёмность
+     - ~40 кг
+
+Scene файлы (MuJoCo)
+--------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 30 50
+
+   * - Робот
+     - Файл
+     - Путь
+   * - G1
+     - scene.xml
+     - unitree_mujoco/robots/g1/
+   * - G1-23dof
+     - scene_23dof.xml
+     - unitree_mujoco/robots/g1/
+   * - G1-29dof
+     - scene_29dof.xml
+     - unitree_mujoco/robots/g1/
+   * - Go2
+     - scene.xml
+     - unitree_mujoco/robots/go2/
+   * - H1
+     - scene.xml
+     - unitree_mujoco/robots/h1/
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/reference/topics.rst.txt =====
+DDS Топики
+==========
+
+Список основных DDS топиков для коммуникации с роботом.
+
+Топики состояния
+----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Топик
+     - Описание
+   * - rt/lowstate
+     - Низкоуровневое состояние (IMU, моторы)
+   * - rt/lf/lowstate
+     - Альтернативный топик состояния
+   * - rt/sportmodestate
+     - Состояние спортивного режима
+   * - rt/wirelesscontroller
+     - Данные беспроводного контроллера
+
+Топики команд
+-------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Топик
+     - Описание
+   * - rt/lowcmd
+     - Низкоуровневые команды моторам
+   * - rt/sportmodecmd
+     - Команды спортивного режима
+   * - rt/api/sport/request
+     - High-level API запросы
+
+Структура LowState
+------------------
+
+.. code-block:: python
+
+    class LowState:
+        # IMU
+        imu_state:
+            quaternion: [w, x, y, z]    # ориентация
+            gyroscope: [wx, wy, wz]     # угловые скорости (рад/с)
+            accelerometer: [ax, ay, az] # ускорения (м/с²)
+
+        # Моторы (массив)
+        motor_state[i]:
+            q: float          # позиция (рад)
+            dq: float         # скорость (рад/с)
+            ddq: float        # ускорение (рад/с²)
+            tau_est: float    # оценка момента (Нм)
+            temperature: int  # температура (°C)
+
+        # Контакты
+        foot_force: [LF, RF, LH, RH]  # силы на ногах
+
+Структура LowCmd
+----------------
+
+.. code-block:: python
+
+    class LowCmd:
+        motor_cmd[i]:
+            q: float     # целевая позиция (рад)
+            dq: float    # целевая скорость (рад/с)
+            tau: float   # feedforward момент (Нм)
+            kp: float    # P коэффициент
+            kd: float    # D коэффициент
+
+Формула управления::
+
+    τ = kp * (q_target - q) + kd * (dq_target - dq) + τ_ff
+
+Domain ID
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - ID
+     - Использование
+   * - 0
+     - Реальный робот
+   * - 1
+     - Симуляция MuJoCo/Isaac
+
+IDL типы
+--------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 30 40
+
+   * - Робот
+     - IDL модуль
+     - Импорт
+   * - G1, H1
+     - unitree_hg
+     - ``from unitree_sdk2py.idl.unitree_hg.msg.dds_ import *``
+   * - Go2, B2
+     - unitree_go
+     - ``from unitree_sdk2py.idl.unitree_go.msg.dds_ import *``
+
+Просмотр топиков
+----------------
+
+Для просмотра активных топиков используйте::
+
+    cyclonedds ps
+
+Пример вывода::
+
+    participant  topic                    type
+    -----------  -----                    ----
+    robot        rt/lowstate              unitree_hg::msg::dds_::LowState_
+    robot        rt/lowcmd                unitree_hg::msg::dds_::LowCmd_
+    controller   rt/lowstate              unitree_hg::msg::dds_::LowState_
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/reference/troubleshooting.rst.txt =====
+Устранение проблем
+==================
+
+Общие проблемы
+--------------
+
+Нет соединения с роботом
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Симптомы:** ping не проходит, топики не видны
+
+**Решения:**
+
+1. Проверьте физическое подключение::
+
+    ip link show
+
+2. Настройте IP::
+
+    sudo ip addr add 192.168.123.99/24 dev enp56s0
+    sudo ip link set enp56s0 up
+
+3. Проверьте firewall::
+
+    sudo ufw disable
+
+4. Пропингуйте робота::
+
+    ping 192.168.123.161
+
+DDS топики не видны
+~~~~~~~~~~~~~~~~~~~
+
+**Симптомы:** ``cyclonedds ps`` пустой
+
+**Решения:**
+
+1. Проверьте Domain ID (0 для робота, 1 для симуляции)
+
+2. Проверьте интерфейс::
+
+    # Для робота
+    ChannelFactoryInitialize(0, "enp56s0")
+
+    # Для симуляции
+    ChannelFactoryInitialize(1, "lo")
+
+3. Убедитесь в совместимости CycloneDDS версий
+
+C++ SDK: "Lost connection!"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Симптомы:** SDK показывает ошибку, но топики видны
+
+**Причина:** Несовместимость встроенного CycloneDDS
+
+**Решение:** Используйте Python SDK:
+
+.. code-block:: python
+
+    from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+
+    ChannelFactoryInitialize(0, "enp56s0")
+    sub = ChannelSubscriber("rt/lowstate", LowState_)
+    sub.Init()
+    msg = sub.Read()  # Работает!
+
+Проблемы симуляции
+------------------
+
+MuJoCo не запускается
+~~~~~~~~~~~~~~~~~~~~~
+
+**Симптомы:** Ошибка при запуске ./unitree_mujoco
+
+**Решения:**
+
+1. Проверьте симлинк::
+
+    ls -la unitree_mujoco/simulate/mujoco
+
+2. Пересоздайте::
+
+    ln -sf ~/.mujoco/mujoco-3.3.6 mujoco
+
+3. Проверьте OpenGL::
+
+    glxinfo | grep "OpenGL version"
+
+Контроллер не подключается к симулятору
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Решения:**
+
+1. Проверьте config.yaml::
+
+    domain_id: 1
+    interface: lo
+
+2. Запускайте с ``--network lo``::
+
+    ./g1_ctrl --network lo
+
+Проблемы обучения
+-----------------
+
+CUDA out of memory
+~~~~~~~~~~~~~~~~~~
+
+**Решения:**
+
+1. Уменьшите num_envs::
+
+    ./unitree_rl_lab.sh -t --task ... --num_envs 1024
+
+2. Используйте меньший batch size в конфиге
+
+GLIBC ошибка
+~~~~~~~~~~~~
+
+**Симптомы:** ``GLIBC_2.35 not found``
+
+**Причина:** Ubuntu 20.04 не поддерживается
+
+**Решение:** Обновитесь до Ubuntu 22.04
+
+Проблемы деплоя
+---------------
+
+Робот падает при активации политики
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Решения:**
+
+1. Проверьте параметры в deploy.yaml
+
+2. Уменьшите action scale::
+
+    action:
+      scales:
+        position: 0.15  # было 0.25
+
+3. Увеличьте kd::
+
+    control:
+      kd: 8.0  # было 5.0
+
+Дёрганые движения
+~~~~~~~~~~~~~~~~~
+
+**Решения:**
+
+1. Увеличьте kd демпфирования
+
+2. Проверьте частоту управления (должна быть стабильной)
+
+3. Проверьте нормализацию наблюдений
+
+Логи и отладка
+--------------
+
+Логирование Python SDK
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+    import logging
+    logging.basicConfig(level=logging.DEBUG)
+
+Проверка DDS
+~~~~~~~~~~~~
+
+::
+
+    cyclonedds ps -a  # подробный вывод
+
+Мониторинг моторов
+~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+    def monitor_motors(sub, duration=5.0):
+        import time
+        start = time.time()
+        while time.time() - start < duration:
+            state = sub.Read()
+            if state:
+                for i, m in enumerate(state.motor_state[:6]):
+                    print(f"M{i}: q={m.q:.2f} dq={m.dq:.2f} T={m.temperature}")
+            time.sleep(0.1)
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/rl/deploy.rst.txt =====
+Деплой политики
+===============
+
+Перенос обученной политики на реального робота или в MuJoCo.
+
+Экспорт в ONNX
+--------------
+
+После обучения экспортируйте политику::
+
+    ./unitree_rl_lab.sh -e --task Unitree-G1-29dof-Velocity \
+        --load_run 2024-01-01_12-00-00
+
+Файлы сохраняются в::
+
+    logs/rsl_rl/<task>/<run>/exported/
+    ├── policy.onnx      # политика
+    └── params/
+        └── deploy.yaml  # параметры нормализации
+
+Копирование на робота
+---------------------
+
+Скопируйте файлы в директорию контроллера::
+
+    cp -r exported/* unitree_rl_lab/deploy/robots/g1_29dof/config/policy/velocity/v1/
+
+Структура должна быть::
+
+    config/policy/velocity/v1/
+    ├── exported/
+    │   └── policy.onnx
+    └── params/
+        └── deploy.yaml
+
+Сборка контроллера
+------------------
+
+::
+
+    cd unitree_rl_lab/deploy/robots/g1_29dof
+    mkdir build && cd build
+    cmake .. && make -j4
+
+Для ARM64 (Jetson)::
+
+    # Измените в CMakeLists.txt путь к ONNX Runtime:
+    # onnxruntime-linux-aarch64-1.22.0
+
+Тестирование в MuJoCo
+---------------------
+
+1. Запустите симулятор::
+
+    cd unitree_mujoco/simulate/build
+    ./unitree_mujoco
+
+2. Запустите контроллер::
+
+    cd unitree_rl_lab/deploy/robots/g1_29dof/build
+    ./g1_ctrl --network lo
+
+3. Активируйте политику через джойстик (RB + X)
+
+Деплой на реального робота
+--------------------------
+
+.. danger::
+
+   Тестируйте политику в симуляции перед запуском на реальном роботе!
+
+1. Подключитесь к роботу (см. :doc:`/installation/network`)
+
+2. Запустите контроллер::
+
+    ./g1_ctrl --network enp56s0
+
+3. Последовательность запуска:
+
+   - LT + D-pad вверх → FixStand (встать)
+   - Подождите стабилизации
+   - RB + X → Velocity (активация политики)
+
+Конфигурация деплоя
+-------------------
+
+Файл ``config/config.yaml``::
+
+    fsm:
+      states:
+        - name: Passive
+          key: LT+B
+        - name: FixStand
+          key: LT+D-pad_up
+        - name: Velocity
+          key: RB+X
+          policy: velocity/v1
+
+    joystick:
+      type: xbox
+      deadzone: 0.1
+
+Параметры политики
+------------------
+
+Файл ``params/deploy.yaml``::
+
+    observation:
+      scales:
+        lin_vel: 2.0
+        ang_vel: 0.25
+        dof_pos: 1.0
+        dof_vel: 0.05
+      clip: 100.0
+
+    action:
+      scales:
+        position: 0.25
+      clip: 100.0
+
+    control:
+      kp: 50.0
+      kd: 5.0
+
+Устранение проблем
+------------------
+
+**Робот падает:**
+
+- Проверьте параметры нормализации в deploy.yaml
+- Уменьшите action scale
+- Увеличьте kd для демпфирования
+
+**Дёрганые движения:**
+
+- Увеличьте kd
+- Проверьте частоту управления (должна быть 200+ Hz)
+
+**Политика не активируется:**
+
+- Проверьте путь к policy.onnx
+- Убедитесь что ONNX Runtime правильной архитектуры
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/rl/isaac_lab_setup.rst.txt =====
+Установка Isaac Lab
+===================
+
+Isaac Lab - платформа для обучения с подкреплением от NVIDIA.
+
+Требования
+----------
+
+**Аппаратные:**
+
+- NVIDIA GPU (RTX 3070+ рекомендуется)
+- 16+ GB RAM
+- 50+ GB свободного места
+
+**Программные:**
+
+- Ubuntu 22.04 (GLIBC 2.35+)
+- NVIDIA Driver 535.129+
+- Python 3.10+
+
+.. warning::
+
+   Ubuntu 20.04 НЕ поддерживается из-за старой версии GLIBC.
+
+Установка Isaac Sim
+-------------------
+
+1. Установите Omniverse Launcher с `nvidia.com/omniverse <https://www.nvidia.com/omniverse>`_
+
+2. Через Launcher установите Isaac Sim 4.x
+
+3. Проверьте установку::
+
+    ~/.local/share/ov/pkg/isaac-sim-*/isaac-sim.sh
+
+Установка Isaac Lab
+-------------------
+
+1. Клонируйте репозиторий::
+
+    git clone https://github.com/isaac-sim/IsaacLab.git
+    cd IsaacLab
+    git checkout v2.3.0
+
+2. Создайте conda окружение::
+
+    conda create -n env_isaaclab python=3.10
+    conda activate env_isaaclab
+
+3. Установите Isaac Lab::
+
+    ./isaaclab.sh --install
+
+4. Проверьте установку::
+
+    python -c "import omni.isaac.lab; print('OK')"
+
+Установка unitree_rl_lab
+------------------------
+
+1. Перейдите в директорию::
+
+    cd unitree_rl_lab
+
+2. Установите зависимости::
+
+    pip install -r requirements.txt
+
+3. Проверьте доступные задачи::
+
+    ./unitree_rl_lab.sh -h
+
+Конфигурация
+------------
+
+Основные конфиги в ``unitree_rl_lab/source/``:
+
+- ``envs/`` - определения окружений
+- ``tasks/`` - задачи для обучения
+- ``configs/`` - гиперпараметры
+
+Устранение проблем
+------------------
+
+**GLIBC ошибка:**
+
+Требуется Ubuntu 22.04. На 20.04 Isaac Sim 5.x не работает.
+
+**CUDA out of memory:**
+
+Уменьшите ``num_envs``::
+
+    ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --num_envs 1024
+
+**Драйвер не найден:**
+
+::
+
+    nvidia-smi  # проверьте версию
+    sudo apt install nvidia-driver-535
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/rl/training.rst.txt =====
+Обучение политик
+================
+
+Обучение политик движения с помощью PPO алгоритма.
+
+Доступные задачи
+----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Задача
+     - Описание
+   * - Unitree-G1-29dof-Velocity
+     - Ходьба G1 29DOF
+   * - Unitree-G1-23dof-Velocity
+     - Ходьба G1 23DOF
+   * - Unitree-G1-29dof-Mimic-Gangnam-Style
+     - Танец Gangnam Style
+   * - Unitree-G1-29dof-Mimic-Dance-102
+     - Танец Dance 102
+   * - Unitree-Go2-Velocity
+     - Ходьба Go2
+
+Запуск обучения
+---------------
+
+Базовая команда::
+
+    cd unitree_rl_lab
+    ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --headless
+
+Параметры:
+
+- ``-t`` - режим обучения (train)
+- ``--headless`` - без визуализации (быстрее)
+- ``--num_envs 4096`` - количество параллельных окружений
+
+С визуализацией::
+
+    ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity --num_envs 64
+
+Мониторинг
+----------
+
+TensorBoard::
+
+    tensorboard --logdir logs/rsl_rl/
+
+Метрики:
+
+- ``mean_reward`` - средняя награда
+- ``mean_episode_length`` - длина эпизода
+- ``policy_loss`` - функция потерь политики
+- ``value_loss`` - функция потерь критика
+
+Обучение Mimic (танцы)
+----------------------
+
+Для обучения танцев нужны motion capture данные::
+
+    ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Mimic-Gangnam-Style --headless
+
+Данные mocap должны быть в формате, совместимом с роботом.
+
+Гиперпараметры
+--------------
+
+Основные гиперпараметры в конфиге задачи:
+
+.. code-block:: python
+
+    class PPOConfig:
+        learning_rate = 3e-4
+        num_steps = 24          # шагов до обновления
+        num_epochs = 5          # эпох PPO
+        clip_param = 0.2        # PPO clipping
+        entropy_coef = 0.01     # энтропийный бонус
+        gamma = 0.99            # дисконт
+        lam = 0.95              # GAE lambda
+
+Продолжение обучения
+--------------------
+
+Из чекпоинта::
+
+    ./unitree_rl_lab.sh -t --task Unitree-G1-29dof-Velocity \
+        --resume --load_run 2024-01-01_12-00-00
+
+Экспорт политики
+----------------
+
+После обучения экспортируйте в ONNX::
+
+    ./unitree_rl_lab.sh -e --task Unitree-G1-29dof-Velocity \
+        --load_run 2024-01-01_12-00-00
+
+Политика сохранится в ``exported/policy.onnx``.
+
+Советы по обучению
+------------------
+
+1. **Начните с малого** - сначала ``num_envs=1024``, потом увеличивайте
+
+2. **Мониторьте метрики** - reward должна расти, loss стабилизироваться
+
+3. **Используйте curriculum** - постепенно усложняйте задачу
+
+4. **Сохраняйте чекпоинты** - автоматически каждые N итераций
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/simulation/controllers.rst.txt =====
+Контроллеры для симуляции
+=========================
+
+Доступные контроллеры
+---------------------
+
+Для каждого робота есть предварительно скомпилированный контроллер с
+обученными политиками.
+
+G1-29dof
+~~~~~~~~
+
+Сборка::
+
+    cd unitree_rl_lab/deploy/robots/g1_29dof
+    mkdir build && cd build
+    cmake .. && make -j4
+
+Запуск::
+
+    ./g1_ctrl --network lo
+
+Доступные политики:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Политика
+     - Путь
+   * - Ходьба
+     - ``config/policy/velocity/v0/exported/policy.onnx``
+   * - Gangnam Style
+     - ``config/policy/mimic/gangnam_style/exported/policy.onnx``
+   * - Dance 102
+     - ``config/policy/mimic/dance_102/exported/policy.onnx``
+   * - Bata Dias
+     - ``config/policy/mimic/bata_dias/exported/policy.onnx``
+
+G1-23dof
+~~~~~~~~
+
+Сборка аналогична. Политики в ``g1_23dof/config/policy/``.
+
+Архитектура контроллера
+-----------------------
+
+.. code-block:: text
+
+    ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+    │  Джойстик   │────►│     FSM     │────►│   Policy    │
+    │   Input     │     │  Manager    │     │   (ONNX)    │
+    └─────────────┘     └─────────────┘     └──────┬──────┘
+                                                   │
+                        ┌─────────────┐            │
+                        │  DDS Topic  │◄───────────┘
+                        │  rt/lowcmd  │
+                        └─────────────┘
+
+FSM состояния
+-------------
+
+Контроллер использует конечный автомат (FSM):
+
+- **Passive** - пассивный режим, моторы отключены
+- **FixStand** - фиксированная стойка
+- **Velocity** - режим ходьбы с политикой
+- **Mimic** - танцевальные режимы
+
+Переключение через геймпад (см. :doc:`/quickstart/joystick`).
+
+Конфигурация контроллера
+------------------------
+
+Файл ``config/config.yaml`` содержит:
+
+- Маппинг кнопок джойстика
+- Список доступных FSM состояний
+- Пути к политикам
+- Параметры PD-регуляторов
+
+Примечания для aarch64
+----------------------
+
+На ARM64 (например, Jetson) нужно изменить CMakeLists.txt
+для использования правильной версии ONNX Runtime::
+
+    # Заменить x86_64 на aarch64
+    onnxruntime-linux-aarch64-1.22.0
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/simulation/mujoco_setup.rst.txt =====
+Установка MuJoCo симулятора
+===========================
+
+MuJoCo - лёгкий и быстрый симулятор для тестирования без реального робота.
+
+Требования
+----------
+
+- Ubuntu 22.04
+- MuJoCo 3.2.6+
+- CycloneDDS (см. :doc:`/installation/cyclonedds`)
+- CMake 3.16+
+
+Установка MuJoCo
+----------------
+
+1. Скачайте MuJoCo::
+
+    wget https://github.com/google-deepmind/mujoco/releases/download/3.3.6/mujoco-3.3.6-linux-x86_64.tar.gz
+    tar -xzf mujoco-3.3.6-linux-x86_64.tar.gz
+    mv mujoco-3.3.6 ~/.mujoco/
+
+Сборка unitree_mujoco
+---------------------
+
+1. Перейдите в директорию::
+
+    cd unitree_mujoco/simulate
+
+2. Создайте симлинк на MuJoCo::
+
+    ln -sf ~/.mujoco/mujoco-3.3.6 mujoco
+
+3. Соберите проект::
+
+    mkdir build && cd build
+    cmake ..
+    make -j4
+
+Конфигурация
+------------
+
+Отредактируйте ``unitree_mujoco/simulate/config.yaml``:
+
+.. code-block:: yaml
+
+    robot: g1_29dof       # g1, g1_23dof, g1_29dof, go2, h1, h1_2, b2
+    domain_id: 1          # 1 для симуляции
+    interface: lo         # localhost
+    joystick_type: xbox   # xbox, switch, ds4
+
+Доступные роботы
+----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 30 50
+
+   * - Робот
+     - Scene файл
+     - Описание
+   * - g1
+     - scene.xml
+     - G1 базовый
+   * - g1_23dof
+     - scene_23dof.xml
+     - G1 23 степени свободы
+   * - g1_29dof
+     - scene_29dof.xml
+     - G1 29 степеней свободы
+   * - go2
+     - scene.xml
+     - Go2 квадропед
+   * - h1
+     - scene.xml
+     - H1 гуманоид
+   * - b2
+     - scene.xml
+     - B2 квадропед
+
+Следующий шаг
+-------------
+
+- :doc:`mujoco_usage` - Запуск и использование симулятора
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/simulation/mujoco_usage.rst.txt =====
+Использование MuJoCo
+====================
+
+Запуск симуляции
+----------------
+
+Терминал 1: Симулятор
+~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+    cd unitree_mujoco/simulate/build
+    ./unitree_mujoco
+
+Откроется окно с 3D-визуализацией робота.
+
+Терминал 2: Контроллер
+~~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+    cd unitree_rl_lab/deploy/robots/g1_29dof/build
+    ./g1_ctrl --network lo
+
+Управление джойстиком
+---------------------
+
+После запуска обоих процессов используйте джойстик:
+
+1. **LT + D-pad вверх** - встать (FixStand)
+2. **RB + X** - режим ходьбы
+3. **Left stick** - движение
+4. **Right stick** - поворот
+
+Интерфейс MuJoCo
+----------------
+
+Камера
+~~~~~~
+
+- **Левая кнопка мыши** - вращение камеры
+- **Правая кнопка мыши** - панорамирование
+- **Колёсико** - зум
+
+Клавиши
+~~~~~~~
+
+- **Space** - пауза/продолжение
+- **Backspace** - сброс симуляции
+- **Tab** - переключение UI панелей
+- **Ctrl+R** - сброс позиции робота
+
+Проверка работы
+---------------
+
+Проверьте что DDS топики активны::
+
+    cyclonedds ps
+
+Должны быть видны топики:
+
+- ``rt/lowstate`` - состояние робота
+- ``rt/lowcmd`` - команды управления
+
+Устранение проблем
+------------------
+
+**Симулятор не запускается:**
+
+- Проверьте симлинк на MuJoCo
+- Убедитесь что OpenGL работает: ``glxinfo | grep "OpenGL"``
+
+**Контроллер не подключается:**
+
+- Проверьте ``domain_id: 1`` в config.yaml
+- Убедитесь что используете ``--network lo``
+
+**Робот не реагирует:**
+
+- Перезапустите оба процесса
+- Проверьте что джойстик определился: ``ls /dev/input/js*``
+
+
+===== FILE: ./unitree_wiki/source/conf.py =====
+# Configuration file for the Sphinx documentation builder.
+
+# -- Project information -----------------------------------------------------
+project = 'Unitree Wiki'
+copyright = '2025, Unitree Robotics'
+author = 'Akylbek'
+release = '1.0.0'
+
+# -- General configuration ---------------------------------------------------
+extensions = [
+    'sphinx.ext.autodoc',
+    'sphinx.ext.viewcode',
+    'sphinx.ext.todo',
+]
+
+templates_path = ['_templates']
+exclude_patterns = []
+
+# Русский язык
+language = 'ru'
+
+# -- Options for HTML output -------------------------------------------------
+html_theme = 'sphinx_rtd_theme'
+html_static_path = ['_static']
+
+html_theme_options = {
+    'navigation_depth': 4,
+    'collapse_navigation': False,
+    'sticky_navigation': True,
+    'includehidden': True,
+    'titles_only': False,
+    'logo_only': False,
+    'prev_next_buttons_location': 'bottom',
+}
+
+# -- Extension configuration -------------------------------------------------
+todo_include_todos = True
+
+
+===== FILE: ./xr_teleoperate/assets/brainco_hand/brainco.yml =====
+left:
+  type: DexPilot # or vector
+  urdf_path: brainco_hand/brainco_left.urdf
+
+  # Target refers to the retargeting target, which is the robot hand
+  target_joint_names: 
+    [
+      "left_thumb_metacarpal_joint",
+      "left_thumb_proximal_joint",
+      "left_index_proximal_joint",
+      "left_middle_proximal_joint",
+      "left_ring_proximal_joint",
+      "left_pinky_proximal_joint",
+    ]
+
+  # for DexPilot type
+  wrist_link_name: "base_link"
+  finger_tip_link_names: [ "left_thumb_tip",  "left_index_tip", "left_middle_tip", "left_ring_tip", "left_pinky_tip" ]
+  # If you do not know exactly how it is used, please leave it to None for default.
+  target_link_human_indices_dexpilot: [[ 9, 14, 19, 24, 14, 19, 24, 19, 24, 24,  0,  0,  0,  0,  0], [ 4,  4,  4,  4,  9, 9,  9, 14, 14, 19,  4,  9, 14, 19, 24]]
+
+  # for vector type
+  target_origin_link_names: ["base_link", "base_link", "base_link", "base_link", "base_link"]
+  target_task_link_names: [ "left_thumb_tip",  "left_index_tip", "left_middle_tip", "left_ring_tip", "left_pinky_tip" ]
+  target_link_human_indices_vector: [ [ 0, 0, 0, 0, 0 ], [ 4, 9, 14, 19, 24 ] ]
+
+  # Scaling factor for vector retargeting only
+  # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+  scaling_factor: 1.00
+  # A smaller alpha means stronger filtering, i.e. more smooth but also larger latency
+  low_pass_alpha: 0.2
+
+right:
+  type: DexPilot # or vector
+  urdf_path: brainco_hand/brainco_right.urdf
+
+  # Target refers to the retargeting target, which is the robot hand
+  target_joint_names: 
+    [
+      "right_thumb_metacarpal_joint",
+      "right_thumb_proximal_joint",
+      "right_index_proximal_joint",
+      "right_middle_proximal_joint",
+      "right_ring_proximal_joint",
+      "right_pinky_proximal_joint",
+    ]
+  # for DexPilot type
+  wrist_link_name: "base_link"
+  finger_tip_link_names: [ "right_thumb_tip",  "right_index_tip", "right_middle_tip", "right_ring_tip", "right_pinky_tip" ]
+  target_link_human_indices_dexpilot: [[ 9, 14, 19, 24, 14, 19, 24, 19, 24, 24,  0,  0,  0,  0,  0], [ 4,  4,  4,  4,  9, 9,  9, 14, 14, 19,  4,  9, 14, 19, 24]]
+  
+  # for vector type
+  target_origin_link_names: ["base_link", "base_link", "base_link", "base_link", "base_link"]
+  target_task_link_names: [ "right_thumb_tip",  "right_index_tip", "right_middle_tip", "right_ring_tip", "right_pinky_tip" ]
+  target_link_human_indices_vector: [ [ 0, 0, 0, 0, 0 ], [ 4, 9, 14, 19, 24 ] ]
+
+  # Scaling factor for vector retargeting only
+  # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+  scaling_factor: 1.00
+  # A smaller alpha means stronger filtering, i.e. more smooth but also larger latency
+  low_pass_alpha: 0.2
+
+
+===== FILE: ./xr_teleoperate/assets/g1/README.md =====
+# Unitree G1 Description (URDF & MJCF)
+
+## Overview
+
+This package includes a universal humanoid robot description (URDF & MJCF) for the [Unitree G1](https://www.unitree.com/g1/), developed by [Unitree Robotics](https://www.unitree.com/).
+
+MJCF/URDF for the G1 robot:
+
+| MJCF/URDF file name           | `mode_machine` | Hip roll reduction ratio | Update status | dof#leg | dof#waist | dof#arm | dof#hand |
+| ----------------------------- | :------------: | :----------------------: | ------------- | :-----: | :-------: | :-----: | :------: |
+| `g1_23dof`                    |       1        |           14.5           | Beta          |   6*2   |     1     |   5*2   |    0     |
+| `g1_29dof`                    |       2        |           14.5           | Beta          |   6*2   |     3     |   7*2   |    0     |
+| `g1_29dof_with_hand`          |       2        |           14.5           | Beta          |   6*2   |     3     |   7*2   |   7*2    |
+| `g1_29dof_lock_waist`         |       3        |           14.5           | Beta          |   6*2   |     1     |   7*2   |    0     |
+| `g1_23dof_rev_1_0`            |       4        |           22.5           | Up-to-date    |   6*2   |     1     |   5*2   |    0     |
+| `g1_29dof_rev_1_0`            |       5        |           22.5           | Up-to-date    |   6*2   |     3     |   7*2   |    0     |
+| `g1_29dof_with_hand_rev_1_0`  |       5        |           22.5           | Up-to-date    |   6*2   |     3     |   7*2   |   7*2    |
+| `g1_29dof_lock_waist_rev_1_0` |       6        |           22.5           | Up-to-date    |   6*2   |     1     |   7*2   |    0     |
+| `g1_dual_arm`                 |       9        |           null           | Up-to-date    |    0    |     0     |   7*2   |    0     |
+
+## Visulization with [MuJoCo](https://github.com/google-deepmind/mujoco)
+
+1. Open MuJoCo Viewer
+
+   ```bash
+   pip install mujoco
+   python -m mujoco.viewer
+   ```
+
+2. Drag and drop the MJCF/URDF model file (`g1_XXX.xml`/`g1_XXX.urdf`) to the MuJoCo Viewer.
+
+## Note for teleoperate
+g1_body29_hand14 is modified from [g1_29dof_with_hand_rev_1_0](https://github.com/unitreerobotics/unitree_ros/blob/master/robots/g1_description/g1_29dof_with_hand_rev_1_0.urdf)
+
+
+===== FILE: ./xr_teleoperate/assets/h1_2/README.md =====
+# Unitree H1 Description (URDF & MJCF)
+
+## Overview
+
+This package includes a streamlined robot description (URDF & MJCF) for the [Unitree H1](https://www.unitree.com/h1/), developed by [Unitree Robotics](https://www.unitree.com/).
+
+<p align="center">
+  <img src="h1_2.png" width="500"/>
+</p>
+
+Unitree H1 have 51 DOFs:
+
+```text
+root [⚓] => /pelvis/
+    left_hip_yaw_joint [⚙+Z] => /left_hip_yaw_link/
+        left_hip_pitch_joint [⚙+Y] => /left_hip_pitch_link/
+            left_hip_roll_joint [⚙+X] => /left_hip_roll_link/
+                left_knee_joint [⚙+Y] => /left_knee_link/
+                    left_ankle_pitch_joint [⚙+Y] => /left_ankle_pitch_link/
+                        left_ankle_roll_joint [⚙+X] => /left_ankle_roll_link/
+    right_hip_yaw_joint [⚙+Z] => /right_hip_yaw_link/
+        right_hip_pitch_joint [⚙+Y] => /right_hip_pitch_link/
+            right_hip_roll_joint [⚙+X] => /right_hip_roll_link/
+                right_knee_joint [⚙+Y] => /right_knee_link/
+                    right_ankle_pitch_joint [⚙+Y] => /right_ankle_pitch_link/
+                        right_ankle_roll_joint [⚙+X] => /right_ankle_roll_link/
+    torso_joint [⚙+Z] => /torso_link/
+        left_shoulder_pitch_joint [⚙+Y] => /left_shoulder_pitch_link/
+            left_shoulder_roll_joint [⚙+X] => /left_shoulder_roll_link/
+                left_shoulder_yaw_joint [⚙+Z] => /left_shoulder_yaw_link/
+                    left_elbow_pitch_joint [⚙+Y] => /left_elbow_pitch_link/
+                        left_elbow_roll_joint [⚙+X] => /left_elbow_roll_link/
+                            left_wrist_pitch_joint [⚙+Y] => /left_wrist_pitch_link/
+                                left_wrist_yaw_joint [⚙+Z] => /left_wrist_yaw_link/
+                                    L_base_link_joint [⚓] => /L_hand_base_link/
+                                        L_thumb_proximal_yaw_joint [⚙+Z] => /L_thumb_proximal_base/
+                                            L_thumb_proximal_pitch_joint [⚙-Z] => /L_thumb_proximal/
+                                                L_thumb_intermediate_joint [⚙-Z] => /L_thumb_intermediate/
+                                                    L_thumb_distal_joint [⚙-Z] => /L_thumb_distal/
+                                        L_index_proximal_joint [⚙-Z] => /L_index_proximal/
+                                            L_index_intermediate_joint [⚙-Z] => /L_index_intermediate/
+                                        L_middle_proximal_joint [⚙-Z] => /L_middle_proximal/
+                                            L_middle_intermediate_joint [⚙-Z] => /L_middle_intermediate/
+                                        L_ring_proximal_joint [⚙-Z] => /L_ring_proximal/
+                                            L_ring_intermediate_joint [⚙-Z] => /L_ring_intermediate/
+                                        L_pinky_proximal_joint [⚙-Z] => /L_pinky_proximal/
+                                            L_pinky_intermediate_joint [⚙-Z] => /L_pinky_intermediate/
+        right_shoulder_pitch_joint [⚙+Y] => /right_shoulder_pitch_link/
+            right_shoulder_roll_joint [⚙+X] => /right_shoulder_roll_link/
+                right_shoulder_yaw_joint [⚙+Z] => /right_shoulder_yaw_link/
+                    right_elbow_pitch_joint [⚙+Y] => /right_elbow_pitch_link/
+                        right_elbow_roll_joint [⚙+X] => /right_elbow_roll_link/
+                            right_wrist_pitch_joint [⚙+Y] => /right_wrist_pitch_link/
+                                right_wrist_yaw_joint [⚙+Z] => /right_wrist_yaw_link/
+                                    R_base_link_joint [⚓] => /R_hand_base_link/
+                                        R_thumb_proximal_yaw_joint [⚙-Z] => /R_thumb_proximal_base/
+                                            R_thumb_proximal_pitch_joint [⚙+Z] => /R_thumb_proximal/
+                                                R_thumb_intermediate_joint [⚙+Z] => /R_thumb_intermediate/
+                                                    R_thumb_distal_joint [⚙+Z] => /R_thumb_distal/
+                                        R_index_proximal_joint [⚙+Z] => /R_index_proximal/
+                                            R_index_intermediate_joint [⚙+Z] => /R_index_intermediate/
+                                        R_middle_proximal_joint [⚙+Z] => /R_middle_proximal/
+                                            R_middle_intermediate_joint [⚙+Z] => /R_middle_intermediate/
+                                        R_ring_proximal_joint [⚙+Z] => /R_ring_proximal/
+                                            R_ring_intermediate_joint [⚙+Z] => /R_ring_intermediate/
+                                        R_pinky_proximal_joint [⚙+Z] => /R_pinky_proximal/
+                                            R_pinky_intermediate_joint [⚙+Z] => /R_pinky_intermediate/
+```
+
+## Visulization with [MuJoCo](https://github.com/google-deepmind/mujoco)
+
+1. Open MuJoCo Viewer
+
+   ```bash
+   pip install mujoco
+   python -m mujoco.viewer
+   ```
+
+2. Drag and drop the MJCF model file (`scene.xml`) to the MuJoCo Viewer.
+
+
+===== FILE: ./xr_teleoperate/assets/inspire_hand/inspire_hand.yml =====
+left:
+  type: DexPilot # or vector
+  urdf_path: inspire_hand/inspire_hand_left.urdf
+
+  # Target refers to the retargeting target, which is the robot hand
+  target_joint_names: 
+    [
+     'L_thumb_proximal_yaw_joint', 
+     'L_thumb_proximal_pitch_joint',
+     'L_index_proximal_joint', 
+     'L_middle_proximal_joint', 
+     'L_ring_proximal_joint', 
+     'L_pinky_proximal_joint' 
+    ]
+
+  # for DexPilot type
+  wrist_link_name: "L_hand_base_link"
+  finger_tip_link_names: [ "L_thumb_tip", "L_index_tip", "L_middle_tip", "L_ring_tip", "L_pinky_tip" ]
+  # If you do not know exactly how it is used, please leave it to None for default.
+  target_link_human_indices_dexpilot: [[ 9, 14, 19, 24, 14, 19, 24, 19, 24, 24,  0,  0,  0,  0,  0], [ 4,  4,  4,  4,  9, 9,  9, 14, 14, 19,  4,  9, 14, 19, 24]]
+
+  # for vector type
+  target_origin_link_names: [ "L_hand_base_link", "L_hand_base_link", "L_hand_base_link", "L_hand_base_link", "L_hand_base_link"]
+  target_task_link_names: [ "L_thumb_tip", "L_index_tip", "L_middle_tip", "L_ring_tip", "L_pinky_tip" ]
+  target_link_human_indices_vector: [ [ 0, 0, 0, 0, 0 ], [ 4, 9, 14, 19, 24 ] ]
+
+  # Scaling factor for vector retargeting only
+  # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+  scaling_factor: 1.20
+  # A smaller alpha means stronger filtering, i.e. more smooth but also larger latency
+  low_pass_alpha: 0.2
+
+right:
+  type: DexPilot # or vector
+  urdf_path: inspire_hand/inspire_hand_right.urdf
+
+  # Target refers to the retargeting target, which is the robot hand
+  target_joint_names: 
+    [
+      'R_thumb_proximal_yaw_joint', 
+      'R_thumb_proximal_pitch_joint',
+      'R_index_proximal_joint', 
+      'R_middle_proximal_joint', 
+      'R_ring_proximal_joint', 
+      'R_pinky_proximal_joint' 
+    ]
+
+  # for DexPilot type
+  wrist_link_name: "R_hand_base_link"
+  finger_tip_link_names: [ "R_thumb_tip", "R_index_tip", "R_middle_tip", "R_ring_tip", "R_pinky_tip" ]
+  # If you do not know exactly how it is used, please leave it to None for
+  target_link_human_indices_dexpilot: [[ 9, 14, 19, 24, 14, 19, 24, 19, 24, 24,  0,  0,  0,  0,  0], [ 4,  4,  4,  4,  9, 9,  9, 14, 14, 19,  4,  9, 14, 19, 24]]
+
+  target_origin_link_names: [ "R_hand_base_link", "R_hand_base_link", "R_hand_base_link", "R_hand_base_link", "R_hand_base_link"]
+  target_task_link_names: [ "R_thumb_tip", "R_index_tip", "R_middle_tip", "R_ring_tip", "R_pinky_tip" ]
+  target_link_human_indices_vector: [ [ 0, 0, 0, 0, 0 ], [ 4, 9, 14, 19, 24 ] ]
+  
+  # Scaling factor for vector retargeting only
+  # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+  scaling_factor: 1.20
+  # A smaller alpha means stronger filtering, i.e. more smooth but also larger latency
+  low_pass_alpha: 0.2
+
+===== FILE: ./xr_teleoperate/assets/unitree_hand/unitree_dex3.yml =====
+left:
+  type: DexPilot # or vector
+  urdf_path: unitree_hand/unitree_dex3_left.urdf
+
+  # Target refers to the retargeting target, which is the robot hand
+  target_joint_names: 
+    [
+      "left_hand_thumb_0_joint",
+      "left_hand_thumb_1_joint",
+      "left_hand_thumb_2_joint",
+      "left_hand_middle_0_joint",
+      "left_hand_middle_1_joint",
+      "left_hand_index_0_joint",
+      "left_hand_index_1_joint",
+    ]
+
+  # for DexPilot type
+  wrist_link_name: "base_link"
+  finger_tip_link_names: [ "thumb_tip",  "index_tip", "middle_tip"]
+  # If you do not know exactly how it is used, please leave it to None for default.
+  target_link_human_indices_dexpilot: [[ 9, 14, 14, 0, 0, 0], [ 4, 4, 9, 4, 9, 14]]
+
+  # for vector type
+  target_origin_link_names: ["base_link_thumb","base_link_index","base_link_middle"]
+  target_task_link_names: ["thumb_tip","index_tip","middle_tip"]
+  target_link_human_indices_vector: [[0, 0, 0], [4, 9, 14]]
+
+  # Scaling factor for vector retargeting only
+  # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+  scaling_factor: 1.0
+  # A smaller alpha means stronger filtering, i.e. more smooth but also larger latency
+  low_pass_alpha: 0.2
+
+right:
+  type: DexPilot # or vector
+  urdf_path: unitree_hand/unitree_dex3_right.urdf
+
+  # Target refers to the retargeting target, which is the robot hand
+  target_joint_names: 
+    [
+      "right_hand_thumb_0_joint",
+      "right_hand_thumb_1_joint",
+      "right_hand_thumb_2_joint",
+      "right_hand_index_0_joint",
+      "right_hand_index_1_joint",
+      "right_hand_middle_0_joint",
+      "right_hand_middle_1_joint",
+    ]
+  # for DexPilot type
+  wrist_link_name: "base_link"
+  finger_tip_link_names: [ "thumb_tip",  "index_tip", "middle_tip"]
+  target_link_human_indices_dexpilot: [[ 9, 14, 14, 0, 0, 0], [ 4, 4, 9, 4, 9, 14]]
+  
+  # for vector type
+  target_origin_link_names: ["base_link_thumb","base_link_index","base_link_middle"]
+  target_task_link_names: ["thumb_tip", "index_tip", "middle_tip"]
+  target_link_human_indices_vector: [[0, 0, 0], [4, 9, 14]]
+
+  # Scaling factor for vector retargeting only
+  # For example, Allegro is 1.6 times larger than normal human hand, then this scaling factor should be 1.6
+  scaling_factor: 1.0
+  # A smaller alpha means stronger filtering, i.e. more smooth but also larger latency
+  low_pass_alpha: 0.2
+
+
+===== FILE: ./xr_teleoperate/CHANGELOG.md =====
+# 🔖 Release Note
+
+## 🏷️ v1.5 (2025.12.29)
+
+- support simulation mode
+
+- add CycloneDDS interface name parameter
+
+- upgrade teleimager version
+
+- [Migrate IPC to @ virtual address](https://github.com/unitreerobotics/xr_teleoperate/commit/46603c5ff385da7a9de59fb4a4a5dca1de4d9133)
+
+- [add caching to speed-up urdf loading](https://github.com/unitreerobotics/xr_teleoperate/commit/6cab654620735bfa347c1cd32a0d8c0c1e6ec343)
+
+## 🏷️ v1.4 (2025.11.21)
+
+- The **image server** has been changed to [teleimager](https://github.com/silencht/teleimager). Please refer to the repository README for details.
+
+- [televuer](https://github.com/silencht/televuer) has been upgraded. Please see the repository README for details.
+
+  > The new versions of [teleimager](https://github.com/silencht/teleimager/commit/ab5018691943433c24af4c9a7f3ea0c9a6fbaf3c) + [televuer](https://github.com/silencht/televuer/releases/tag/v3.0) support transmitting head camera images via **WebRTC**.
+
+- Enriched the task information parameters in **recording mode**, fixing and improving EpisodeWriter.
+- Improved the system’s **state machine** information and IPC mode.
+- Added **pass-through mode**, allowing direct viewing of the external environment through a VR device camera (without using the robot’s head camera).
+- Added **CPU affinity mode**. If you are not familiar with this mode, you can ignore it.
+- Added **motion-switcher** functionality, allowing automatic debug mode entry and exit without using a remote controller.
+
+## 🏷️ v1.3 ( 2025.10.14)
+
+- add [![Unitree LOGO](https://camo.githubusercontent.com/ff307b29fe96a9b115434a450bb921c2a17d4aa108460008a88c58a67d68df4e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f4769744875622d57696b692d3138313731373f6c6f676f3d676974687562)](https://github.com/unitreerobotics/xr_teleoperate/wiki) [![Unitree LOGO](https://camo.githubusercontent.com/6f5253a8776090a1f89fa7815e7543488a9ec200d153827b4bc7c3cb5e1c1555/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d446973636f72642d3538363546323f7374796c653d666c6174266c6f676f3d446973636f7264266c6f676f436f6c6f723d7768697465)](https://discord.gg/ZwcVwxv5rq)
+
+- Support **IPC mode**, defaulting to use SSHKeyboard for input control.
+- Merged motion mode support for H1_2 robot.
+- Merged motion mode support for the G1_23 robot arm.
+
+------
+
+- Optimized data recording functionality.
+- Improved gripper usage in simulation environment.
+
+------
+
+- Fixed startup oscillation by initializing IK before controller activation.
+- Fixed SSHKeyboard stop-listening bug.
+- Fixed logic of the start button.
+- Fixed various bugs in simulation mode.
+
+## 🏷️ v1.2 (2025.7.22)
+
+1. Upgrade the Dex1_1 gripper control code to be compatible with the [dex1_1 service](https://github.com/unitreerobotics/dex1_1_service) driver.
+
+## 🏷️ v1.1 (2025.7.18)
+
+1. Added support for a new end-effector type: **`brainco`**, which refers to the [Brain Hand](https://www.brainco-hz.com/docs/revolimb-hand/) developed by [BrainCo](https://www.brainco.cn/#/product/dexterous).
+2. Changed the **DDS domain ID** to `1` in **simulation mode** to prevent conflicts during physical deployment.
+3. Fixed an issue where the default frequency was set too high.
+
+## 🏷️ v1.0 (newvuer) (2025.7.8)
+
+1. Upgraded the [Vuer](https://github.com/vuer-ai/vuer) library to version **v0.0.60**, expanding XR device support to two modes: **hand tracking** and **controller tracking**. The project has been renamed from **`avp_teleoperate`** to **`xr_teleoperate`** to better reflect its broader capabilities.
+
+   Devices tested include: Apple Vision Pro, Meta Quest 3 (with controllers), and PICO 4 Ultra Enterprise (with controllers).
+
+2. Modularized parts of the codebase and integrated **Git submodules** (`git submodule`) to improve code clarity and maintainability.
+
+3. Introduced **headless**, **motion control**, and **simulation** modes. Startup parameter configuration has been streamlined for ease of use (see Section 2.2).
+   The **simulation** mode enables environment validation and hardware failure diagnostics.
+
+4. Changed the default hand retargeting algorithm from *Vector* to **DexPilot**, enhancing the precision and intuitiveness of fingertip pinching interactions.
+
+5. Various other improvements and optimizations.
+
+## 🏷️ v0.5 (oldvuer) (2025.4.30)
+
+1. The repository was named **`avp_teleoperate`** in this version.
+2. Supported robot included: `G1_29`, `G1_23`, `H1_2`, and `H1`.
+3. Supported end-effectors included: `dex3`, `dex1(gripper)`, and `inspire1`.
+4. Only supported **hand tracking mode** for XR devices (using [Vuer](https://github.com/vuer-ai/vuer) version **v0.0.32RC7**).
+   **Controller tracking mode** was **not** supported. 
+5. Data recording mode was available.
+
+===== FILE: ./xr_teleoperate/CHANGELOG_zh-CN.md =====
+# 🔖 版本说明
+
+## 🏷️ v1.5 (2025.12.29)
+
+- 支持**仿真模式**
+- 添加 cyclonedds 网卡名称参数
+- 升级 teleimager 版本
+- [将 IPC 迁移至 @ 虚拟地址](https://github.com/unitreerobotics/xr_teleoperate/commit/46603c5ff385da7a9de59fb4a4a5dca1de4d9133)
+- [引入缓存机制以加速 URDF 加载](https://github.com/unitreerobotics/xr_teleoperate/commit/6cab654620735bfa347c1cd32a0d8c0c1e6ec343)
+
+## 🏷️ v1.4 (2025.11.21)
+
+- **图像服务器**变更为 [teleimager](https://github.com/silencht/teleimager)，具体请查看仓库README。
+
+- 升级 [televuer](https://github.com/silencht/televuer)，具体请查看仓库README。
+
+  > 新版本的 [teleimager](https://github.com/silencht/teleimager/commit/ab5018691943433c24af4c9a7f3ea0c9a6fbaf3c) + [televuer](https://github.com/silencht/televuer/releases/tag/v3.0) 支持通过 **webrtc** 传输头部相机图像
+  >
+  > 支持 pass-through, ego, immersive 三种模式：pass-through 为通透模式，直接通过 VR 相机查看现实世界来观察机器人；ego 是在通透模式的基础上，添加一个机器人视角的小窗；immersive 是完全沉浸机器人第一人称视角模式。
+
+- 丰富**录制模式**下的任务信息传递参数，修复和完善 EpisodeWriter。
+
+- 完善系统的**状态机信息**、IPC模式。
+
+- 新增 **affinity CPU 亲和模式**，如果你不了解该模式，那么请无视它。
+
+- 新增 **motion-switcher 功能**，无需遥控器即可自动进退 debug 模式。
+
+- 支持 **inspire_FTP** 灵巧手
+
+## 🏷️ v1.3 ( 2025.10.14)
+
+- 添加 [![Unitree LOGO](https://camo.githubusercontent.com/ff307b29fe96a9b115434a450bb921c2a17d4aa108460008a88c58a67d68df4e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f4769744875622d57696b692d3138313731373f6c6f676f3d676974687562)](https://github.com/unitreerobotics/xr_teleoperate/wiki) [![Unitree LOGO](https://camo.githubusercontent.com/6f5253a8776090a1f89fa7815e7543488a9ec200d153827b4bc7c3cb5e1c1555/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d446973636f72642d3538363546323f7374796c653d666c6174266c6f676f3d446973636f7264266c6f676f436f6c6f723d7768697465)](https://discord.gg/ZwcVwxv5rq)
+
+- 支持 **IPC 模式**，默认使用 SSHKeyboard 进行输入控制。  
+- 合并 **H1_2** 机器人新增运动模式支持。  
+- 合并 **G1_23** 机械臂新增运动模式支持。  
+
+------
+
+- 优化了数据记录功能。  
+- 改进了仿真环境中的夹持器（gripper）使用体验。  
+
+------
+
+- 通过在控制器启动前初始化 IK，修复了启动时的抖动问题。  
+- 修复了 SSHKeyboard 停止监听的 bug。  
+- 修复了启动按钮逻辑错误。  
+- 修复了仿真模式中的若干 bug。  
+
+## 🏷️ v1.2 (2025.7.22)
+
+1. 升级Dex1_1夹爪控制代码，匹配 [dex1_1 service](https://github.com/unitreerobotics/dex1_1_service) 驱动
+
+## 🏷️ v1.1 (2025.7.18)
+
+1. 末端执行器类型新增'brainco'，这是[强脑科技第二代灵巧手](https://www.brainco-hz.com/docs/revolimb-hand/)
+2. 为避免与实机部署时发生冲突，将仿真模式下的 dds 通道的domain id修改为1
+3. 修复默认频率过高的问题
+
+## 🏷️ v1.0 (newvuer)(2025.7.8)
+
+1. 升级 [Vuer](https://github.com/vuer-ai/vuer) 库至 v0.0.60 版本，XR设备支持模式扩展为**手部跟踪**和**控制器跟踪**两种。为更准确反映功能范围，项目由 **avp_teleoperate** 更名为 **xr_teleoperate**。
+
+   测试设备包括： Apple Vision Pro，Meta Quest 3（含手柄） 与 PICO 4 Ultra Enterprise（含手柄）。
+
+2. 对部分功能进行了**模块化**拆分，并通过 Git 子模块（git submodule）方式进行管理和加载，提升代码结构的清晰度与维护性。
+
+3. 新增**无头**、**运控**及**仿真**模式，优化启动参数配置（详见第2.2节），提升使用便捷性。**仿真**模式的加入，方便了环境验证和硬件故障排查。
+
+4. 将默认手部映射算法从 Vector 切换为 **DexPilot**，优化了指尖捏合的精度与交互体验。
+
+5. 其他一些优化
+
+## 🏷️ v0.5 (oldvuer) (2025.4.30)
+
+1. 该版本曾经命名为 `avp_teleoperate`
+2. 支持 'G1_29', 'G1_23', 'H1_2', 'H1' 机器人类型
+3. 支持 'dex3', 'gripper', 'inspire1' 末端执行器类型
+4. 仅支持 XR 设备的手部跟踪模式（ [Vuer](https://github.com/vuer-ai/vuer) 版本为 v0.0.32RC7），不支持控制器模式
+5. 支持数据录制模式
+
+===== FILE: ./xr_teleoperate/Device.md =====
+# 5. 🛠️ Hardware
+
+## 5.1 🎮 Teleoperation Devices
+
+> The following items are required for teleoperation.
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%;">
+  <tr>
+    <th style="text-align: center;">Item</th>
+    <th style="text-align: center;">Quantity</th>
+    <th style="text-align: center;">Specification</th>
+    <th style="text-align: center;">Remarks</th>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>Unitree General Humanoid Robot G1</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;"><a href="https://www.unitree.com/cn/g1">https://www.unitree.com/cn/g1</a></td>
+    <td style="text-align: center;">Developer computing unit version required</td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>XR Device</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">
+      <a href="https://www.apple.com.cn/apple-vision-pro/">apple-vision-pro</a><br />
+      <a href="https://www.picoxr.com/products/pico4-ultra-enterprise">pico4-ultra-enterprise</a><br />
+      <a href="https://www.meta.com/quest/quest-3">quest-3</a><br />
+      <a href="https://www.meta.com/quest/quest-3s/">quest-3s</a><br />
+    </td>
+    <td style="text-align: center;">
+      <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki/XR_Device">Please refer to our WiKi [XR_Device]</a>
+    </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>Router</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">Recommended: at least WiFi6 support</td>
+    <td style="text-align: center;">Required in wired mode; optional in wireless mode.</td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>User Computer</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">Recommended x86-64 architecture</td>
+    <td style="text-align: center;">
+      For simulation mode, please follow 
+      <a href="https://docs.isaacsim.omniverse.nvidia.com/4.5.0/installation/requirements.html">NVIDIA official hardware recommendations</a>
+      for deployment.
+    </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>Head Camera</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">
+      Monocular camera (built-in Realsense D435i)<br />
+      Stereo camera (external mount, see details at chapter 5.2)
+    </td>
+    <td style="text-align: center;">
+      Used for robot head perspective, stereo camera provides more immersion.<br />
+      Driven by <a href="https://github.com/unitreerobotics/xr_teleoperate/tree/main/teleop/image_server">image_server</a>
+    </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;">USB3.0 Cable</td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">
+      Type-C double straight connectors, about 0.2m length
+    </td>
+    <td style="text-align: center;">
+      For connecting the stereo head camera
+    </td>
+  </tr>
+</table>
+
+
+## 5.2 💽 Data Collection Devices
+
+> The following items are optional devices for recording [datasets](https://huggingface.co/unitreerobotics). Parameters, links, etc. are for **reference only**.
+
+### 5.2.1 Stereo Camera 60 FPS
+
+- Materials
+
+> Compared with the camera in Section 5.2.2, this one increases the frame rate from 30 FPS to 60 FPS, and its mounting dimensions differ.
+
+|       Item        | Quantity |                        Specification                         |                           Remarks                            |
+| :---------------: | :------: | :----------------------------------------------------------: | :----------------------------------------------------------: |
+| Stereo RGB Camera |    1     | [60FPS, 125°FOV, 60mm baseline](https://e.tb.cn/h.S2zMNwiUzC9I2H1) |                  For robot head perspective                  |
+|  M4x16mm Screws   |    2     |           [Reference](https://amzn.asia/d/cfta55x)           |                 For fastening camera bracket                 |
+| M2x5mm/6mm Screws |    8     |           [Reference](https://amzn.asia/d/1msRa5B)           | For fastening (camera - camera bracket) and (camera bracket - camera cover) |
+
+- 3D Printing Parts
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; text-align: center;">
+  <colgroup>
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+  </colgroup>
+  <tr>
+    <th>Item</th>
+    <th>Camera Bracket</th>
+    <th>Camera Cover Plate</th>
+    <th>USB-Type-C Clamp</th>
+    <th>Download Link</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/e5ca0cc978cb4b48b693869bbc0e2a36_1023x885.png" style="max-width:45%; margin-bottom:5px;"/><br />
+      <b>Classic Head (98mm)</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/caa6e17e8fba45b1a53c9109e9a6a9a4_1509x849.png" style="max-width:50%;"/></td>
+    <td align="center"><img src="https://oss-global-cdn.unitree.com/static/ea8edf0b4dd54ea792935eee9b70f550_1443x641.png" style="max-width:30%;"/></td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/477103c571dc46f99ec6e0b57b3b3be6.zip">📥 Classic 3D Printing Parts</a></td>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/af9f379642e044bc9e88040b2c33a4c4_1110x904.png" style="max-width:50%; margin-bottom:5px;"/><br />
+      <b>Renewed Head (88mm)</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/caa6e17e8fba45b1a53c9109e9a6a9a4_1509x849.png" style="max-width:50%;"/></td>
+    <td align="center"><img src="https://oss-global-cdn.unitree.com/static/ea8edf0b4dd54ea792935eee9b70f550_1443x641.png" style="max-width:30%;"/></td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/950f53b95d5943589e278241b59c86ff.zip">📥 Renewed 3D Printing Parts</a></td>
+  </tr>
+</table>
+
+### 5.2.2 Stereo Camera 30 FPS
+
+- Materials
+
+|       Item        | Quantity |                        Specification                         |                           Remarks                            |
+| :---------------: | :------: | :----------------------------------------------------------: | :----------------------------------------------------------: |
+|   Stereo Camera   |    1     | [30FPS, 125°FOV, 60mm baseline](http://e.tb.cn/h.TaZxgkpfWkNCakg) |                  For robot head perspective                  |
+|  M4x16mm Screws   |    2     |           [Reference](https://amzn.asia/d/cfta55x)           |                 For fastening camera bracket                 |
+| M2x5mm/6mm Screws |    8     |           [Reference](https://amzn.asia/d/1msRa5B)           | For fastening (camera - camera bracket) and (camera bracket - camera cover) |
+
+- 3D Printing Parts
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; text-align: center;">
+  <colgroup>
+    <col style="width: 20%;">
+    <col style="width: 25%;">
+    <col style="width: 25%;">
+    <col style="width: 30%;">
+  </colgroup>
+  <tr>
+    <th>Item</th>
+    <th>Camera Bracket</th>
+    <th>Camera Cover Plate</th>
+    <th>Download Link</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/e5ca0cc978cb4b48b693869bbc0e2a36_1023x885.png" style="max-width:45%; margin-bottom:5px;"/><br />
+      <b>Classic Head (98mm)</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td>None</td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/39dea40900784b199bcba31e72c906b9.zip">📥 Classic 3D Printing Parts</a></td>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/af9f379642e044bc9e88040b2c33a4c4_1110x904.png" style="max-width:50%; margin-bottom:5px;"/><br />
+      <b>Renewed Head (88mm)</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/caa6e17e8fba45b1a53c9109e9a6a9a4_1509x849.png" style="max-width:50%;"/></td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/58e300cc99da48f4a4977998c48cefa3.zip">📥 Renewed 3D Printing Parts</a></td>
+  </tr>
+</table>
+
+### 5.2.3 G1 Wrist RealSense D405
+
+> RealSense D405 is recommended only for [Unitree Dex3-1](https://www.unitree.com/Dex3-1) end-effector use.
+
+- Materials
+
+|      Item      | Quantity |                        Specification                         |                           Remarks                            |
+| :------------: | :------: | :----------------------------------------------------------: | :----------------------------------------------------------: |
+| RealSense D405 |    2     | [Website](https://www.intelrealsense.com/depth-camera-d405/) | For G1 robot wrist (M4010 motors) left & right perspectives  |
+|   USB3.0 Hub   |    1     | [Issue](https://github.com/IntelRealSense/librealsense/issues/24) | Choose a high-quality hub; recommended to connect to [Type-C #9](https://support.unitree.com/home/en/G1_developer/about_G1) |
+|  M3-1 Hex Nut  |    4     |             [Reference](https://a.co/d/gQaLtHD)              |                     For wrist fastening                      |
+|  M3x12 Screw   |    4     |           [Reference](https://amzn.asia/d/aU9NHSf)           |                     For wrist fastening                      |
+|   M3x6 Screw   |    4     |           [Reference](https://amzn.asia/d/0nEz5dJ)           |                     For wrist fastening                      |
+
+- 3D Printing Parts
+
+|           Item           | Quantity |            Remarks             |                        Download Link                         |
+| :----------------------: | :------: | :----------------------------: | :----------------------------------------------------------: |
+|     D405 Wrist Ring      |    2     |  To be used with wrist bracket   | [📥 STEP](https://github.com/unitreerobotics/xr_teleoperate/blob/7cd188c1657ad4df97cfcd44e9f35bac937f7f2b/hardware/wrist_ring_mount.STEP) |
+| Left Wrist Camera Bracket  |    1     | For mounting left D405 camera  | [📥 STEP](https://github.com/unitreerobotics/xr_teleoperate/blob/7cd188c1657ad4df97cfcd44e9f35bac937f7f2b/hardware/left_wrist_D405_camera_mount.STEP) |
+| Right Wrist Camera Bracket |    1     | For mounting right D405 camera | [📥 STEP](https://github.com/unitreerobotics/xr_teleoperate/blob/7cd188c1657ad4df97cfcd44e9f35bac937f7f2b/hardware/right_wrist_D405_camera_mount.STEP) |
+
+### 5.2.4 G1 Wrist Monocular Camera
+
+- Materials
+
+|       Item        | Quantity |                        Specification                         |                      Remarks                       |
+| :---------------: | :------: | :----------------------------------------------------------: | :------------------------------------------------: |
+| Monocular Camera  |    2     | [60FPS, 160° FOV](https://e.tb.cn/h.S2YWUJan6ZP8Wqv?tk=MqHK4uvWlLk) |   For G1 robot wrist (M4010 motors) left & right   |
+|    USB3.0 Hub     |    1     | [Reference](https://e.tb.cn/h.S2QB8hVuKbNfqb9?tk=XsBL4uwn2Ch) |          For connecting two wrist cameras          |
+|   M3-1 Hex Nut    |    4     |             [Reference](https://a.co/d/gQaLtHD)              |                For wrist fastening                 |
+|    M3x12 Screw    |    4     |           [Reference](https://amzn.asia/d/aU9NHSf)           |         For fastening wrist bracket and ring         |
+|   M2.5x5 Screw    |    4     |           [Reference](https://amzn.asia/d/0nEz5dJ)           |     For fastening cable clip and wrist bracket     |
+| M2x5mm/6mm Screws |    8     |           [Reference](https://amzn.asia/d/1msRa5B)           | For fastening (camera-bracket) and (bracket-cover) |
+
+- 3D Printing Parts
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; text-align: center;">
+  <tr>
+    <th>End-Effector</th>
+    <th>Camera Bracket</th>
+    <th>Wrist Ring</th>
+    <th>Camera Cover Plate</th>
+    <th>Cable Clip</th>
+    <th>Download Link</th>
+  </tr>
+  <tr>
+    <td><a href="https://www.unitree.com/Dex1-1">Unitree Dex1-1</a></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/e21bd12e56b8442cb460aae93ca85443_1452x1047.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d867000b2cd6496595e5ca373b9e39a9_1133x683.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/eb98c4f275db4d86b94e77746589cd94_1361x712.png" width="120"/></td>
+    <td rowspan="3" valign="middle">
+      <img src="https://oss-global-cdn.unitree.com/static/feefe9b679c34c5b8e88274174e23266_1095x689.png" width="120"/>
+    </td>
+    <td rowspan="3" valign="middle">
+      <a href="https://oss-global-cdn.unitree.com/static/ff287f8f700948b5a30e3f4331a46b51.zip">📥 Download 3D Printing Parts</a>
+    </td>
+  </tr>
+  <tr>
+    <td><a href="https://www.unitree.com/Dex3-1">Unitree Dex3-1</a></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/69e27c2433694c609f47f8c87265de90_893x741.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/8d49682d9f4a49cdbcfba8660de88b81_982x588.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/901421b01ca440d8bb8459feed1e42ff_1168x754.png" width="120"/></td>
+  </tr>
+  <tr>
+    <td>
+      <a href="https://support.unitree.com/home/en/G1_developer/inspire_dfx_dexterous_hand">Inspire DFX Hand</a> /
+      <a href="https://support.unitree.com/home/en/G1_developer/brainco_hand">Brainco Hand</a>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/b83d56bd28e64ccfb6c30bdcedfb536d_801x887.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/763521d9313e4648b9dd23a3c11d8291_752x906.png" width="120"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/68ed3a1ef0434801adbb73f2f45799e8_808x865.png" width="120"/></td>
+  </tr>
+</table>
+
+
+## 5.3 🔨 Installation Illustrations (Partial)
+
+<table>
+    <tr>
+        <th align="center">Item</th>
+        <th align="center" colspan="2">Simulation</th>
+        <th align="center" colspan="2">Real Device</th>
+    </tr>
+    <tr>
+        <td align="center">Head</td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/head_camera_mount.png" alt="head" width="100%">
+                <figcaption>Head Bracket</figcaption>
+            </p>
+        </td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/head_camera_mount_install.png" alt="head" width="80%">
+                <figcaption>Assembly Side View</figcaption>
+            </p>
+        </td>
+        <td align="center" colspan="2">
+            <p align="center">
+                <img src="./img/real_head.jpg" alt="head" width="20%">
+                <figcaption>Assembly Front View</figcaption>
+            </p>
+        </td>
+    </tr>
+    <tr>
+        <td align="center">Wrist</td>
+        <td align="center" colspan="2">
+            <p align="center">
+                <img src="./img/wrist_and_ring_mount.png" alt="wrist" width="100%">
+                <figcaption>Wrist Ring & Camera bracket</figcaption>
+            </p>
+        </td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/real_left_hand.jpg" alt="wrist" width="50%">
+                <figcaption>Assembly Left Hand</figcaption>
+            </p>
+        </td>
+        <td align="center">
+            <p align="center">
+                <img src="./img/real_right_hand.jpg" alt="wrist" width="50%">
+                <figcaption>Assembly Right Hand</figcaption>
+            </p>
+        </td>
+    </tr>
+</table>
+
+
+> Note: As shown in the red circles, the wrist ring bracket must align with the wrist joint seam.
+
+
+===== FILE: ./xr_teleoperate/Device_zh-CN.md =====
+
+
+# 5. 🛠️ 硬件
+
+## 5.1 🎮 遥操作设备
+
+> 下方项目是遥操作时需要使用的设备。
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%;">
+  <tr>
+    <th style="text-align: center;">项目</th>
+    <th style="text-align: center;">数量</th>
+    <th style="text-align: center;">规格</th>
+    <th style="text-align: center;">备注</th>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>宇树通用人形机器人 G1</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;"><a href="https://www.unitree.com/cn/g1">https://www.unitree.com/cn/g1</a></td>
+    <td style="text-align: center;">需选配开发计算单元版本</td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>XR 设备</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">
+      <a href="https://www.apple.com.cn/apple-vision-pro/">apple-vision-pro</a><br />
+      <a href="https://www.picoxr.com/products/pico4-ultra-enterprise">pico4-ultra-enterprise</a><br />
+      <a href="https://www.meta.com/quest/quest-3">quest-3</a><br />
+      <a href="https://www.meta.com/quest/quest-3s/">quest-3s</a><br />
+    </td>
+    <td style="text-align: center;">
+      <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki/XR_Device">Please Refer Our WiKi [XR_Device]</a>
+    </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>路由器</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">推荐至少支持 WiFi6</td>
+    <td style="text-align: center;">常规模式必须，无线模式可选。</td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>用户电脑</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">推荐 x86-64 架构</td>
+    <td style="text-align: center;">
+      仿真模式下请使用 
+      <a href="https://docs.isaacsim.omniverse.nvidia.com/4.5.0/installation/requirements.html"> NVIDIA 官方推荐</a>
+      的硬件资源进行部署使用
+    </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;"><b>头部相机</b></td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">
+      单目相机（机器人内置 Realsense D435i）<br />
+      双目相机（支架外置，详情见5.2节表格）
+    </td>
+    <td style="text-align: center;">
+      用于机器人头部视野，双目相机更有沉浸感。<br />
+      使用 <a href="https://github.com/unitreerobotics/xr_teleoperate/tree/main/teleop/image_server">image_server</a> 文件驱动
+    </td>
+  </tr>
+  <tr>
+    <td style="text-align: center;">USB3.0 数据线</td>
+    <td style="text-align: center;">1</td>
+    <td style="text-align: center;">
+      双直头Type-C，长度0.2米左右
+    </td>
+    <td style="text-align: center;">
+      用于连接头部双目相机
+    </td>
+  </tr>
+</table>
+
+
+## 5.2 💽 数据采集设备
+
+> 下方项目是录制[数据集](https://huggingface.co/unitreerobotics)时的可选设备。设备参数、链接等信息**仅供参考**。
+
+### 5.2.1 双目相机 60 FPS
+
+- 物料
+
+> 该相机与 5.2.2节相机区别是帧率从 30FPS 提升至 60FPS，且安装尺寸有所变化。
+
+|         项目         | 数量 |                             规格                             |                       备注                       |
+| :------------------: | :--: | :----------------------------------------------------------: | :----------------------------------------------: |
+|     双目RGB相机      |  1   | [60FPS、125°FOV、60mm基线](https://e.tb.cn/h.S2zMNwiUzC9I2H1) |                用于机器人头部视角                |
+|     M4x16mm 螺钉     |  2   |           [仅供参考](https://amzn.asia/d/cfta55x)            |                 用于相机支架紧固                 |
+| M2x5mm / 6mm自攻螺钉 |  8   |           [仅供参考](https://amzn.asia/d/1msRa5B)            | 用于紧固（相机-相机支架）和（相机支架-相机盖板） |
+
+- 3D打印件
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; text-align: center;">
+  <colgroup>
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+    <col style="width: 20%;">
+  </colgroup>
+  <tr>
+    <th>项目</th>
+    <th>相机支架</th>
+    <th>相机盖板</th>
+    <th>USB-Type-C 压块</th>
+    <th>下载链接</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/e5ca0cc978cb4b48b693869bbc0e2a36_1023x885.png" style="max-width:45%; margin-bottom:5px;"/><br />
+      <b>经典版头部（98mm）</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/caa6e17e8fba45b1a53c9109e9a6a9a4_1509x849.png" style="max-width:50%;"/></td>
+    <td align="center"><img src="https://oss-global-cdn.unitree.com/static/ea8edf0b4dd54ea792935eee9b70f550_1443x641.png" style="max-width:30%;"/></td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/477103c571dc46f99ec6e0b57b3b3be6.zip">📥 经典版3D打印结构件</a></td>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/af9f379642e044bc9e88040b2c33a4c4_1110x904.png" style="max-width:50%; margin-bottom:5px;"/><br />
+      <b>焕新版头部（88mm）</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/caa6e17e8fba45b1a53c9109e9a6a9a4_1509x849.png" style="max-width:50%;"/></td>
+    <td align="center"><img src="https://oss-global-cdn.unitree.com/static/ea8edf0b4dd54ea792935eee9b70f550_1443x641.png" style="max-width:30%;"/></td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/950f53b95d5943589e278241b59c86ff.zip">📥 焕新版3D打印结构件</a></td>
+  </tr>
+</table>
+
+### 5.2.2 双目相机 30 FPS
+
+- 物料
+
+|         项目         | 数量 |                             规格                             |                       备注                       |
+| :------------------: | :--: | :----------------------------------------------------------: | :----------------------------------------------: |
+|       双目相机       |  1   | [30FPS、125°FOV、60mm基线](http://e.tb.cn/h.TaZxgkpfWkNCakg) |                用于机器人头部视角                |
+|     M4x16mm 螺钉     |  2   |           [仅供参考](https://amzn.asia/d/cfta55x)            |                 用于相机支架紧固                 |
+| M2x5mm / 6mm自攻螺钉 |  8   |           [仅供参考](https://amzn.asia/d/1msRa5B)            | 用于紧固（相机-相机支架）和（相机支架-相机盖板） |
+
+- 3D打印件
+
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; text-align: center;">
+  <colgroup>
+    <col style="width: 20%;">
+    <col style="width: 25%;">
+    <col style="width: 25%;">
+    <col style="width: 30%;">
+  </colgroup>
+  <tr>
+    <th>项目</th>
+    <th>相机支架</th>
+    <th>相机盖板</th>
+    <th>下载链接</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/e5ca0cc978cb4b48b693869bbc0e2a36_1023x885.png" style="max-width:45%; margin-bottom:5px;"/><br />
+      <b>经典版头部（98mm）</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td>无</td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/39dea40900784b199bcba31e72c906b9.zip">📥 经典版3D打印结构件</a></td>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://oss-global-cdn.unitree.com/static/af9f379642e044bc9e88040b2c33a4c4_1110x904.png" style="max-width:50%; margin-bottom:5px;"/><br />
+      <b>焕新版头部（88mm）</b>
+    </td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/d8b0d8faa2d94a84a292bc4c26c65f2a_1920x1080.png" style="max-width:100%;"/></td>
+    <td><img src="https://oss-global-cdn.unitree.com/static/caa6e17e8fba45b1a53c9109e9a6a9a4_1509x849.png" style="max-width:50%;"/></td>
+    <td><a href="https://oss-global-cdn.unitree.com/static/58e300cc99da48f4a4977998c48cefa3.zip">📥 焕新版3D打印结构件</a></td>
+  </tr>
+</table>
+
+### 5.2.3 G1 腕部 RealSense D405
+
+>  RealSense D405 仅推荐 [Unitree Dex3-1](https://www.unitree.com/Dex3-1) 末端执行器使用
+
+- 物料
+
+|        项目         | 数量 |                             规格                             |                             备注                             |
+| :-----------------: | :--: | :----------------------------------------------------------: | :----------------------------------------------------------: |
+| RealSense D405 相机 |  2   | [Website](https://www.intelrealsense.com/depth-camera-d405/) |          用于G1机器人（M4010腕部电机）左右腕部视角           |
+|     USB3.0 Hub      |  1   | [Issue](https://github.com/IntelRealSense/librealsense/issues/24) | 注意选用优质Hub以满足realsense相机需求；<br />推荐连接至 [9号Type-C接口](https://support.unitree.com/home/en/G1_developer/about_G1) |
+|    M3-1 六角螺母    |  4   |              [仅供参考](https://a.co/d/gQaLtHD)              |                         用于紧固腕部                         |
+|     M3x12 螺钉      |  4   |           [仅供参考](https://amzn.asia/d/aU9NHSf)            |                         用于紧固腕部                         |
+|      M3x6 螺钉      |  4   |           [仅供参考](https://amzn.asia/d/0nEz5dJ)            |                         用于紧固腕部                         |
+
+- 3D打印件
+
+|       项目        | 数量 |          备注          |                           下载链接                           |
+| :---------------: | :--: | :--------------------: | :----------------------------------------------------------: |
+| D405 相机腕圈支架 |  2   | 与腕部相机支架搭配使用 | [📥 STEP](https://github.com/unitreerobotics/xr_teleoperate/blob/7cd188c1657ad4df97cfcd44e9f35bac937f7f2b/hardware/wrist_ring_mount.STEP) |
+|   左腕相机支架    |  1   |  用于装配左腕D405相机  | [📥 STEP](https://github.com/unitreerobotics/xr_teleoperate/blob/7cd188c1657ad4df97cfcd44e9f35bac937f7f2b/hardware/left_wrist_D405_camera_mount.STEP) |
+|   右腕相机支架    |  1   |  用于装配右腕D405相机  | [📥 STEP](https://github.com/unitreerobotics/xr_teleoperate/blob/7cd188c1657ad4df97cfcd44e9f35bac937f7f2b/hardware/right_wrist_D405_camera_mount.STEP) |

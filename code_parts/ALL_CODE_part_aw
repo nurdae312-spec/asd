@@ -1,0 +1,3000 @@
+        # Get the hand joint ID and define the error function
+        self.L_hand_id = self.reduced_robot.model.getFrameId("L_ee")
+        self.R_hand_id = self.reduced_robot.model.getFrameId("R_ee")
+
+        self.translational_error = casadi.Function(
+            "translational_error",
+            [self.cq, self.cTf_l, self.cTf_r],
+            [
+                casadi.vertcat(
+                    self.cdata.oMf[self.L_hand_id].translation - self.cTf_l[:3,3],
+                    self.cdata.oMf[self.R_hand_id].translation - self.cTf_r[:3,3]
+                )
+            ],
+        )
+        self.rotational_error = casadi.Function(
+            "rotational_error",
+            [self.cq, self.cTf_l, self.cTf_r],
+            [
+                casadi.vertcat(
+                    cpin.log3(self.cdata.oMf[self.L_hand_id].rotation @ self.cTf_l[:3,:3].T),
+                    cpin.log3(self.cdata.oMf[self.R_hand_id].rotation @ self.cTf_r[:3,:3].T)
+                )
+            ],
+        )
+
+        # Defining the optimization problem
+        self.opti = casadi.Opti()
+        self.var_q = self.opti.variable(self.reduced_robot.model.nq)
+        self.var_q_last = self.opti.parameter(self.reduced_robot.model.nq)   # for smooth
+        self.param_tf_l = self.opti.parameter(4, 4)
+        self.param_tf_r = self.opti.parameter(4, 4)
+        self.translational_cost = casadi.sumsqr(self.translational_error(self.var_q, self.param_tf_l, self.param_tf_r))
+        self.rotation_cost = casadi.sumsqr(self.rotational_error(self.var_q, self.param_tf_l, self.param_tf_r))
+        self.regularization_cost = casadi.sumsqr(self.var_q)
+        self.smooth_cost = casadi.sumsqr(self.var_q - self.var_q_last)
+
+        # Setting optimization constraints and goals
+        self.opti.subject_to(self.opti.bounded(
+            self.reduced_robot.model.lowerPositionLimit,
+            self.var_q,
+            self.reduced_robot.model.upperPositionLimit)
+        )
+        self.opti.minimize(50 * self.translational_cost + 0.5 * self.rotation_cost + 0.02 * self.regularization_cost + 0.1 * self.smooth_cost)
+
+        opts = {
+            # CasADi-level options
+            'expand': True, 
+            'detect_simple_bounds': True,
+            'calc_lam_p': False,  # https://github.com/casadi/casadi/wiki/FAQ:-Why-am-I-getting-%22NaN-detected%22in-my-optimization%3F
+            'print_time':False,   # print or not
+            # IPOPT solver options
+            'ipopt.sb': 'yes',    # disable Ipopt's license message
+            'ipopt.print_level': 0,
+            'ipopt.max_iter': 30, 
+            'ipopt.tol': 1e-4,
+            'ipopt.acceptable_tol': 5e-4,
+            'ipopt.acceptable_iter': 5,
+            'ipopt.warm_start_init_point': 'yes',
+            'ipopt.derivative_test': 'none',
+            'ipopt.jacobian_approximation': 'exact',
+            # 'ipopt.hessian_approximation': 'limited-memory',
+        }
+        self.opti.solver("ipopt", opts)
+
+        self.init_data = np.zeros(self.reduced_robot.model.nq)
+        self.smooth_filter = WeightedMovingFilter(np.array([0.4, 0.3, 0.2, 0.1]), 8)
+        self.vis = None
+
+        if self.Visualization:
+            # Initialize the Meshcat visualizer for visualization
+            self.vis = MeshcatVisualizer(self.reduced_robot.model, self.reduced_robot.collision_model, self.reduced_robot.visual_model)
+            self.vis.initViewer(open=True) 
+            self.vis.loadViewerModel("pinocchio") 
+            self.vis.displayFrames(True, frame_ids=[105, 106], axis_length = 0.15, axis_width = 5)
+            self.vis.display(pin.neutral(self.reduced_robot.model))
+
+            # Enable the display of end effector target frames with short axis lengths and greater width.
+            frame_viz_names = ['L_ee_target', 'R_ee_target']
+            FRAME_AXIS_POSITIONS = (
+                np.array([[0, 0, 0], [1, 0, 0],
+                          [0, 0, 0], [0, 1, 0],
+                          [0, 0, 0], [0, 0, 1]]).astype(np.float32).T
+            )
+            FRAME_AXIS_COLORS = (
+                np.array([[1.0, 0.3, 0.3], [1.0, 0.7, 0.7],
+                          [0.3, 1.0, 0.5], [0.7, 1.0, 0.8],
+                          [0.3, 0.8, 1.0], [0.7, 0.9, 1.0]]).astype(np.float32).T
+            )
+            axis_length = 0.1
+            axis_width = 10
+            for frame_viz_name in frame_viz_names:
+                self.vis.viewer[frame_viz_name].set_object(
+                    mg.LineSegments(
+                        mg.PointsGeometry(
+                            position=axis_length * FRAME_AXIS_POSITIONS,
+                            color=FRAME_AXIS_COLORS,
+                        ),
+                        mg.LineBasicMaterial(
+                            linewidth=axis_width,
+                            vertexColors=True,
+                        ),
+                    )
+                )
+
+    # Save both robot.model and reduced_robot.model
+    def save_cache(self):
+        data = {
+            "robot_model": self.robot.model,
+            "reduced_model": self.reduced_robot.model,
+        }
+
+        with open(self.cache_path, "wb") as f:
+            pickle.dump(data, f)
+
+    # Load both robot.model and reduced_robot.model
+    def load_cache(self):
+        with open(self.cache_path, "rb") as f:
+            data = pickle.load(f)
+
+        robot = pin.RobotWrapper()
+        robot.model = data["robot_model"]
+        robot.data = robot.model.createData()
+
+        reduced_robot = pin.RobotWrapper()
+        reduced_robot.model = data["reduced_model"]
+        reduced_robot.data = reduced_robot.model.createData()
+
+        return robot, reduced_robot
+
+    # If the robot arm is not the same size as your arm :)
+    def scale_arms(self, human_left_pose, human_right_pose, human_arm_length=0.60, robot_arm_length=0.75):
+        scale_factor = robot_arm_length / human_arm_length
+        robot_left_pose = human_left_pose.copy()
+        robot_right_pose = human_right_pose.copy()
+        robot_left_pose[:3, 3] *= scale_factor
+        robot_right_pose[:3, 3] *= scale_factor
+        return robot_left_pose, robot_right_pose
+
+    def solve_ik(self, left_wrist, right_wrist, current_lr_arm_motor_q = None, current_lr_arm_motor_dq = None):
+        if current_lr_arm_motor_q is not None:
+            self.init_data = current_lr_arm_motor_q
+        self.opti.set_initial(self.var_q, self.init_data)
+
+        left_wrist, right_wrist = self.scale_arms(left_wrist, right_wrist)
+        if self.Visualization:
+            self.vis.viewer['L_ee_target'].set_transform(left_wrist)   # for visualization
+            self.vis.viewer['R_ee_target'].set_transform(right_wrist)  # for visualization
+
+        self.opti.set_value(self.param_tf_l, left_wrist)
+        self.opti.set_value(self.param_tf_r, right_wrist)
+        self.opti.set_value(self.var_q_last, self.init_data) # for smooth
+
+        try:
+            sol = self.opti.solve()
+            # sol = self.opti.solve_limited()
+
+            sol_q = self.opti.value(self.var_q)
+            self.smooth_filter.add_data(sol_q)
+            sol_q = self.smooth_filter.filtered_data
+
+            if current_lr_arm_motor_dq is not None:
+                v = current_lr_arm_motor_dq * 0.0
+            else:
+                v = (sol_q - self.init_data) * 0.0
+
+            self.init_data = sol_q
+
+            sol_tauff = pin.rnea(self.reduced_robot.model, self.reduced_robot.data, sol_q, v, np.zeros(self.reduced_robot.model.nv))
+
+            if self.Visualization:
+                self.vis.display(sol_q)  # for visualization
+
+            return sol_q, sol_tauff
+        
+        except Exception as e:
+            logger_mp.error(f"ERROR in convergence, plotting debug info.{e}")
+
+            sol_q = self.opti.debug.value(self.var_q)
+            self.smooth_filter.add_data(sol_q)
+            sol_q = self.smooth_filter.filtered_data
+
+            if current_lr_arm_motor_dq is not None:
+                v = current_lr_arm_motor_dq * 0.0
+            else:
+                v = (sol_q - self.init_data) * 0.0
+
+            self.init_data = sol_q
+
+            sol_tauff = pin.rnea(self.reduced_robot.model, self.reduced_robot.data, sol_q, v, np.zeros(self.reduced_robot.model.nv))
+
+            logger_mp.error(f"sol_q:{sol_q} \nmotorstate: \n{current_lr_arm_motor_q} \nleft_pose: \n{left_wrist} \nright_pose: \n{right_wrist}")
+            if self.Visualization:
+                self.vis.display(sol_q)  # for visualization
+
+            # return sol_q, sol_tauff
+            return current_lr_arm_motor_q, np.zeros(self.reduced_robot.model.nv)
+        
+if __name__ == "__main__":
+    arm_ik = G1_29_ArmIK(Unit_Test = True, Visualization = True)
+    # arm_ik = H1_2_ArmIK(Unit_Test = True, Visualization = True)
+    # arm_ik = G1_23_ArmIK(Unit_Test = True, Visualization = True)
+    # arm_ik = H1_ArmIK(Unit_Test = True, Visualization = True)
+
+    # initial positon
+    L_tf_target = pin.SE3(
+        pin.Quaternion(1, 0, 0, 0),
+        np.array([0.25, +0.25, 0.1]),
+    )
+
+    R_tf_target = pin.SE3(
+        pin.Quaternion(1, 0, 0, 0),
+        np.array([0.25, -0.25, 0.1]),
+    )
+
+    rotation_speed = 0.005
+    noise_amplitude_translation = 0.001
+    noise_amplitude_rotation = 0.01
+
+    user_input = input("Please enter the start signal (enter 's' to start the subsequent program):\n")
+    if user_input.lower() == 's':
+        step = 0
+        while True:
+            # Apply rotation noise with bias towards y and z axes
+            rotation_noise_L = pin.Quaternion(
+                np.cos(np.random.normal(0, noise_amplitude_rotation) / 2),0,np.random.normal(0, noise_amplitude_rotation / 2),0).normalized()  # y bias
+
+            rotation_noise_R = pin.Quaternion(
+                np.cos(np.random.normal(0, noise_amplitude_rotation) / 2),0,0,np.random.normal(0, noise_amplitude_rotation / 2)).normalized()  # z bias
+            
+            if step <= 120:
+                angle = rotation_speed * step
+                L_tf_target.rotation = (rotation_noise_L * pin.Quaternion(np.cos(angle / 2), 0, np.sin(angle / 2), 0)).toRotationMatrix()  # y axis
+                R_tf_target.rotation = (rotation_noise_R * pin.Quaternion(np.cos(angle / 2), 0, 0, np.sin(angle / 2))).toRotationMatrix()  # z axis
+                L_tf_target.translation += (np.array([0.001,  0.001, 0.001]) + np.random.normal(0, noise_amplitude_translation, 3))
+                R_tf_target.translation += (np.array([0.001, -0.001, 0.001]) + np.random.normal(0, noise_amplitude_translation, 3))
+            else:
+                angle = rotation_speed * (240 - step)
+                L_tf_target.rotation = (rotation_noise_L * pin.Quaternion(np.cos(angle / 2), 0, np.sin(angle / 2), 0)).toRotationMatrix()  # y axis
+                R_tf_target.rotation = (rotation_noise_R * pin.Quaternion(np.cos(angle / 2), 0, 0, np.sin(angle / 2))).toRotationMatrix()  # z axis
+                L_tf_target.translation -= (np.array([0.001,  0.001, 0.001]) + np.random.normal(0, noise_amplitude_translation, 3))
+                R_tf_target.translation -= (np.array([0.001, -0.001, 0.001]) + np.random.normal(0, noise_amplitude_translation, 3))
+
+            arm_ik.solve_ik(L_tf_target.homogeneous, R_tf_target.homogeneous)
+
+            step += 1
+            if step > 240:
+                step = 0
+            time.sleep(0.1)
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/robot_arm.py =====
+import numpy as np
+import threading
+import time
+from enum import IntEnum
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelSubscriber, ChannelFactoryInitialize # dds
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import ( LowCmd_  as hg_LowCmd, LowState_ as hg_LowState) # idl for g1, h1_2
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
+from unitree_sdk2py.utils.crc import CRC
+
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import ( LowCmd_  as go_LowCmd, LowState_ as go_LowState)  # idl for h1
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__)
+
+kTopicLowCommand_Debug  = "rt/lowcmd"
+kTopicLowCommand_Motion = "rt/arm_sdk"
+kTopicLowState = "rt/lowstate"
+
+G1_29_Num_Motors = 35
+G1_23_Num_Motors = 35
+H1_2_Num_Motors = 35
+H1_Num_Motors = 20
+ 
+
+class MotorState:
+    def __init__(self):
+        self.q = None
+        self.dq = None
+
+class G1_29_LowState:
+    def __init__(self):
+        self.motor_state = [MotorState() for _ in range(G1_29_Num_Motors)]
+
+class G1_23_LowState:
+    def __init__(self):
+        self.motor_state = [MotorState() for _ in range(G1_23_Num_Motors)]
+
+class H1_2_LowState:
+    def __init__(self):
+        self.motor_state = [MotorState() for _ in range(H1_2_Num_Motors)]
+
+class H1_LowState:
+    def __init__(self):
+        self.motor_state = [MotorState() for _ in range(H1_Num_Motors)]
+
+class DataBuffer:
+    def __init__(self):
+        self.data = None
+        self.lock = threading.Lock()
+
+    def GetData(self):
+        with self.lock:
+            return self.data
+
+    def SetData(self, data):
+        with self.lock:
+            self.data = data
+
+class G1_29_ArmController:
+    def __init__(self, motion_mode = False, simulation_mode = False):
+        logger_mp.info("Initialize G1_29_ArmController...")
+        self.q_target = np.zeros(14)
+        self.tauff_target = np.zeros(14)
+        self.motion_mode = motion_mode
+        self.simulation_mode = simulation_mode
+        self.kp_high = 300.0
+        self.kd_high = 3.0
+        self.kp_low = 80.0
+        self.kd_low = 3.0
+        self.kp_wrist = 40.0
+        self.kd_wrist = 1.5
+
+        self.all_motor_q = None
+        self.arm_velocity_limit = 20.0
+        self.control_dt = 1.0 / 250.0
+
+        self._speed_gradual_max = False
+        self._gradual_start_time = None
+        self._gradual_time = None
+
+        if self.motion_mode:
+            self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Motion, hg_LowCmd)
+        else:
+            self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Debug, hg_LowCmd)
+        self.lowcmd_publisher.Init()
+        self.lowstate_subscriber = ChannelSubscriber(kTopicLowState, hg_LowState)
+        self.lowstate_subscriber.Init()
+        self.lowstate_buffer = DataBuffer()
+
+        # initialize subscribe thread
+        self.subscribe_thread = threading.Thread(target=self._subscribe_motor_state)
+        self.subscribe_thread.daemon = True
+        self.subscribe_thread.start()
+
+        while not self.lowstate_buffer.GetData():
+            time.sleep(0.1)
+            logger_mp.warning("[G1_29_ArmController] Waiting to subscribe dds...")
+        logger_mp.info("[G1_29_ArmController] Subscribe dds ok.")
+
+        # initialize hg's lowcmd msg
+        self.crc = CRC()
+        self.msg = unitree_hg_msg_dds__LowCmd_()
+        self.msg.mode_pr = 0
+        self.msg.mode_machine = self.get_mode_machine()
+
+        self.all_motor_q = self.get_current_motor_q()
+        logger_mp.debug(f"Current all body motor state q:\n{self.all_motor_q} \n")
+        logger_mp.debug(f"Current two arms motor state q:\n{self.get_current_dual_arm_q()}\n")
+        logger_mp.info("Lock all joints except two arms...")
+
+        arm_indices = set(member.value for member in G1_29_JointArmIndex)
+        for id in G1_29_JointIndex:
+            self.msg.motor_cmd[id].mode = 1
+            if id.value in arm_indices:
+                if self._Is_wrist_motor(id):
+                    self.msg.motor_cmd[id].kp = self.kp_wrist
+                    self.msg.motor_cmd[id].kd = self.kd_wrist
+                else:
+                    self.msg.motor_cmd[id].kp = self.kp_low
+                    self.msg.motor_cmd[id].kd = self.kd_low
+            else:
+                if self._Is_weak_motor(id):
+                    self.msg.motor_cmd[id].kp = self.kp_low
+                    self.msg.motor_cmd[id].kd = self.kd_low
+                else:
+                    self.msg.motor_cmd[id].kp = self.kp_high
+                    self.msg.motor_cmd[id].kd = self.kd_high
+            self.msg.motor_cmd[id].q  = self.all_motor_q[id]
+        logger_mp.info("Lock OK!")
+
+        # initialize publish thread
+        self.publish_thread = threading.Thread(target=self._ctrl_motor_state)
+        self.ctrl_lock = threading.Lock()
+        self.publish_thread.daemon = True
+        self.publish_thread.start()
+
+        logger_mp.info("Initialize G1_29_ArmController OK!")
+
+    def _subscribe_motor_state(self):
+        while True:
+            msg = self.lowstate_subscriber.Read()
+            if msg is not None:
+                lowstate = G1_29_LowState()
+                for id in range(G1_29_Num_Motors):
+                    lowstate.motor_state[id].q  = msg.motor_state[id].q
+                    lowstate.motor_state[id].dq = msg.motor_state[id].dq
+                self.lowstate_buffer.SetData(lowstate)
+            time.sleep(0.002)
+
+    def clip_arm_q_target(self, target_q, velocity_limit):
+        current_q = self.get_current_dual_arm_q()
+        delta = target_q - current_q
+        motion_scale = np.max(np.abs(delta)) / (velocity_limit * self.control_dt)
+        cliped_arm_q_target = current_q + delta / max(motion_scale, 1.0)
+        return cliped_arm_q_target
+
+    def _ctrl_motor_state(self):
+        if self.motion_mode:
+            self.msg.motor_cmd[G1_29_JointIndex.kNotUsedJoint0].q = 1.0;
+
+        while True:
+            start_time = time.time()
+
+            with self.ctrl_lock:
+                arm_q_target     = self.q_target
+                arm_tauff_target = self.tauff_target
+
+            if self.simulation_mode:
+                cliped_arm_q_target = arm_q_target
+            else:
+                cliped_arm_q_target = self.clip_arm_q_target(arm_q_target, velocity_limit = self.arm_velocity_limit)
+
+            for idx, id in enumerate(G1_29_JointArmIndex):
+                self.msg.motor_cmd[id].q = cliped_arm_q_target[idx]
+                self.msg.motor_cmd[id].dq = 0
+                self.msg.motor_cmd[id].tau = arm_tauff_target[idx]   
+
+            self.msg.crc = self.crc.Crc(self.msg)
+            self.lowcmd_publisher.Write(self.msg)
+
+            if self._speed_gradual_max is True:
+                t_elapsed = start_time - self._gradual_start_time
+                self.arm_velocity_limit = 20.0 + (10.0 * min(1.0, t_elapsed / 5.0))
+
+            current_time = time.time()
+            all_t_elapsed = current_time - start_time
+            sleep_time = max(0, (self.control_dt - all_t_elapsed))
+            time.sleep(sleep_time)
+            # logger_mp.debug(f"arm_velocity_limit:{self.arm_velocity_limit}")
+            # logger_mp.debug(f"sleep_time:{sleep_time}")
+
+    def ctrl_dual_arm(self, q_target, tauff_target):
+        '''Set control target values q & tau of the left and right arm motors.'''
+        with self.ctrl_lock:
+            self.q_target = q_target
+            self.tauff_target = tauff_target
+
+    def get_mode_machine(self):
+        '''Return current dds mode machine.'''
+        return self.lowstate_subscriber.Read().mode_machine
+    
+    def get_current_motor_q(self):
+        '''Return current state q of all body motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in G1_29_JointIndex])
+    
+    def get_current_dual_arm_q(self):
+        '''Return current state q of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in G1_29_JointArmIndex])
+    
+    def get_current_dual_arm_dq(self):
+        '''Return current state dq of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].dq for id in G1_29_JointArmIndex])
+    
+    def ctrl_dual_arm_go_home(self):
+        '''Move both the left and right arms of the robot to their home position by setting the target joint angles (q) and torques (tau) to zero.'''
+        logger_mp.info("[G1_29_ArmController] ctrl_dual_arm_go_home start...")
+        max_attempts = 100
+        current_attempts = 0
+        with self.ctrl_lock:
+            self.q_target = np.zeros(14)
+            # self.tauff_target = np.zeros(14)
+        tolerance = 0.05  # Tolerance threshold for joint angles to determine "close to zero", can be adjusted based on your motor's precision requirements
+        while current_attempts < max_attempts:
+            current_q = self.get_current_dual_arm_q()
+            if np.all(np.abs(current_q) < tolerance):
+                if self.motion_mode:
+                    for weight in np.linspace(1, 0, num=101):
+                        self.msg.motor_cmd[G1_29_JointIndex.kNotUsedJoint0].q = weight;
+                        time.sleep(0.02)
+                logger_mp.info("[G1_29_ArmController] both arms have reached the home position.")
+                break
+            current_attempts += 1
+            time.sleep(0.05)
+
+    def speed_gradual_max(self, t = 5.0):
+        '''Parameter t is the total time required for arms velocity to gradually increase to its maximum value, in seconds. The default is 5.0.'''
+        self._gradual_start_time = time.time()
+        self._gradual_time = t
+        self._speed_gradual_max = True
+
+    def speed_instant_max(self):
+        '''set arms velocity to the maximum value immediately, instead of gradually increasing.'''
+        self.arm_velocity_limit = 30.0
+
+    def _Is_weak_motor(self, motor_index):
+        weak_motors = [
+            G1_29_JointIndex.kLeftAnklePitch.value,
+            G1_29_JointIndex.kRightAnklePitch.value,
+            # Left arm
+            G1_29_JointIndex.kLeftShoulderPitch.value,
+            G1_29_JointIndex.kLeftShoulderRoll.value,
+            G1_29_JointIndex.kLeftShoulderYaw.value,
+            G1_29_JointIndex.kLeftElbow.value,
+            # Right arm
+            G1_29_JointIndex.kRightShoulderPitch.value,
+            G1_29_JointIndex.kRightShoulderRoll.value,
+            G1_29_JointIndex.kRightShoulderYaw.value,
+            G1_29_JointIndex.kRightElbow.value,
+        ]
+        return motor_index.value in weak_motors
+    
+    def _Is_wrist_motor(self, motor_index):
+        wrist_motors = [
+            G1_29_JointIndex.kLeftWristRoll.value,
+            G1_29_JointIndex.kLeftWristPitch.value,
+            G1_29_JointIndex.kLeftWristyaw.value,
+            G1_29_JointIndex.kRightWristRoll.value,
+            G1_29_JointIndex.kRightWristPitch.value,
+            G1_29_JointIndex.kRightWristYaw.value,
+        ]
+        return motor_index.value in wrist_motors
+
+class G1_29_JointArmIndex(IntEnum):
+    # Left arm
+    kLeftShoulderPitch = 15
+    kLeftShoulderRoll = 16
+    kLeftShoulderYaw = 17
+    kLeftElbow = 18
+    kLeftWristRoll = 19
+    kLeftWristPitch = 20
+    kLeftWristyaw = 21
+
+    # Right arm
+    kRightShoulderPitch = 22
+    kRightShoulderRoll = 23
+    kRightShoulderYaw = 24
+    kRightElbow = 25
+    kRightWristRoll = 26
+    kRightWristPitch = 27
+    kRightWristYaw = 28
+
+class G1_29_JointIndex(IntEnum):
+    # Left leg
+    kLeftHipPitch = 0
+    kLeftHipRoll = 1
+    kLeftHipYaw = 2
+    kLeftKnee = 3
+    kLeftAnklePitch = 4
+    kLeftAnkleRoll = 5
+
+    # Right leg
+    kRightHipPitch = 6
+    kRightHipRoll = 7
+    kRightHipYaw = 8
+    kRightKnee = 9
+    kRightAnklePitch = 10
+    kRightAnkleRoll = 11
+
+    kWaistYaw = 12
+    kWaistRoll = 13
+    kWaistPitch = 14
+
+    # Left arm
+    kLeftShoulderPitch = 15
+    kLeftShoulderRoll = 16
+    kLeftShoulderYaw = 17
+    kLeftElbow = 18
+    kLeftWristRoll = 19
+    kLeftWristPitch = 20
+    kLeftWristyaw = 21
+
+    # Right arm
+    kRightShoulderPitch = 22
+    kRightShoulderRoll = 23
+    kRightShoulderYaw = 24
+    kRightElbow = 25
+    kRightWristRoll = 26
+    kRightWristPitch = 27
+    kRightWristYaw = 28
+    
+    # not used
+    kNotUsedJoint0 = 29
+    kNotUsedJoint1 = 30
+    kNotUsedJoint2 = 31
+    kNotUsedJoint3 = 32
+    kNotUsedJoint4 = 33
+    kNotUsedJoint5 = 34
+
+class G1_23_ArmController:
+    def __init__(self, motion_mode = False, simulation_mode = False):
+        self.simulation_mode = simulation_mode
+        self.motion_mode = motion_mode
+
+        logger_mp.info("Initialize G1_23_ArmController...")
+        self.q_target = np.zeros(10)
+        self.tauff_target = np.zeros(10)
+
+        self.kp_high = 300.0
+        self.kd_high = 3.0
+        self.kp_low = 80.0
+        self.kd_low = 3.0
+        self.kp_wrist = 40.0
+        self.kd_wrist = 1.5
+
+        self.all_motor_q = None
+        self.arm_velocity_limit = 20.0
+        self.control_dt = 1.0 / 250.0
+
+        self._speed_gradual_max = False
+        self._gradual_start_time = None
+        self._gradual_time = None
+
+        
+        if self.motion_mode:
+            self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Motion, hg_LowCmd)
+        else:
+            self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Debug, hg_LowCmd)
+        self.lowcmd_publisher.Init()
+        self.lowstate_subscriber = ChannelSubscriber(kTopicLowState, hg_LowState)
+        self.lowstate_subscriber.Init()
+        self.lowstate_buffer = DataBuffer()
+
+        # initialize subscribe thread
+        self.subscribe_thread = threading.Thread(target=self._subscribe_motor_state)
+        self.subscribe_thread.daemon = True
+        self.subscribe_thread.start()
+
+        while not self.lowstate_buffer.GetData():
+            time.sleep(0.1)
+            logger_mp.warning("[G1_23_ArmController] Waiting to subscribe dds...")
+        logger_mp.info("[G1_23_ArmController] Subscribe dds ok.")
+
+        # initialize hg's lowcmd msg
+        self.crc = CRC()
+        self.msg = unitree_hg_msg_dds__LowCmd_()
+        self.msg.mode_pr = 0
+        self.msg.mode_machine = self.get_mode_machine()
+
+        self.all_motor_q = self.get_current_motor_q()
+        logger_mp.info(f"Current all body motor state q:\n{self.all_motor_q} \n")
+        logger_mp.info(f"Current two arms motor state q:\n{self.get_current_dual_arm_q()}\n")
+        logger_mp.info("Lock all joints except two arms...")
+
+        arm_indices = set(member.value for member in G1_23_JointArmIndex)
+        for id in G1_23_JointIndex:
+            self.msg.motor_cmd[id].mode = 1
+            if id.value in arm_indices:
+                if self._Is_wrist_motor(id):
+                    self.msg.motor_cmd[id].kp = self.kp_wrist
+                    self.msg.motor_cmd[id].kd = self.kd_wrist
+                else:
+                    self.msg.motor_cmd[id].kp = self.kp_low
+                    self.msg.motor_cmd[id].kd = self.kd_low
+            else:
+                if self._Is_weak_motor(id):
+                    self.msg.motor_cmd[id].kp = self.kp_low
+                    self.msg.motor_cmd[id].kd = self.kd_low
+                else:
+                    self.msg.motor_cmd[id].kp = self.kp_high
+                    self.msg.motor_cmd[id].kd = self.kd_high
+            self.msg.motor_cmd[id].q  = self.all_motor_q[id]
+        logger_mp.info("Lock OK!")
+
+        # initialize publish thread
+        self.publish_thread = threading.Thread(target=self._ctrl_motor_state)
+        self.ctrl_lock = threading.Lock()
+        self.publish_thread.daemon = True
+        self.publish_thread.start()
+
+        logger_mp.info("Initialize G1_23_ArmController OK!")
+
+    def _subscribe_motor_state(self):
+        while True:
+            msg = self.lowstate_subscriber.Read()
+            if msg is not None:
+                lowstate = G1_23_LowState()
+                for id in range(G1_23_Num_Motors):
+                    lowstate.motor_state[id].q  = msg.motor_state[id].q
+                    lowstate.motor_state[id].dq = msg.motor_state[id].dq
+                self.lowstate_buffer.SetData(lowstate)
+            time.sleep(0.002)
+
+    def clip_arm_q_target(self, target_q, velocity_limit):
+        current_q = self.get_current_dual_arm_q()
+        delta = target_q - current_q
+        motion_scale = np.max(np.abs(delta)) / (velocity_limit * self.control_dt)
+        cliped_arm_q_target = current_q + delta / max(motion_scale, 1.0)
+        return cliped_arm_q_target
+
+    def _ctrl_motor_state(self):
+        if self.motion_mode:
+            self.msg.motor_cmd[G1_23_JointIndex.kNotUsedJoint0].q = 1.0;
+
+        while True:
+            start_time = time.time()
+
+            with self.ctrl_lock:
+                arm_q_target     = self.q_target
+                arm_tauff_target = self.tauff_target
+
+            if self.simulation_mode:
+                cliped_arm_q_target = arm_q_target
+            else:
+                cliped_arm_q_target = self.clip_arm_q_target(arm_q_target, velocity_limit = self.arm_velocity_limit)
+
+            for idx, id in enumerate(G1_23_JointArmIndex):
+                self.msg.motor_cmd[id].q = cliped_arm_q_target[idx]
+                self.msg.motor_cmd[id].dq = 0
+                self.msg.motor_cmd[id].tau = arm_tauff_target[idx]      
+
+            self.msg.crc = self.crc.Crc(self.msg)
+            self.lowcmd_publisher.Write(self.msg)
+
+            if self._speed_gradual_max is True:
+                t_elapsed = start_time - self._gradual_start_time
+                self.arm_velocity_limit = 20.0 + (10.0 * min(1.0, t_elapsed / 5.0))
+
+            current_time = time.time()
+            all_t_elapsed = current_time - start_time
+            sleep_time = max(0, (self.control_dt - all_t_elapsed))
+            time.sleep(sleep_time)
+            # logger_mp.debug(f"arm_velocity_limit:{self.arm_velocity_limit}")
+            # logger_mp.debug(f"sleep_time:{sleep_time}")
+
+    def ctrl_dual_arm(self, q_target, tauff_target):
+        '''Set control target values q & tau of the left and right arm motors.'''
+        with self.ctrl_lock:
+            self.q_target = q_target
+            self.tauff_target = tauff_target
+
+    def get_mode_machine(self):
+        '''Return current dds mode machine.'''
+        return self.lowstate_subscriber.Read().mode_machine
+    
+    def get_current_motor_q(self):
+        '''Return current state q of all body motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in G1_23_JointIndex])
+    
+    def get_current_dual_arm_q(self):
+        '''Return current state q of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in G1_23_JointArmIndex])
+    
+    def get_current_dual_arm_dq(self):
+        '''Return current state dq of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].dq for id in G1_23_JointArmIndex])
+    
+    def ctrl_dual_arm_go_home(self):
+        '''Move both the left and right arms of the robot to their home position by setting the target joint angles (q) and torques (tau) to zero.'''
+        logger_mp.info("[G1_23_ArmController] ctrl_dual_arm_go_home start...")
+        max_attempts = 100
+        current_attempts = 0
+        with self.ctrl_lock:
+            self.q_target = np.zeros(10)
+            # self.tauff_target = np.zeros(10)
+        tolerance = 0.05  # Tolerance threshold for joint angles to determine "close to zero", can be adjusted based on your motor's precision requirements
+        while current_attempts < max_attempts:
+            current_q = self.get_current_dual_arm_q()
+            if np.all(np.abs(current_q) < tolerance):
+                if self.motion_mode:
+                    for weight in np.linspace(1, 0, num=101):
+                        self.msg.motor_cmd[G1_23_JointIndex.kNotUsedJoint0].q = weight;
+                        time.sleep(0.02)
+                logger_mp.info("[G1_23_ArmController] both arms have reached the home position.")
+                break
+            current_attempts += 1
+            time.sleep(0.05)
+
+    def speed_gradual_max(self, t = 5.0):
+        '''Parameter t is the total time required for arms velocity to gradually increase to its maximum value, in seconds. The default is 5.0.'''
+        self._gradual_start_time = time.time()
+        self._gradual_time = t
+        self._speed_gradual_max = True
+
+    def speed_instant_max(self):
+        '''set arms velocity to the maximum value immediately, instead of gradually increasing.'''
+        self.arm_velocity_limit = 30.0
+
+    def _Is_weak_motor(self, motor_index):
+        weak_motors = [
+            G1_23_JointIndex.kLeftAnklePitch.value,
+            G1_23_JointIndex.kRightAnklePitch.value,
+            # Left arm
+            G1_23_JointIndex.kLeftShoulderPitch.value,
+            G1_23_JointIndex.kLeftShoulderRoll.value,
+            G1_23_JointIndex.kLeftShoulderYaw.value,
+            G1_23_JointIndex.kLeftElbow.value,
+            # Right arm
+            G1_23_JointIndex.kRightShoulderPitch.value,
+            G1_23_JointIndex.kRightShoulderRoll.value,
+            G1_23_JointIndex.kRightShoulderYaw.value,
+            G1_23_JointIndex.kRightElbow.value,
+        ]
+        return motor_index.value in weak_motors
+    
+    def _Is_wrist_motor(self, motor_index):
+        wrist_motors = [
+            G1_23_JointIndex.kLeftWristRoll.value,
+            G1_23_JointIndex.kRightWristRoll.value,
+        ]
+        return motor_index.value in wrist_motors
+
+class G1_23_JointArmIndex(IntEnum):
+    # Left arm
+    kLeftShoulderPitch = 15
+    kLeftShoulderRoll = 16
+    kLeftShoulderYaw = 17
+    kLeftElbow = 18
+    kLeftWristRoll = 19
+
+    # Right arm
+    kRightShoulderPitch = 22
+    kRightShoulderRoll = 23
+    kRightShoulderYaw = 24
+    kRightElbow = 25
+    kRightWristRoll = 26
+
+class G1_23_JointIndex(IntEnum):
+    # Left leg
+    kLeftHipPitch = 0
+    kLeftHipRoll = 1
+    kLeftHipYaw = 2
+    kLeftKnee = 3
+    kLeftAnklePitch = 4
+    kLeftAnkleRoll = 5
+
+    # Right leg
+    kRightHipPitch = 6
+    kRightHipRoll = 7
+    kRightHipYaw = 8
+    kRightKnee = 9
+    kRightAnklePitch = 10
+    kRightAnkleRoll = 11
+
+    kWaistYaw = 12
+    kWaistRollNotUsed = 13
+    kWaistPitchNotUsed = 14
+
+    # Left arm
+    kLeftShoulderPitch = 15
+    kLeftShoulderRoll = 16
+    kLeftShoulderYaw = 17
+    kLeftElbow = 18
+    kLeftWristRoll = 19
+    kLeftWristPitchNotUsed = 20
+    kLeftWristyawNotUsed = 21
+
+    # Right arm
+    kRightShoulderPitch = 22
+    kRightShoulderRoll = 23
+    kRightShoulderYaw = 24
+    kRightElbow = 25
+    kRightWristRoll = 26
+    kRightWristPitchNotUsed = 27
+    kRightWristYawNotUsed = 28
+    
+    # not used
+    kNotUsedJoint0 = 29
+    kNotUsedJoint1 = 30
+    kNotUsedJoint2 = 31
+    kNotUsedJoint3 = 32
+    kNotUsedJoint4 = 33
+    kNotUsedJoint5 = 34
+
+class H1_2_ArmController:
+    def __init__(self, motion_mode = False, simulation_mode = False):
+        self.simulation_mode = simulation_mode
+        self.motion_mode = motion_mode
+        
+        logger_mp.info("Initialize H1_2_ArmController...")
+        self.q_target = np.zeros(14)
+        self.tauff_target = np.zeros(14)
+
+        self.kp_high = 300.0
+        self.kd_high = 5.0
+        self.kp_low = 140.0
+        self.kd_low = 3.0
+        self.kp_wrist = 50.0
+        self.kd_wrist = 2.0
+
+        self.all_motor_q = None
+        self.arm_velocity_limit = 20.0
+        self.control_dt = 1.0 / 250.0
+
+        self._speed_gradual_max = False
+        self._gradual_start_time = None
+        self._gradual_time = None
+
+
+        if self.motion_mode:
+            self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Motion, hg_LowCmd)
+        else:
+            self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Debug, hg_LowCmd)
+        self.lowcmd_publisher.Init()
+        self.lowstate_subscriber = ChannelSubscriber(kTopicLowState, hg_LowState)
+        self.lowstate_subscriber.Init()
+        self.lowstate_buffer = DataBuffer()
+
+        # initialize subscribe thread
+        self.subscribe_thread = threading.Thread(target=self._subscribe_motor_state)
+        self.subscribe_thread.daemon = True
+        self.subscribe_thread.start()
+
+        while not self.lowstate_buffer.GetData():
+            time.sleep(0.1)
+            logger_mp.warning("[H1_2_ArmController] Waiting to subscribe dds...")
+        logger_mp.info("[H1_2_ArmController] Subscribe dds ok.")
+
+        # initialize hg's lowcmd msg
+        self.crc = CRC()
+        self.msg = unitree_hg_msg_dds__LowCmd_()
+        self.msg.mode_pr = 0
+        self.msg.mode_machine = self.get_mode_machine()
+
+        self.all_motor_q = self.get_current_motor_q()
+        logger_mp.info(f"Current all body motor state q:\n{self.all_motor_q} \n")
+        logger_mp.info(f"Current two arms motor state q:\n{self.get_current_dual_arm_q()}\n")
+        logger_mp.info("Lock all joints except two arms...")
+
+        arm_indices = set(member.value for member in H1_2_JointArmIndex)
+        for id in H1_2_JointIndex:
+            self.msg.motor_cmd[id].mode = 1
+            if id.value in arm_indices:
+                if self._Is_wrist_motor(id):
+                    self.msg.motor_cmd[id].kp = self.kp_wrist
+                    self.msg.motor_cmd[id].kd = self.kd_wrist
+                else:
+                    self.msg.motor_cmd[id].kp = self.kp_low
+                    self.msg.motor_cmd[id].kd = self.kd_low
+            else:
+                if self._Is_weak_motor(id):
+                    self.msg.motor_cmd[id].kp = self.kp_low
+                    self.msg.motor_cmd[id].kd = self.kd_low
+                else:
+                    self.msg.motor_cmd[id].kp = self.kp_high
+                    self.msg.motor_cmd[id].kd = self.kd_high
+            self.msg.motor_cmd[id].q  = self.all_motor_q[id]
+        logger_mp.info("Lock OK!")
+
+        # initialize publish thread
+        self.publish_thread = threading.Thread(target=self._ctrl_motor_state)
+        self.ctrl_lock = threading.Lock()
+        self.publish_thread.daemon = True
+        self.publish_thread.start()
+
+        logger_mp.info("Initialize H1_2_ArmController OK!")
+
+    def _subscribe_motor_state(self):
+        while True:
+            msg = self.lowstate_subscriber.Read()
+            if msg is not None:
+                lowstate = H1_2_LowState()
+                for id in range(H1_2_Num_Motors):
+                    lowstate.motor_state[id].q  = msg.motor_state[id].q
+                    lowstate.motor_state[id].dq = msg.motor_state[id].dq
+                self.lowstate_buffer.SetData(lowstate)
+            time.sleep(0.002)
+
+    def clip_arm_q_target(self, target_q, velocity_limit):
+        current_q = self.get_current_dual_arm_q()
+        delta = target_q - current_q
+        motion_scale = np.max(np.abs(delta)) / (velocity_limit * self.control_dt)
+        cliped_arm_q_target = current_q + delta / max(motion_scale, 1.0)
+        return cliped_arm_q_target
+
+    def _ctrl_motor_state(self):
+        if self.motion_mode:
+            self.msg.motor_cmd[H1_2_JointIndex.kNotUsedJoint0].q = 1.0;
+
+        while True:
+            start_time = time.time()
+
+            with self.ctrl_lock:
+                arm_q_target     = self.q_target
+                arm_tauff_target = self.tauff_target
+
+            if self.simulation_mode:
+                cliped_arm_q_target = arm_q_target
+            else:
+                cliped_arm_q_target = self.clip_arm_q_target(arm_q_target, velocity_limit = self.arm_velocity_limit)
+
+            for idx, id in enumerate(H1_2_JointArmIndex):
+                self.msg.motor_cmd[id].q = cliped_arm_q_target[idx]
+                self.msg.motor_cmd[id].dq = 0
+                self.msg.motor_cmd[id].tau = arm_tauff_target[idx]      
+
+            self.msg.crc = self.crc.Crc(self.msg)
+            self.lowcmd_publisher.Write(self.msg)
+
+            if self._speed_gradual_max is True:
+                t_elapsed = start_time - self._gradual_start_time
+                self.arm_velocity_limit = 20.0 + (10.0 * min(1.0, t_elapsed / 5.0))
+
+            current_time = time.time()
+            all_t_elapsed = current_time - start_time
+            sleep_time = max(0, (self.control_dt - all_t_elapsed))
+            time.sleep(sleep_time)
+            # logger_mp.debug(f"arm_velocity_limit:{self.arm_velocity_limit}")
+            # logger_mp.debug(f"sleep_time:{sleep_time}")
+
+    def ctrl_dual_arm(self, q_target, tauff_target):
+        '''Set control target values q & tau of the left and right arm motors.'''
+        with self.ctrl_lock:
+            self.q_target = q_target
+            self.tauff_target = tauff_target
+
+    def get_mode_machine(self):
+        '''Return current dds mode machine.'''
+        return self.lowstate_subscriber.Read().mode_machine
+    
+    def get_current_motor_q(self):
+        '''Return current state q of all body motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in H1_2_JointIndex])
+    
+    def get_current_dual_arm_q(self):
+        '''Return current state q of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in H1_2_JointArmIndex])
+    
+    def get_current_dual_arm_dq(self):
+        '''Return current state dq of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].dq for id in H1_2_JointArmIndex])
+    
+    def ctrl_dual_arm_go_home(self):
+        '''Move both the left and right arms of the robot to their home position by setting the target joint angles (q) and torques (tau) to zero.'''
+        logger_mp.info("[H1_2_ArmController] ctrl_dual_arm_go_home start...")
+        max_attempts = 100
+        current_attempts = 0
+        with self.ctrl_lock:
+            self.q_target = np.zeros(14)
+            # self.tauff_target = np.zeros(14)
+        tolerance = 0.05  # Tolerance threshold for joint angles to determine "close to zero", can be adjusted based on your motor's precision requirements
+        while current_attempts < max_attempts:
+            current_q = self.get_current_dual_arm_q()
+            if np.all(np.abs(current_q) < tolerance):
+                if self.motion_mode:
+                    for weight in np.linspace(1, 0, num=101):
+                        self.msg.motor_cmd[H1_2_JointIndex.kNotUsedJoint0].q = weight;
+                        time.sleep(0.02)
+                logger_mp.info("[H1_2_ArmController] both arms have reached the home position.")
+                break
+            current_attempts += 1
+            time.sleep(0.05)
+
+    def speed_gradual_max(self, t = 5.0):
+        '''Parameter t is the total time required for arms velocity to gradually increase to its maximum value, in seconds. The default is 5.0.'''
+        self._gradual_start_time = time.time()
+        self._gradual_time = t
+        self._speed_gradual_max = True
+
+    def speed_instant_max(self):
+        '''set arms velocity to the maximum value immediately, instead of gradually increasing.'''
+        self.arm_velocity_limit = 30.0
+
+    def _Is_weak_motor(self, motor_index):
+        weak_motors = [
+            H1_2_JointIndex.kLeftAnkle.value,
+            H1_2_JointIndex.kRightAnkle.value,
+            # Left arm
+            H1_2_JointIndex.kLeftShoulderPitch.value,
+            H1_2_JointIndex.kLeftShoulderRoll.value,
+            H1_2_JointIndex.kLeftShoulderYaw.value,
+            H1_2_JointIndex.kLeftElbowPitch.value,
+            # Right arm
+            H1_2_JointIndex.kRightShoulderPitch.value,
+            H1_2_JointIndex.kRightShoulderRoll.value,
+            H1_2_JointIndex.kRightShoulderYaw.value,
+            H1_2_JointIndex.kRightElbowPitch.value,
+        ]
+        return motor_index.value in weak_motors
+    
+    def _Is_wrist_motor(self, motor_index):
+        wrist_motors = [
+            H1_2_JointIndex.kLeftElbowRoll.value,
+            H1_2_JointIndex.kLeftWristPitch.value,
+            H1_2_JointIndex.kLeftWristyaw.value,
+            H1_2_JointIndex.kRightElbowRoll.value,
+            H1_2_JointIndex.kRightWristPitch.value,
+            H1_2_JointIndex.kRightWristYaw.value,
+        ]
+        return motor_index.value in wrist_motors
+    
+class H1_2_JointArmIndex(IntEnum):
+    # Left arm
+    kLeftShoulderPitch = 13
+    kLeftShoulderRoll = 14
+    kLeftShoulderYaw = 15
+    kLeftElbowPitch = 16
+    kLeftElbowRoll = 17
+    kLeftWristPitch = 18
+    kLeftWristyaw = 19
+
+    # Right arm
+    kRightShoulderPitch = 20
+    kRightShoulderRoll = 21
+    kRightShoulderYaw = 22
+    kRightElbowPitch = 23
+    kRightElbowRoll = 24
+    kRightWristPitch = 25
+    kRightWristYaw = 26
+
+class H1_2_JointIndex(IntEnum):
+    # Left leg
+    kLeftHipYaw = 0
+    kLeftHipRoll = 1
+    kLeftHipPitch = 2
+    kLeftKnee = 3
+    kLeftAnkle = 4
+    kLeftAnkleRoll = 5
+
+    # Right leg
+    kRightHipYaw = 6
+    kRightHipRoll = 7
+    kRightHipPitch = 8
+    kRightKnee = 9
+    kRightAnkle = 10
+    kRightAnkleRoll = 11
+
+    kWaistYaw = 12
+
+    # Left arm
+    kLeftShoulderPitch = 13
+    kLeftShoulderRoll = 14
+    kLeftShoulderYaw = 15
+    kLeftElbowPitch = 16
+    kLeftElbowRoll = 17
+    kLeftWristPitch = 18
+    kLeftWristyaw = 19
+
+    # Right arm
+    kRightShoulderPitch = 20
+    kRightShoulderRoll = 21
+    kRightShoulderYaw = 22
+    kRightElbowPitch = 23
+    kRightElbowRoll = 24
+    kRightWristPitch = 25
+    kRightWristYaw = 26
+
+    kNotUsedJoint0 = 27
+    kNotUsedJoint1 = 28
+    kNotUsedJoint2 = 29
+    kNotUsedJoint3 = 30
+    kNotUsedJoint4 = 31
+    kNotUsedJoint5 = 32
+    kNotUsedJoint6 = 33
+    kNotUsedJoint7 = 34
+
+class H1_ArmController:
+    def __init__(self, simulation_mode = False):
+        self.simulation_mode = simulation_mode
+        
+        logger_mp.info("Initialize H1_ArmController...")
+        self.q_target = np.zeros(8)
+        self.tauff_target = np.zeros(8)
+
+        self.kp_high = 300.0
+        self.kd_high = 5.0
+        self.kp_low = 140.0
+        self.kd_low = 3.0
+
+        self.all_motor_q = None
+        self.arm_velocity_limit = 20.0
+        self.control_dt = 1.0 / 250.0
+
+        self._speed_gradual_max = False
+        self._gradual_start_time = None
+        self._gradual_time = None
+
+        self.lowcmd_publisher = ChannelPublisher(kTopicLowCommand_Debug, go_LowCmd)
+        self.lowcmd_publisher.Init()
+        self.lowstate_subscriber = ChannelSubscriber(kTopicLowState, go_LowState)
+        self.lowstate_subscriber.Init()
+        self.lowstate_buffer = DataBuffer()
+
+        # initialize subscribe thread
+        self.subscribe_thread = threading.Thread(target=self._subscribe_motor_state)
+        self.subscribe_thread.daemon = True
+        self.subscribe_thread.start()
+
+        while not self.lowstate_buffer.GetData():
+            time.sleep(0.1)
+            logger_mp.warning("[H1_ArmController] Waiting to subscribe dds...")
+        logger_mp.info("[H1_ArmController] Subscribe dds ok.")
+
+        # initialize h1's lowcmd msg
+        self.crc = CRC()
+        self.msg = unitree_go_msg_dds__LowCmd_()
+        self.msg.head[0] = 0xFE
+        self.msg.head[1] = 0xEF
+        self.msg.level_flag = 0xFF
+        self.msg.gpio = 0
+
+        self.all_motor_q = self.get_current_motor_q()
+        logger_mp.info(f"Current all body motor state q:\n{self.all_motor_q} \n")
+        logger_mp.info(f"Current two arms motor state q:\n{self.get_current_dual_arm_q()}\n")
+        logger_mp.info("Lock all joints except two arms...")
+
+        for id in H1_JointIndex:
+            if self._Is_weak_motor(id):
+                self.msg.motor_cmd[id].kp = self.kp_low
+                self.msg.motor_cmd[id].kd = self.kd_low
+                self.msg.motor_cmd[id].mode = 0x01
+            else:
+                self.msg.motor_cmd[id].kp = self.kp_high
+                self.msg.motor_cmd[id].kd = self.kd_high
+                self.msg.motor_cmd[id].mode = 0x0A
+            self.msg.motor_cmd[id].q  = self.all_motor_q[id]
+        logger_mp.info("Lock OK!")
+
+        # initialize publish thread
+        self.publish_thread = threading.Thread(target=self._ctrl_motor_state)
+        self.ctrl_lock = threading.Lock()
+        self.publish_thread.daemon = True
+        self.publish_thread.start()
+
+        logger_mp.info("Initialize H1_ArmController OK!")
+
+    def _subscribe_motor_state(self):
+        while True:
+            msg = self.lowstate_subscriber.Read()
+            if msg is not None:
+                lowstate = H1_LowState()
+                for id in range(H1_Num_Motors):
+                    lowstate.motor_state[id].q  = msg.motor_state[id].q
+                    lowstate.motor_state[id].dq = msg.motor_state[id].dq
+                self.lowstate_buffer.SetData(lowstate)
+            time.sleep(0.002)
+
+    def clip_arm_q_target(self, target_q, velocity_limit):
+        current_q = self.get_current_dual_arm_q()
+        delta = target_q - current_q
+        motion_scale = np.max(np.abs(delta)) / (velocity_limit * self.control_dt)
+        cliped_arm_q_target = current_q + delta / max(motion_scale, 1.0)
+        return cliped_arm_q_target
+
+    def _ctrl_motor_state(self):
+        while True:
+            start_time = time.time()
+
+            with self.ctrl_lock:
+                arm_q_target     = self.q_target
+                arm_tauff_target = self.tauff_target
+
+            if self.simulation_mode:
+                cliped_arm_q_target = arm_q_target
+            else:
+                cliped_arm_q_target = self.clip_arm_q_target(arm_q_target, velocity_limit = self.arm_velocity_limit)
+
+            for idx, id in enumerate(H1_JointArmIndex):
+                self.msg.motor_cmd[id].q = cliped_arm_q_target[idx]
+                self.msg.motor_cmd[id].dq = 0
+                self.msg.motor_cmd[id].tau = arm_tauff_target[idx]      
+
+            self.msg.crc = self.crc.Crc(self.msg)
+            self.lowcmd_publisher.Write(self.msg)
+
+            if self._speed_gradual_max is True:
+                t_elapsed = start_time - self._gradual_start_time
+                self.arm_velocity_limit = 20.0 + (10.0 * min(1.0, t_elapsed / 5.0))
+
+            current_time = time.time()
+            all_t_elapsed = current_time - start_time
+            sleep_time = max(0, (self.control_dt - all_t_elapsed))
+            time.sleep(sleep_time)
+            # logger_mp.debug(f"arm_velocity_limit:{self.arm_velocity_limit}")
+            # logger_mp.debug(f"sleep_time:{sleep_time}")
+
+    def ctrl_dual_arm(self, q_target, tauff_target):
+        '''Set control target values q & tau of the left and right arm motors.'''
+        with self.ctrl_lock:
+            self.q_target = q_target
+            self.tauff_target = tauff_target
+    
+    def get_current_motor_q(self):
+        '''Return current state q of all body motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in H1_JointIndex])
+    
+    def get_current_dual_arm_q(self):
+        '''Return current state q of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].q for id in H1_JointArmIndex])
+    
+    def get_current_dual_arm_dq(self):
+        '''Return current state dq of the left and right arm motors.'''
+        return np.array([self.lowstate_buffer.GetData().motor_state[id].dq for id in H1_JointArmIndex])
+    
+    def ctrl_dual_arm_go_home(self):
+        '''Move both the left and right arms of the robot to their home position by setting the target joint angles (q) and torques (tau) to zero.'''
+        logger_mp.info("[H1_ArmController] ctrl_dual_arm_go_home start...")
+        max_attempts = 100
+        current_attempts = 0
+        with self.ctrl_lock:
+            self.q_target = np.zeros(8)
+            # self.tauff_target = np.zeros(8)
+        tolerance = 0.05  # Tolerance threshold for joint angles to determine "close to zero", can be adjusted based on your motor's precision requirements
+        while current_attempts < max_attempts:
+            current_q = self.get_current_dual_arm_q()
+            if np.all(np.abs(current_q) < tolerance):
+                logger_mp.info("[H1_ArmController] both arms have reached the home position.")
+                break
+            current_attempts += 1
+            time.sleep(0.05)
+
+    def speed_gradual_max(self, t = 5.0):
+        '''Parameter t is the total time required for arms velocity to gradually increase to its maximum value, in seconds. The default is 5.0.'''
+        self._gradual_start_time = time.time()
+        self._gradual_time = t
+        self._speed_gradual_max = True
+
+    def speed_instant_max(self):
+        '''set arms velocity to the maximum value immediately, instead of gradually increasing.'''
+        self.arm_velocity_limit = 30.0
+
+    def _Is_weak_motor(self, motor_index):
+        weak_motors = [
+            H1_JointIndex.kLeftAnkle.value,
+            H1_JointIndex.kRightAnkle.value,
+            # Left arm
+            H1_JointIndex.kLeftShoulderPitch.value,
+            H1_JointIndex.kLeftShoulderRoll.value,
+            H1_JointIndex.kLeftShoulderYaw.value,
+            H1_JointIndex.kLeftElbow.value,
+            # Right arm
+            H1_JointIndex.kRightShoulderPitch.value,
+            H1_JointIndex.kRightShoulderRoll.value,
+            H1_JointIndex.kRightShoulderYaw.value,
+            H1_JointIndex.kRightElbow.value,
+        ]
+        return motor_index.value in weak_motors
+    
+class H1_JointArmIndex(IntEnum):
+    # Unlike G1 and H1_2, the arm order in DDS messages for H1 is right then left. 
+    # Therefore, the purpose of switching the order here is to maintain consistency with G1 and H1_2.
+    # Left arm
+    kLeftShoulderPitch = 16
+    kLeftShoulderRoll = 17
+    kLeftShoulderYaw = 18
+    kLeftElbow = 19
+    # Right arm
+    kRightShoulderPitch = 12
+    kRightShoulderRoll = 13
+    kRightShoulderYaw = 14
+    kRightElbow = 15
+
+class H1_JointIndex(IntEnum):
+    kRightHipRoll = 0
+    kRightHipPitch = 1
+    kRightKnee = 2
+    kLeftHipRoll = 3
+    kLeftHipPitch = 4
+    kLeftKnee = 5
+    kWaistYaw = 6
+    kLeftHipYaw = 7
+    kRightHipYaw = 8
+    kNotUsedJoint = 9
+    kLeftAnkle = 10
+    kRightAnkle = 11
+    # Right arm
+    kRightShoulderPitch = 12
+    kRightShoulderRoll = 13
+    kRightShoulderYaw = 14
+    kRightElbow = 15
+    # Left arm
+    kLeftShoulderPitch = 16
+    kLeftShoulderRoll = 17
+    kLeftShoulderYaw = 18
+    kLeftElbow = 19
+
+if __name__ == "__main__":
+    from robot_arm_ik import G1_29_ArmIK, G1_23_ArmIK, H1_2_ArmIK, H1_ArmIK
+    import pinocchio as pin
+
+    ChannelFactoryInitialize(1) # 0 for real robot, 1 for simulation
+
+    arm_ik = G1_29_ArmIK(Unit_Test = True, Visualization = False)
+    arm = G1_29_ArmController(simulation_mode=True)
+    # arm_ik = G1_23_ArmIK(Unit_Test = True, Visualization = False)
+    # arm = G1_23_ArmController()
+    # arm_ik = H1_2_ArmIK(Unit_Test = True, Visualization = False)
+    # arm = H1_2_ArmController()
+    # arm_ik = H1_ArmIK(Unit_Test = True, Visualization = True)
+    # arm = H1_ArmController()
+
+    # initial positon
+    L_tf_target = pin.SE3(
+        pin.Quaternion(1, 0, 0, 0),
+        np.array([0.25, +0.25, 0.1]),
+    )
+
+    R_tf_target = pin.SE3(
+        pin.Quaternion(1, 0, 0, 0),
+        np.array([0.25, -0.25, 0.1]),
+    )
+
+    rotation_speed = 0.005  # Rotation speed in radians per iteration
+
+    user_input = input("Please enter the start signal (enter 's' to start the subsequent program): \n")
+    if user_input.lower() == 's':
+        step = 0
+        arm.speed_gradual_max()
+        while True:
+            if step <= 120:
+                angle = rotation_speed * step
+                L_quat = pin.Quaternion(np.cos(angle / 2), 0, np.sin(angle / 2), 0)  # y axis
+                R_quat = pin.Quaternion(np.cos(angle / 2), 0, 0, np.sin(angle / 2))  # z axis
+
+                L_tf_target.translation += np.array([0.001,  0.001, 0.001])
+                R_tf_target.translation += np.array([0.001, -0.001, 0.001])
+            else:
+                angle = rotation_speed * (240 - step)
+                L_quat = pin.Quaternion(np.cos(angle / 2), 0, np.sin(angle / 2), 0)  # y axis
+                R_quat = pin.Quaternion(np.cos(angle / 2), 0, 0, np.sin(angle / 2))  # z axis
+
+                L_tf_target.translation -= np.array([0.001,  0.001, 0.001])
+                R_tf_target.translation -= np.array([0.001, -0.001, 0.001])
+
+            L_tf_target.rotation = L_quat.toRotationMatrix()
+            R_tf_target.rotation = R_quat.toRotationMatrix()
+
+            current_lr_arm_q  = arm.get_current_dual_arm_q()
+            current_lr_arm_dq = arm.get_current_dual_arm_dq()
+
+            sol_q, sol_tauff = arm_ik.solve_ik(L_tf_target.homogeneous, R_tf_target.homogeneous, current_lr_arm_q, current_lr_arm_dq)
+
+            arm.ctrl_dual_arm(sol_q, sol_tauff)
+
+            step += 1
+            if step > 240:
+                step = 0
+            time.sleep(0.01)
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/robot_hand_brainco.py =====
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelSubscriber, ChannelFactoryInitialize # dds
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import MotorCmds_, MotorStates_                           # idl
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__MotorCmd_
+
+from teleop.robot_control.hand_retargeting import HandRetargeting, HandType
+import numpy as np
+from enum import IntEnum
+import threading
+import time
+from multiprocessing import Process, Array
+
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__)
+
+brainco_Num_Motors = 6
+kTopicbraincoLeftCommand = "rt/brainco/left/cmd"
+kTopicbraincoLeftState = "rt/brainco/left/state"
+kTopicbraincoRightCommand = "rt/brainco/right/cmd"
+kTopicbraincoRightState = "rt/brainco/right/state"
+
+class Brainco_Controller:
+    def __init__(self, left_hand_array, right_hand_array, dual_hand_data_lock = None, dual_hand_state_array = None,
+                       dual_hand_action_array = None, fps = 100.0, Unit_Test = False, simulation_mode = False):
+        logger_mp.info("Initialize Brainco_Controller...")
+        self.fps = fps
+        self.hand_sub_ready = False
+        self.Unit_Test = Unit_Test
+        self.simulation_mode = simulation_mode
+
+        if not self.Unit_Test:
+            self.hand_retargeting = HandRetargeting(HandType.BRAINCO_HAND)
+        else:
+            self.hand_retargeting = HandRetargeting(HandType.BRAINCO_HAND_Unit_Test)
+
+
+        # initialize handcmd publisher and handstate subscriber
+        self.LeftHandCmb_publisher = ChannelPublisher(kTopicbraincoLeftCommand, MotorCmds_)
+        self.LeftHandCmb_publisher.Init()
+        self.RightHandCmb_publisher = ChannelPublisher(kTopicbraincoRightCommand, MotorCmds_)
+        self.RightHandCmb_publisher.Init()
+
+        self.LeftHandState_subscriber = ChannelSubscriber(kTopicbraincoLeftState, MotorStates_)
+        self.LeftHandState_subscriber.Init()
+        self.RightHandState_subscriber = ChannelSubscriber(kTopicbraincoRightState, MotorStates_)
+        self.RightHandState_subscriber.Init()
+
+        # Shared Arrays for hand states
+        self.left_hand_state_array  = Array('d', brainco_Num_Motors, lock=True)  
+        self.right_hand_state_array = Array('d', brainco_Num_Motors, lock=True)
+
+        # initialize subscribe thread
+        self.subscribe_state_thread = threading.Thread(target=self._subscribe_hand_state)
+        self.subscribe_state_thread.daemon = True
+        self.subscribe_state_thread.start()
+
+        while not self.hand_sub_ready:
+            time.sleep(0.1)
+            logger_mp.warning("[brainco_Controller] Waiting to subscribe dds...")
+        logger_mp.info("[brainco_Controller] Subscribe dds ok.")
+
+        hand_control_process = Process(target=self.control_process, args=(left_hand_array, right_hand_array,  self.left_hand_state_array, self.right_hand_state_array,
+                                                                          dual_hand_data_lock, dual_hand_state_array, dual_hand_action_array))
+        hand_control_process.daemon = True
+        hand_control_process.start()
+
+        logger_mp.info("Initialize brainco_Controller OK!")
+
+    def _subscribe_hand_state(self):
+        while True:
+            left_hand_msg  = self.LeftHandState_subscriber.Read()
+            right_hand_msg = self.RightHandState_subscriber.Read()
+            self.hand_sub_ready = True
+            if left_hand_msg is not None and right_hand_msg is not None:
+                # Update left hand state
+                for idx, id in enumerate(Brainco_Left_Hand_JointIndex):
+                    self.left_hand_state_array[idx] = left_hand_msg.states[id].q
+                # Update right hand state
+                for idx, id in enumerate(Brainco_Right_Hand_JointIndex):
+                    self.right_hand_state_array[idx] = right_hand_msg.states[id].q
+            time.sleep(0.002)
+
+    def ctrl_dual_hand(self, left_q_target, right_q_target):
+        """
+        Set current left, right hand motor state target q
+        """
+        for idx, id in enumerate(Brainco_Left_Hand_JointIndex):             
+            self.left_hand_msg.cmds[id].q = left_q_target[idx]
+        for idx, id in enumerate(Brainco_Right_Hand_JointIndex):             
+            self.right_hand_msg.cmds[id].q = right_q_target[idx] 
+
+        self.LeftHandCmb_publisher.Write(self.left_hand_msg)
+        self.RightHandCmb_publisher.Write(self.right_hand_msg)
+        # logger_mp.debug("hand ctrl publish ok.")
+    
+    def control_process(self, left_hand_array, right_hand_array, left_hand_state_array, right_hand_state_array,
+                              dual_hand_data_lock = None, dual_hand_state_array = None, dual_hand_action_array = None):
+        self.running = True
+
+        left_q_target  = np.full(brainco_Num_Motors, 0)
+        right_q_target = np.full(brainco_Num_Motors, 0)
+
+        # initialize brainco hand's cmd msg
+        self.left_hand_msg  = MotorCmds_()
+        self.left_hand_msg.cmds = [unitree_go_msg_dds__MotorCmd_() for _ in range(len(Brainco_Left_Hand_JointIndex))]
+        self.right_hand_msg = MotorCmds_()
+        self.right_hand_msg.cmds = [unitree_go_msg_dds__MotorCmd_() for _ in range(len(Brainco_Right_Hand_JointIndex))]
+
+        for idx, id in enumerate(Brainco_Left_Hand_JointIndex):
+            self.left_hand_msg.cmds[id].q = 0.0
+            self.left_hand_msg.cmds[id].dq = 1.0
+        for idx, id in enumerate(Brainco_Right_Hand_JointIndex):
+            self.right_hand_msg.cmds[id].q = 0.0
+            self.right_hand_msg.cmds[id].dq = 1.0
+
+        try:
+            while self.running:
+                start_time = time.time()
+                # get dual hand state
+                with left_hand_array.get_lock():
+                    left_hand_data  = np.array(left_hand_array[:]).reshape(25, 3).copy()
+                with right_hand_array.get_lock():
+                    right_hand_data = np.array(right_hand_array[:]).reshape(25, 3).copy()
+
+                # Read left and right q_state from shared arrays
+                state_data = np.concatenate((np.array(left_hand_state_array[:]), np.array(right_hand_state_array[:])))
+
+                if not np.all(right_hand_data == 0.0) and not np.all(left_hand_data[4] == np.array([-1.13, 0.3, 0.15])): # if hand data has been initialized.
+                    ref_left_value = left_hand_data[self.hand_retargeting.left_indices[1,:]] - left_hand_data[self.hand_retargeting.left_indices[0,:]]
+                    ref_right_value = right_hand_data[self.hand_retargeting.right_indices[1,:]] - right_hand_data[self.hand_retargeting.right_indices[0,:]]
+
+                    left_q_target  = self.hand_retargeting.left_retargeting.retarget(ref_left_value)[self.hand_retargeting.left_dex_retargeting_to_hardware]
+                    right_q_target = self.hand_retargeting.right_retargeting.retarget(ref_right_value)[self.hand_retargeting.right_dex_retargeting_to_hardware]
+
+                    # In the official document, the angles are in the range [0, 1] ==> 0.0: fully open  1.0: fully closed
+                    # The q_target now is in radians, ranges:
+                    #     - idx 0:   0~1.52
+                    #     - idx 1:   0~1.05
+                    #     - idx 2~5: 0~1.47
+                    # We normalize them using (max - value) / range
+                    def normalize(val, min_val, max_val):
+                        return 1.0 - np.clip((max_val - val) / (max_val - min_val), 0.0, 1.0)
+
+                    for idx in range(brainco_Num_Motors):
+                        if idx == 0:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 1.52)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 1.52)
+                        elif idx == 1:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 1.05)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 1.05)
+                        elif idx >= 2:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 1.47)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 1.47)
+
+                # get dual hand action
+                action_data = np.concatenate((left_q_target, right_q_target))    
+                if dual_hand_state_array and dual_hand_action_array:
+                    with dual_hand_data_lock:
+                        dual_hand_state_array[:] = state_data
+                        dual_hand_action_array[:] = action_data
+                # logger_mp.info(f"left_q_target:{left_q_target}")
+                self.ctrl_dual_hand(left_q_target, right_q_target)
+                current_time = time.time()
+                time_elapsed = current_time - start_time
+                sleep_time = max(0, (1 / self.fps) - time_elapsed)
+                time.sleep(sleep_time)
+        finally:
+            logger_mp.info("brainco_Controller has been closed.")
+
+# according to the official documentation, https://www.brainco-hz.com/docs/revolimb-hand/product/parameters.html
+# the motor sequence is as shown in the table below
+# ┌──────┬───────┬────────────┬────────┬────────┬────────┬────────┐
+# │ Id   │   0   │     1      │   2    │   3    │   4    │   5    │
+# ├──────┼───────┼────────────┼────────┼────────┼────────┼────────┤
+# │Joint │ thumb │ thumb-aux  |  index │ middle │  ring  │  pinky │
+# └──────┴───────┴────────────┴────────┴────────┴────────┴────────┘
+class Brainco_Right_Hand_JointIndex(IntEnum):
+    kRightHandThumb = 0
+    kRightHandThumbAux = 1
+    kRightHandIndex = 2
+    kRightHandMiddle = 3
+    kRightHandRing = 4
+    kRightHandPinky = 5
+
+class Brainco_Left_Hand_JointIndex(IntEnum):
+    kLeftHandThumb = 0
+    kLeftHandThumbAux = 1
+    kLeftHandIndex = 2
+    kLeftHandMiddle = 3
+    kLeftHandRing = 4
+    kLeftHandPinky = 5
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/robot_hand_inspire.py =====
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelSubscriber, ChannelFactoryInitialize # dds
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import MotorCmds_, MotorStates_                           # idl
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__MotorCmd_
+from teleop.robot_control.hand_retargeting import HandRetargeting, HandType
+import numpy as np
+from enum import IntEnum
+import threading
+import time
+from multiprocessing import Process, Array
+from inspire_sdkpy import inspire_dds  # lazy import
+import inspire_sdkpy.inspire_hand_defaut as inspire_hand_default
+
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__)
+
+Inspire_Num_Motors = 6
+kTopicInspireDFXCommand = "rt/inspire/cmd"
+kTopicInspireDFXState = "rt/inspire/state"
+
+class Inspire_Controller_DFX:
+    def __init__(self, left_hand_array, right_hand_array, dual_hand_data_lock = None, dual_hand_state_array = None,
+                       dual_hand_action_array = None, fps = 100.0, Unit_Test = False, simulation_mode = False):
+        logger_mp.info("Initialize Inspire_Controller_DFX...")
+        self.fps = fps
+        self.Unit_Test = Unit_Test
+        self.simulation_mode = simulation_mode
+        if not self.Unit_Test:
+            self.hand_retargeting = HandRetargeting(HandType.INSPIRE_HAND)
+        else:
+            self.hand_retargeting = HandRetargeting(HandType.INSPIRE_HAND_Unit_Test)
+
+
+        # initialize handcmd publisher and handstate subscriber
+        self.HandCmb_publisher = ChannelPublisher(kTopicInspireDFXCommand, MotorCmds_)
+        self.HandCmb_publisher.Init()
+
+        self.HandState_subscriber = ChannelSubscriber(kTopicInspireDFXState, MotorStates_)
+        self.HandState_subscriber.Init()
+
+        # Shared Arrays for hand states
+        self.left_hand_state_array  = Array('d', Inspire_Num_Motors, lock=True)  
+        self.right_hand_state_array = Array('d', Inspire_Num_Motors, lock=True)
+
+        # initialize subscribe thread
+        self.subscribe_state_thread = threading.Thread(target=self._subscribe_hand_state)
+        self.subscribe_state_thread.daemon = True
+        self.subscribe_state_thread.start()
+
+        while True:
+            if any(self.right_hand_state_array): # any(self.left_hand_state_array) and 
+                break
+            time.sleep(0.01)
+            logger_mp.warning("[Inspire_Controller_DFX] Waiting to subscribe dds...")
+        logger_mp.info("[Inspire_Controller_DFX] Subscribe dds ok.")
+
+        hand_control_process = Process(target=self.control_process, args=(left_hand_array, right_hand_array,  self.left_hand_state_array, self.right_hand_state_array,
+                                                                          dual_hand_data_lock, dual_hand_state_array, dual_hand_action_array))
+        hand_control_process.daemon = True
+        hand_control_process.start()
+
+        logger_mp.info("Initialize Inspire_Controller_DFX OK!")
+
+    def _subscribe_hand_state(self):
+        while True:
+            hand_msg  = self.HandState_subscriber.Read()
+            if hand_msg is not None:
+                for idx, id in enumerate(Inspire_Left_Hand_JointIndex):
+                    self.left_hand_state_array[idx] = hand_msg.states[id].q
+                for idx, id in enumerate(Inspire_Right_Hand_JointIndex):
+                    self.right_hand_state_array[idx] = hand_msg.states[id].q
+            time.sleep(0.002)
+
+    def ctrl_dual_hand(self, left_q_target, right_q_target):
+        """
+        Set current left, right hand motor state target q
+        """
+        for idx, id in enumerate(Inspire_Left_Hand_JointIndex):             
+            self.hand_msg.cmds[id].q = left_q_target[idx]         
+        for idx, id in enumerate(Inspire_Right_Hand_JointIndex):             
+            self.hand_msg.cmds[id].q = right_q_target[idx] 
+
+        self.HandCmb_publisher.Write(self.hand_msg)
+        # logger_mp.debug("hand ctrl publish ok.")
+    
+    def control_process(self, left_hand_array, right_hand_array, left_hand_state_array, right_hand_state_array,
+                              dual_hand_data_lock = None, dual_hand_state_array = None, dual_hand_action_array = None):
+        self.running = True
+
+        left_q_target  = np.full(Inspire_Num_Motors, 1.0)
+        right_q_target = np.full(Inspire_Num_Motors, 1.0)
+
+        # initialize inspire hand's cmd msg
+        self.hand_msg  = MotorCmds_()
+        self.hand_msg.cmds = [unitree_go_msg_dds__MotorCmd_() for _ in range(len(Inspire_Right_Hand_JointIndex) + len(Inspire_Left_Hand_JointIndex))]
+
+        for idx, id in enumerate(Inspire_Left_Hand_JointIndex):
+            self.hand_msg.cmds[id].q = 1.0
+        for idx, id in enumerate(Inspire_Right_Hand_JointIndex):
+            self.hand_msg.cmds[id].q = 1.0
+
+        try:
+            while self.running:
+                start_time = time.time()
+                # get dual hand state
+                with left_hand_array.get_lock():
+                    left_hand_data  = np.array(left_hand_array[:]).reshape(25, 3).copy()
+                with right_hand_array.get_lock():
+                    right_hand_data = np.array(right_hand_array[:]).reshape(25, 3).copy()
+
+                # Read left and right q_state from shared arrays
+                state_data = np.concatenate((np.array(left_hand_state_array[:]), np.array(right_hand_state_array[:])))
+
+                if not np.all(right_hand_data == 0.0) and not np.all(left_hand_data[4] == np.array([-1.13, 0.3, 0.15])): # if hand data has been initialized.
+                    ref_left_value = left_hand_data[self.hand_retargeting.left_indices[1,:]] - left_hand_data[self.hand_retargeting.left_indices[0,:]]
+                    ref_right_value = right_hand_data[self.hand_retargeting.right_indices[1,:]] - right_hand_data[self.hand_retargeting.right_indices[0,:]]
+
+                    left_q_target  = self.hand_retargeting.left_retargeting.retarget(ref_left_value)[self.hand_retargeting.left_dex_retargeting_to_hardware]
+                    right_q_target = self.hand_retargeting.right_retargeting.retarget(ref_right_value)[self.hand_retargeting.right_dex_retargeting_to_hardware]
+
+                    # In website https://support.unitree.com/home/en/G1_developer/inspire_dfx_dexterous_hand, you can find
+                    #     In the official document, the angles are in the range [0, 1] ==> 0.0: fully closed  1.0: fully open
+                    # The q_target now is in radians, ranges:
+                    #     - idx 0~3: 0~1.7 (1.7 = closed)
+                    #     - idx 4:   0~0.5
+                    #     - idx 5:  -0.1~1.3
+                    # We normalize them using (max - value) / range
+                    def normalize(val, min_val, max_val):
+                        return np.clip((max_val - val) / (max_val - min_val), 0.0, 1.0)
+
+                    for idx in range(Inspire_Num_Motors):
+                        if idx <= 3:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 1.7)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 1.7)
+                        elif idx == 4:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 0.5)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 0.5)
+                        elif idx == 5:
+                            left_q_target[idx]  = normalize(left_q_target[idx], -0.1, 1.3)
+                            right_q_target[idx] = normalize(right_q_target[idx], -0.1, 1.3)
+
+                # get dual hand action
+                action_data = np.concatenate((left_q_target, right_q_target))    
+                if dual_hand_state_array and dual_hand_action_array:
+                    with dual_hand_data_lock:
+                        dual_hand_state_array[:] = state_data
+                        dual_hand_action_array[:] = action_data
+
+                self.ctrl_dual_hand(left_q_target, right_q_target)
+                current_time = time.time()
+                time_elapsed = current_time - start_time
+                sleep_time = max(0, (1 / self.fps) - time_elapsed)
+                time.sleep(sleep_time)
+        finally:
+            logger_mp.info("Inspire_Controller_DFX has been closed.")
+
+
+
+kTopicInspireFTPLeftCommand   = "rt/inspire_hand/ctrl/l"
+kTopicInspireFTPRightCommand  = "rt/inspire_hand/ctrl/r"
+kTopicInspireFTPLeftState  = "rt/inspire_hand/state/l"
+kTopicInspireFTPRightState = "rt/inspire_hand/state/r"
+
+class Inspire_Controller_FTP:
+    def __init__(self, left_hand_array, right_hand_array, dual_hand_data_lock = None, dual_hand_state_array = None,
+                       dual_hand_action_array = None, fps = 100.0, Unit_Test = False, simulation_mode = False):
+        logger_mp.info("Initialize Inspire_Controller_FTP...")
+        # from inspire_sdkpy import inspire_dds  # lazy import
+        # import inspire_sdkpy.inspire_hand_defaut as inspire_hand_default
+        self.fps = fps
+        self.Unit_Test = Unit_Test
+        self.simulation_mode = simulation_mode
+        if not self.Unit_Test:
+            self.hand_retargeting = HandRetargeting(HandType.INSPIRE_HAND)
+        else:
+            self.hand_retargeting = HandRetargeting(HandType.INSPIRE_HAND_Unit_Test)
+
+
+        # Initialize hand command publishers
+        self.LeftHandCmd_publisher = ChannelPublisher(kTopicInspireFTPLeftCommand, inspire_dds.inspire_hand_ctrl)
+        self.LeftHandCmd_publisher.Init()
+        self.RightHandCmd_publisher = ChannelPublisher(kTopicInspireFTPRightCommand, inspire_dds.inspire_hand_ctrl)
+        self.RightHandCmd_publisher.Init()
+
+        # Initialize hand state subscribers
+        self.LeftHandState_subscriber = ChannelSubscriber(kTopicInspireFTPLeftState, inspire_dds.inspire_hand_state)
+        self.LeftHandState_subscriber.Init() # Consider using callback if preferred: Init(callback_func, period_ms)
+        self.RightHandState_subscriber = ChannelSubscriber(kTopicInspireFTPRightState, inspire_dds.inspire_hand_state)
+        self.RightHandState_subscriber.Init()
+
+        # Shared Arrays for hand states ([0,1] normalized values)
+        self.left_hand_state_array  = Array('d', Inspire_Num_Motors, lock=True)
+        self.right_hand_state_array = Array('d', Inspire_Num_Motors, lock=True)
+
+        # Initialize subscribe thread
+        self.subscribe_state_thread = threading.Thread(target=self._subscribe_hand_state)
+        self.subscribe_state_thread.daemon = True
+        self.subscribe_state_thread.start()
+
+        # Wait for initial DDS messages (optional, but good for ensuring connection)
+        wait_count = 0
+        while not (any(self.left_hand_state_array) or any(self.right_hand_state_array)):
+            if wait_count % 100 == 0: # Print every second
+                logger_mp.info(f"[Inspire_Controller_FTP] Waiting to subscribe to hand states from DDS (L: {any(self.left_hand_state_array)}, R: {any(self.right_hand_state_array)})...")
+            time.sleep(0.01)
+            wait_count += 1
+            if wait_count > 500: # Timeout after 5 seconds
+                logger_mp.warning("[Inspire_Controller_FTP] Warning: Timeout waiting for initial hand states. Proceeding anyway.")
+                break
+        logger_mp.info("[Inspire_Controller_FTP] Initial hand states received or timeout.")
+
+        hand_control_process = Process(target=self.control_process, args=(left_hand_array, right_hand_array, self.left_hand_state_array, self.right_hand_state_array,
+                                                                          dual_hand_data_lock, dual_hand_state_array, dual_hand_action_array))
+        hand_control_process.daemon = True
+        hand_control_process.start()
+
+        logger_mp.info("Initialize Inspire_Controller_FTP OK!\n")
+
+    def _subscribe_hand_state(self):
+        logger_mp.info("[Inspire_Controller_FTP] Subscribe thread started.")
+        while True:
+            # Left Hand
+            left_state_msg = self.LeftHandState_subscriber.Read()
+            if left_state_msg is not None:
+                if hasattr(left_state_msg, 'angle_act') and len(left_state_msg.angle_act) == Inspire_Num_Motors:
+                    with self.left_hand_state_array.get_lock():
+                        for i in range(Inspire_Num_Motors):
+                            self.left_hand_state_array[i] = left_state_msg.angle_act[i] / 1000.0
+                else:
+                    logger_mp.warning(f"[Inspire_Controller_FTP] Received left_state_msg but attributes are missing or incorrect. Type: {type(left_state_msg)}, Content: {str(left_state_msg)[:100]}")
+            # Right Hand
+            right_state_msg = self.RightHandState_subscriber.Read()
+            if right_state_msg is not None:
+                if hasattr(right_state_msg, 'angle_act') and len(right_state_msg.angle_act) == Inspire_Num_Motors:
+                    with self.right_hand_state_array.get_lock():
+                        for i in range(Inspire_Num_Motors):
+                            self.right_hand_state_array[i] = right_state_msg.angle_act[i] / 1000.0
+                else:
+                    logger_mp.warning(f"[Inspire_Controller_FTP] Received right_state_msg but attributes are missing or incorrect. Type: {type(right_state_msg)}, Content: {str(right_state_msg)[:100]}")
+
+            time.sleep(0.002)
+
+    def _send_hand_command(self, left_angle_cmd_scaled, right_angle_cmd_scaled):
+        """
+        Send scaled angle commands [0-1000] to both hands.
+        """
+        # Left Hand Command
+        left_cmd_msg = inspire_hand_default.get_inspire_hand_ctrl()
+        left_cmd_msg.angle_set = left_angle_cmd_scaled
+        left_cmd_msg.mode = 0b0001 # Mode 1: Angle control
+        self.LeftHandCmd_publisher.Write(left_cmd_msg)
+
+        # Right Hand Command
+        right_cmd_msg = inspire_hand_default.get_inspire_hand_ctrl()
+        right_cmd_msg.angle_set = right_angle_cmd_scaled
+        right_cmd_msg.mode = 0b0001 # Mode 1: Angle control
+        self.RightHandCmd_publisher.Write(right_cmd_msg)
+
+        # 临时打开前 N 次的 log
+        if not hasattr(self, "_debug_count"):
+            self._debug_count = 0
+        if self._debug_count < 50:
+            logger_mp.info(f"[Inspire_Controller_FTP] Publish cmd L={left_angle_cmd_scaled} R={right_angle_cmd_scaled} ")
+            self._debug_count += 1
+
+
+    def control_process(self, left_hand_array, right_hand_array, left_hand_state_array, right_hand_state_array,
+                              dual_hand_data_lock = None, dual_hand_state_array = None, dual_hand_action_array = None):
+        logger_mp.info("[Inspire_Controller_FTP] Control process started.")
+        self.running = True
+
+        left_q_target  = np.full(Inspire_Num_Motors, 1.0)
+        right_q_target = np.full(Inspire_Num_Motors, 1.0)
+
+        try:
+            while self.running:
+                start_time = time.time()
+                # get dual hand state
+                with left_hand_array.get_lock():
+                    left_hand_data  = np.array(left_hand_array[:]).reshape(25, 3).copy()
+                with right_hand_array.get_lock():
+                    right_hand_data = np.array(right_hand_array[:]).reshape(25, 3).copy()
+
+                # Read left and right q_state from shared arrays
+                state_data = np.concatenate((np.array(left_hand_state_array[:]), np.array(right_hand_state_array[:])))
+
+                if not np.all(right_hand_data == 0.0) and not np.all(left_hand_data[4] == np.array([-1.13, 0.3, 0.15])): # if hand data has been initialized.
+                    ref_left_value = left_hand_data[self.hand_retargeting.left_indices[1,:]] - left_hand_data[self.hand_retargeting.left_indices[0,:]]
+                    ref_right_value = right_hand_data[self.hand_retargeting.right_indices[1,:]] - right_hand_data[self.hand_retargeting.right_indices[0,:]]
+
+                    left_q_target  = self.hand_retargeting.left_retargeting.retarget(ref_left_value)[self.hand_retargeting.left_dex_retargeting_to_hardware]
+                    right_q_target = self.hand_retargeting.right_retargeting.retarget(ref_right_value)[self.hand_retargeting.right_dex_retargeting_to_hardware]
+
+                    def normalize(val, min_val, max_val):
+                        return np.clip((max_val - val) / (max_val - min_val), 0.0, 1.0)
+
+                    for idx in range(Inspire_Num_Motors):
+                        if idx <= 3:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 1.7)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 1.7)
+                        elif idx == 4:
+                            left_q_target[idx]  = normalize(left_q_target[idx], 0.0, 0.5)
+                            right_q_target[idx] = normalize(right_q_target[idx], 0.0, 0.5)
+                        elif idx == 5:
+                            left_q_target[idx]  = normalize(left_q_target[idx], -0.1, 1.3)
+                            right_q_target[idx] = normalize(right_q_target[idx], -0.1, 1.3)
+
+                scaled_left_cmd = [int(np.clip(val * 1000, 0, 1000)) for val in left_q_target]
+                scaled_right_cmd = [int(np.clip(val * 1000, 0, 1000)) for val in right_q_target]
+
+                # get dual hand action
+                action_data = np.concatenate((left_q_target, right_q_target))
+                if dual_hand_state_array and dual_hand_action_array:
+                    with dual_hand_data_lock:
+                        dual_hand_state_array[:] = state_data
+                        dual_hand_action_array[:] = action_data
+
+                self._send_hand_command(scaled_left_cmd, scaled_right_cmd)
+                current_time = time.time()
+                time_elapsed = current_time - start_time
+                sleep_time = max(0, (1 / self.fps) - time_elapsed)
+                time.sleep(sleep_time)
+        finally:
+            logger_mp.info("Inspire_Controller_FTP has been closed.")
+
+# Update hand state, according to the official documentation:
+# 1. https://support.unitree.com/home/en/G1_developer/inspire_dfx_dexterous_hand
+# 2. https://support.unitree.com/home/en/G1_developer/inspire_ftp_dexterity_hand
+# the state sequence is as shown in the table below
+# ┌──────┬───────┬──────┬────────┬────────┬────────────┬────────────────┬───────┬──────┬────────┬────────┬────────────┬────────────────┐
+# │ Id   │   0   │  1   │   2    │   3    │     4      │       5        │   6   │  7   │   8    │   9    │    10      │       11       │
+# ├──────┼───────┼──────┼────────┼────────┼────────────┼────────────────┼───────┼──────┼────────┼────────┼────────────┼────────────────┤
+# │      │                    Right Hand                                │                   Left Hand                                  │
+# │Joint │ pinky │ ring │ middle │ index  │ thumb-bend │ thumb-rotation │ pinky │ ring │ middle │ index  │ thumb-bend │ thumb-rotation │
+# └──────┴───────┴──────┴────────┴────────┴────────────┴────────────────┴───────┴──────┴────────┴────────┴────────────┴────────────────┘
+class Inspire_Right_Hand_JointIndex(IntEnum):
+    kRightHandPinky = 0
+    kRightHandRing = 1
+    kRightHandMiddle = 2
+    kRightHandIndex = 3
+    kRightHandThumbBend = 4
+    kRightHandThumbRotation = 5
+
+class Inspire_Left_Hand_JointIndex(IntEnum):
+    kLeftHandPinky = 6
+    kLeftHandRing = 7
+    kLeftHandMiddle = 8
+    kLeftHandIndex = 9
+    kLeftHandThumbBend = 10
+    kLeftHandThumbRotation = 11
+
+
+===== FILE: ./xr_teleoperate/teleop/robot_control/robot_hand_unitree.py =====
+# for dex3-1
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelSubscriber, ChannelFactoryInitialize # dds
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import HandCmd_, HandState_                               # idl
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__HandCmd_
+# for gripper
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelSubscriber, ChannelFactoryInitialize # dds
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import MotorCmds_, MotorStates_                           # idl
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__MotorCmd_
+
+import numpy as np
+from enum import IntEnum
+import time
+import os
+import sys
+import threading
+from multiprocessing import Process, Array, Value, Lock
+
+parent2_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(parent2_dir)
+from teleop.robot_control.hand_retargeting import HandRetargeting, HandType
+from teleop.utils.weighted_moving_filter import WeightedMovingFilter
+
+import logging_mp
+logger_mp = logging_mp.get_logger(__name__)
+
+
+Dex3_Num_Motors = 7
+kTopicDex3LeftCommand = "rt/dex3/left/cmd"
+kTopicDex3RightCommand = "rt/dex3/right/cmd"
+kTopicDex3LeftState = "rt/dex3/left/state"
+kTopicDex3RightState = "rt/dex3/right/state"
+
+
+class Dex3_1_Controller:
+    def __init__(self, left_hand_array_in, right_hand_array_in, dual_hand_data_lock = None, dual_hand_state_array_out = None,
+                       dual_hand_action_array_out = None, fps = 100.0, Unit_Test = False, simulation_mode = False):
+        """
+        [note] A *_array type parameter requires using a multiprocessing Array, because it needs to be passed to the internal child process
+
+        left_hand_array_in: [input] Left hand skeleton data (required from XR device) to hand_ctrl.control_process
+
+        right_hand_array_in: [input] Right hand skeleton data (required from XR device) to hand_ctrl.control_process
+
+        dual_hand_data_lock: Data synchronization lock for dual_hand_state_array and dual_hand_action_array
+
+        dual_hand_state_array_out: [output] Return left(7), right(7) hand motor state
+
+        dual_hand_action_array_out: [output] Return left(7), right(7) hand motor action
+
+        fps: Control frequency
+
+        Unit_Test: Whether to enable unit testing
+
+        simulation_mode: Whether to use simulation mode (default is False, which means using real robot)
+        """
+        logger_mp.info("Initialize Dex3_1_Controller...")
+
+        self.fps = fps
+        self.Unit_Test = Unit_Test
+        self.simulation_mode = simulation_mode
+        if not self.Unit_Test:
+            self.hand_retargeting = HandRetargeting(HandType.UNITREE_DEX3)
+        else:
+            self.hand_retargeting = HandRetargeting(HandType.UNITREE_DEX3_Unit_Test)
+
+        # initialize handcmd publisher and handstate subscriber
+        self.LeftHandCmb_publisher = ChannelPublisher(kTopicDex3LeftCommand, HandCmd_)
+        self.LeftHandCmb_publisher.Init()
+        self.RightHandCmb_publisher = ChannelPublisher(kTopicDex3RightCommand, HandCmd_)
+        self.RightHandCmb_publisher.Init()
+
+        self.LeftHandState_subscriber = ChannelSubscriber(kTopicDex3LeftState, HandState_)
+        self.LeftHandState_subscriber.Init()
+        self.RightHandState_subscriber = ChannelSubscriber(kTopicDex3RightState, HandState_)
+        self.RightHandState_subscriber.Init()
+
+        # Shared Arrays for hand states
+        self.left_hand_state_array  = Array('d', Dex3_Num_Motors, lock=True)  
+        self.right_hand_state_array = Array('d', Dex3_Num_Motors, lock=True)
+
+        # initialize subscribe thread
+        self.subscribe_state_thread = threading.Thread(target=self._subscribe_hand_state)
+        self.subscribe_state_thread.daemon = True
+        self.subscribe_state_thread.start()
+
+        while True:
+            if any(self.left_hand_state_array) and any(self.right_hand_state_array):
+                break
+            time.sleep(0.01)
+            logger_mp.warning("[Dex3_1_Controller] Waiting to subscribe dds...")
+        logger_mp.info("[Dex3_1_Controller] Subscribe dds ok.")
+
+        hand_control_process = Process(target=self.control_process, args=(left_hand_array_in, right_hand_array_in,  self.left_hand_state_array, self.right_hand_state_array,
+                                                                          dual_hand_data_lock, dual_hand_state_array_out, dual_hand_action_array_out))
+        hand_control_process.daemon = True
+        hand_control_process.start()
+
+        logger_mp.info("Initialize Dex3_1_Controller OK!")
+
+    def _subscribe_hand_state(self):
+        while True:
+            left_hand_msg  = self.LeftHandState_subscriber.Read()
+            right_hand_msg = self.RightHandState_subscriber.Read()
+            if left_hand_msg is not None and right_hand_msg is not None:
+                # Update left hand state
+                for idx, id in enumerate(Dex3_1_Left_JointIndex):
+                    self.left_hand_state_array[idx] = left_hand_msg.motor_state[id].q
+                # Update right hand state
+                for idx, id in enumerate(Dex3_1_Right_JointIndex):
+                    self.right_hand_state_array[idx] = right_hand_msg.motor_state[id].q
+            time.sleep(0.002)
+    
+    class _RIS_Mode:
+        def __init__(self, id=0, status=0x01, timeout=0):
+            self.motor_mode = 0
+            self.id = id & 0x0F  # 4 bits for id
+            self.status = status & 0x07  # 3 bits for status
+            self.timeout = timeout & 0x01  # 1 bit for timeout
+
+        def _mode_to_uint8(self):
+            self.motor_mode |= (self.id & 0x0F)
+            self.motor_mode |= (self.status & 0x07) << 4
+            self.motor_mode |= (self.timeout & 0x01) << 7
+            return self.motor_mode
+
+    def ctrl_dual_hand(self, left_q_target, right_q_target):
+        """set current left, right hand motor state target q"""
+        for idx, id in enumerate(Dex3_1_Left_JointIndex):
+            self.left_msg.motor_cmd[id].q = left_q_target[idx]
+        for idx, id in enumerate(Dex3_1_Right_JointIndex):
+            self.right_msg.motor_cmd[id].q = right_q_target[idx]
+
+        self.LeftHandCmb_publisher.Write(self.left_msg)
+        self.RightHandCmb_publisher.Write(self.right_msg)
+        # logger_mp.debug("hand ctrl publish ok.")
+    
+    def control_process(self, left_hand_array_in, right_hand_array_in, left_hand_state_array, right_hand_state_array,
+                              dual_hand_data_lock = None, dual_hand_state_array_out = None, dual_hand_action_array_out = None):
+        self.running = True
+
+        left_q_target  = np.full(Dex3_Num_Motors, 0)
+        right_q_target = np.full(Dex3_Num_Motors, 0)
+
+        q = 0.0
+        dq = 0.0
+        tau = 0.0
+        kp = 1.5
+        kd = 0.2
+
+        # initialize dex3-1's left hand cmd msg
+        self.left_msg  = unitree_hg_msg_dds__HandCmd_()
+        for id in Dex3_1_Left_JointIndex:
+            ris_mode = self._RIS_Mode(id = id, status = 0x01)
+            motor_mode = ris_mode._mode_to_uint8()
+            self.left_msg.motor_cmd[id].mode = motor_mode
+            self.left_msg.motor_cmd[id].q    = q
+            self.left_msg.motor_cmd[id].dq   = dq
+            self.left_msg.motor_cmd[id].tau  = tau
+            self.left_msg.motor_cmd[id].kp   = kp
+            self.left_msg.motor_cmd[id].kd   = kd
+
+        # initialize dex3-1's right hand cmd msg
+        self.right_msg = unitree_hg_msg_dds__HandCmd_()
+        for id in Dex3_1_Right_JointIndex:
+            ris_mode = self._RIS_Mode(id = id, status = 0x01)
+            motor_mode = ris_mode._mode_to_uint8()
+            self.right_msg.motor_cmd[id].mode = motor_mode  
+            self.right_msg.motor_cmd[id].q    = q
+            self.right_msg.motor_cmd[id].dq   = dq
+            self.right_msg.motor_cmd[id].tau  = tau
+            self.right_msg.motor_cmd[id].kp   = kp
+            self.right_msg.motor_cmd[id].kd   = kd  
+
+        try:
+            while self.running:
+                start_time = time.time()
+                # get dual hand state
+                with left_hand_array_in.get_lock():
+                    left_hand_data  = np.array(left_hand_array_in[:]).reshape(25, 3).copy()
+                with right_hand_array_in.get_lock():
+                    right_hand_data = np.array(right_hand_array_in[:]).reshape(25, 3).copy()
+
+                # Read left and right q_state from shared arrays
+                state_data = np.concatenate((np.array(left_hand_state_array[:]), np.array(right_hand_state_array[:])))
+
+                if not np.all(right_hand_data == 0.0) and not np.all(left_hand_data[4] == np.array([-1.13, 0.3, 0.15])): # if hand data has been initialized.
+                    ref_left_value = left_hand_data[self.hand_retargeting.left_indices[1,:]] - left_hand_data[self.hand_retargeting.left_indices[0,:]]
+                    ref_right_value = right_hand_data[self.hand_retargeting.right_indices[1,:]] - right_hand_data[self.hand_retargeting.right_indices[0,:]]
+
+                    left_q_target  = self.hand_retargeting.left_retargeting.retarget(ref_left_value)[self.hand_retargeting.right_dex_retargeting_to_hardware]
+                    right_q_target = self.hand_retargeting.right_retargeting.retarget(ref_right_value)[self.hand_retargeting.right_dex_retargeting_to_hardware]
+
+                # get dual hand action
+                action_data = np.concatenate((left_q_target, right_q_target))    
+                if dual_hand_state_array_out and dual_hand_action_array_out:
+                    with dual_hand_data_lock:
+                        dual_hand_state_array_out[:] = state_data
+                        dual_hand_action_array_out[:] = action_data
+
+                self.ctrl_dual_hand(left_q_target, right_q_target)
+                current_time = time.time()
+                time_elapsed = current_time - start_time
+                sleep_time = max(0, (1 / self.fps) - time_elapsed)
+                time.sleep(sleep_time)
+        finally:
+            logger_mp.info("Dex3_1_Controller has been closed.")
+
+class Dex3_1_Left_JointIndex(IntEnum):
+    kLeftHandThumb0 = 0
+    kLeftHandThumb1 = 1
+    kLeftHandThumb2 = 2
+    kLeftHandMiddle0 = 3
+    kLeftHandMiddle1 = 4
+    kLeftHandIndex0 = 5
+    kLeftHandIndex1 = 6
+
+class Dex3_1_Right_JointIndex(IntEnum):
+    kRightHandThumb0 = 0
+    kRightHandThumb1 = 1
+    kRightHandThumb2 = 2
+    kRightHandIndex0 = 3
+    kRightHandIndex1 = 4
+    kRightHandMiddle0 = 5
+    kRightHandMiddle1 = 6
+
+
+kTopicGripperLeftCommand = "rt/dex1/left/cmd"
+kTopicGripperLeftState = "rt/dex1/left/state"
+kTopicGripperRightCommand = "rt/dex1/right/cmd"
+kTopicGripperRightState = "rt/dex1/right/state"
+
+class Dex1_1_Gripper_Controller:
+    def __init__(self, left_gripper_value_in, right_gripper_value_in, dual_gripper_data_lock = None, dual_gripper_state_out = None, dual_gripper_action_out = None, 
+                       filter = True, fps = 200.0, Unit_Test = False, simulation_mode = False):
+        """
+        [note] A *_array type parameter requires using a multiprocessing Array, because it needs to be passed to the internal child process
+
+        left_gripper_value_in: [input] Left ctrl data (required from XR device) to control_thread
+
+        right_gripper_value_in: [input] Right ctrl data (required from XR device) to control_thread
+
+        dual_gripper_data_lock: Data synchronization lock for dual_gripper_state_array and dual_gripper_action_array
+
+        dual_gripper_state_out: [output] Return left(1), right(1) gripper motor state
+
+        dual_gripper_action_out: [output] Return left(1), right(1) gripper motor action
+
+        fps: Control frequency
+
+        Unit_Test: Whether to enable unit testing
+
+        simulation_mode: Whether to use simulation mode (default is False, which means using real robot)
+        """
+
+        logger_mp.info("Initialize Dex1_1_Gripper_Controller...")
+
+        self.fps = fps
+        self.Unit_Test = Unit_Test
+        self.gripper_sub_ready = False
+        self.simulation_mode = simulation_mode
+        
+        if filter and not self.simulation_mode:
+            self.smooth_filter = WeightedMovingFilter(np.array([0.5, 0.3, 0.2]), 2)
+        else:
+            self.smooth_filter = None
+ 
+        # initialize handcmd publisher and handstate subscriber
+        self.LeftGripperCmb_publisher = ChannelPublisher(kTopicGripperLeftCommand, MotorCmds_)
+        self.LeftGripperCmb_publisher.Init()
+        self.RightGripperCmb_publisher = ChannelPublisher(kTopicGripperRightCommand, MotorCmds_)
+        self.RightGripperCmb_publisher.Init()
+
+        self.LeftGripperState_subscriber = ChannelSubscriber(kTopicGripperLeftState, MotorStates_)
+        self.LeftGripperState_subscriber.Init()
+        self.RightGripperState_subscriber = ChannelSubscriber(kTopicGripperRightState, MotorStates_)
+        self.RightGripperState_subscriber.Init()
+
+        # Shared Arrays for gripper states
+        self.left_gripper_state_value = Value('d', 0.0, lock=True)
+        self.right_gripper_state_value = Value('d', 0.0, lock=True)
+
+        # initialize subscribe thread
+        self.subscribe_state_thread = threading.Thread(target=self._subscribe_gripper_state)
+        self.subscribe_state_thread.daemon = True
+        self.subscribe_state_thread.start()
+
+        while not self.gripper_sub_ready:
+            time.sleep(0.01)
+            logger_mp.warning("[Dex1_1_Gripper_Controller] Waiting to subscribe dds...")
+        logger_mp.info("[Dex1_1_Gripper_Controller] Subscribe dds ok.")
+
+        self.gripper_control_thread = threading.Thread(target=self.control_thread, args=(left_gripper_value_in, right_gripper_value_in, self.left_gripper_state_value, self.right_gripper_state_value,
+                                                                                         dual_gripper_data_lock, dual_gripper_state_out, dual_gripper_action_out))
+        self.gripper_control_thread.daemon = True
+        self.gripper_control_thread.start()
+
+        logger_mp.info("Initialize Dex1_1_Gripper_Controller OK!")
+
+    def _subscribe_gripper_state(self):
+        while True:
+            left_gripper_msg  = self.LeftGripperState_subscriber.Read()
+            right_gripper_msg  = self.RightGripperState_subscriber.Read()
+            self.gripper_sub_ready = True
+            if left_gripper_msg is not None and right_gripper_msg is not None:
+                self.left_gripper_state_value.value = left_gripper_msg.states[0].q
+                self.right_gripper_state_value.value = right_gripper_msg.states[0].q
+            time.sleep(0.002)
+    
+    def ctrl_dual_gripper(self, dual_gripper_action):
+        """set current left, right gripper motor cmd target q"""
+        self.left_gripper_msg.cmds[0].q  = dual_gripper_action[0]
+        self.right_gripper_msg.cmds[0].q = dual_gripper_action[1]
+
+        self.LeftGripperCmb_publisher.Write(self.left_gripper_msg)
+        self.RightGripperCmb_publisher.Write(self.right_gripper_msg)
+        # logger_mp.debug("gripper ctrl publish ok.")
+    
+    def control_thread(self, left_gripper_value_in, right_gripper_value_in, left_gripper_state_value, right_gripper_state_value, dual_hand_data_lock = None, 
+                             dual_gripper_state_out = None, dual_gripper_action_out = None):
+        self.running = True
+        DELTA_GRIPPER_CMD = 0.18     # The motor rotates 5.4 radians, the clamping jaw slide open 9 cm, so 0.6 rad <==> 1 cm, 0.18 rad <==> 3 mm
+        THUMB_INDEX_DISTANCE_MIN = 5.0
+        THUMB_INDEX_DISTANCE_MAX = 7.0
+        LEFT_MAPPED_MIN  = 0.0           # The minimum initial motor position when the gripper closes at startup.
+        RIGHT_MAPPED_MIN = 0.0           # The minimum initial motor position when the gripper closes at startup.
+        # The maximum initial motor position when the gripper closes before calibration (with the rail stroke calculated as 0.6 cm/rad * 9 rad = 5.4 cm).
+        LEFT_MAPPED_MAX = LEFT_MAPPED_MIN + 5.40 
+        RIGHT_MAPPED_MAX = RIGHT_MAPPED_MIN + 5.40
+        left_target_action  = (LEFT_MAPPED_MAX - LEFT_MAPPED_MIN) / 2.0
+        right_target_action = (RIGHT_MAPPED_MAX - RIGHT_MAPPED_MIN) / 2.0
+
+        dq = 0.0
+        tau = 0.0
+        kp = 5.00
+        kd = 0.05
+        # initialize gripper cmd msg
+        self.left_gripper_msg  = MotorCmds_()
+        self.left_gripper_msg.cmds = [unitree_go_msg_dds__MotorCmd_()]
+        self.right_gripper_msg = MotorCmds_()
+        self.right_gripper_msg.cmds = [unitree_go_msg_dds__MotorCmd_()]
+
+        self.left_gripper_msg.cmds[0].dq  = dq
+        self.left_gripper_msg.cmds[0].tau = tau
+        self.left_gripper_msg.cmds[0].kp  = kp
+        self.left_gripper_msg.cmds[0].kd  = kd
+
+        self.right_gripper_msg.cmds[0].dq  = dq
+        self.right_gripper_msg.cmds[0].tau = tau
+        self.right_gripper_msg.cmds[0].kp  = kp
+        self.right_gripper_msg.cmds[0].kd  = kd
+        try:
+            while self.running:
+                start_time = time.time()
+                # get dual hand skeletal point state from XR device
+                with left_gripper_value_in.get_lock():
+                    left_gripper_value  = left_gripper_value_in.value
+                with right_gripper_value_in.get_lock():
+                    right_gripper_value = right_gripper_value_in.value
+                # get current dual gripper motor state
+                dual_gripper_state = np.array([left_gripper_state_value.value, right_gripper_state_value.value])
+                
+                if left_gripper_value != 0.0 or right_gripper_value != 0.0: # if input data has been initialized.
+                    # Linear mapping from [0, THUMB_INDEX_DISTANCE_MAX] to gripper action range
+                    left_target_action  = np.interp(left_gripper_value, [THUMB_INDEX_DISTANCE_MIN, THUMB_INDEX_DISTANCE_MAX], [LEFT_MAPPED_MIN, LEFT_MAPPED_MAX])
+                    right_target_action = np.interp(right_gripper_value, [THUMB_INDEX_DISTANCE_MIN, THUMB_INDEX_DISTANCE_MAX], [RIGHT_MAPPED_MIN, RIGHT_MAPPED_MAX])
+                # clip dual gripper action to avoid overflow
+                if not self.simulation_mode:
+                    left_actual_action  = np.clip(left_target_action,  dual_gripper_state[0] - DELTA_GRIPPER_CMD, dual_gripper_state[0] + DELTA_GRIPPER_CMD) 
+                    right_actual_action = np.clip(right_target_action, dual_gripper_state[1] - DELTA_GRIPPER_CMD, dual_gripper_state[1] + DELTA_GRIPPER_CMD)
+                else:
+                    left_actual_action  = left_target_action
+                    right_actual_action = right_target_action
+                dual_gripper_action = np.array([left_actual_action, right_actual_action])
+
+                if self.smooth_filter:
+                    self.smooth_filter.add_data(dual_gripper_action)
+                    dual_gripper_action = self.smooth_filter.filtered_data
+
+                if dual_gripper_state_out and dual_gripper_action_out:
+                    with dual_hand_data_lock:
+                        dual_gripper_state_out[:] = dual_gripper_state - np.array([LEFT_MAPPED_MIN, RIGHT_MAPPED_MIN])
+                        dual_gripper_action_out[:] = dual_gripper_action - np.array([LEFT_MAPPED_MIN, RIGHT_MAPPED_MIN])
+
+                self.ctrl_dual_gripper(dual_gripper_action)
+                current_time = time.time()
+                time_elapsed = current_time - start_time
+                sleep_time = max(0, (1 / self.fps) - time_elapsed)
+                time.sleep(sleep_time)
+        finally:
+            logger_mp.info("Dex1_1_Gripper_Controller has been closed.")
+
+class Gripper_JointIndex(IntEnum):
+    kGripper = 0
+
+
+if __name__ == "__main__":
+    import argparse
+    from televuer import TeleVuerWrapper
+    from teleimager import ImageClient
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--xr-mode', type=str, choices=['hand', 'controller'], default='hand', help='Select XR device tracking source')
+    parser.add_argument('--ee', type=str, choices=['dex1', 'dex3', 'inspire1', 'brainco'], help='Select end effector controller')
+    args = parser.parse_args()
+    logger_mp.info(f"args:{args}\n")
+
+    ChannelFactoryInitialize(1) # 0 for real robot, 1 for simulation
+    
+    # image client
+    img_client = ImageClient(host='127.0.0.1') #host='192.168.123.164'
+    if not img_client.has_head_cam():
+        logger_mp.error("Head camera is required. Please enable head camera on the image server side.")
+    head_img_shape = img_client.get_head_shape()
+    tv_binocular = img_client.head_is_binocular()
+
+    # television: obtain hand pose data from the XR device and transmit the robot's head camera image to the XR device.
+    tv_wrapper = TeleVuerWrapper(binocular=tv_binocular, use_hand_tracking=args.xr_mode == "hand", img_shape=head_img_shape, return_hand_rot_data = False)
+
+# end-effector
+    if args.ee == "dex3":
+        left_hand_pos_array = Array('d', 75, lock = True)      # [input]
+        right_hand_pos_array = Array('d', 75, lock = True)     # [input]
+        dual_hand_data_lock = Lock()
+        dual_hand_state_array = Array('d', 14, lock = False)   # [output] current left, right hand state(14) data.
+        dual_hand_action_array = Array('d', 14, lock = False)  # [output] current left, right hand action(14) data.
+        hand_ctrl = Dex3_1_Controller(left_hand_pos_array, right_hand_pos_array, dual_hand_data_lock, dual_hand_state_array, dual_hand_action_array)
+    elif args.ee == "dex1":
+        left_gripper_value = Value('d', 0.0, lock=True)        # [input]
+        right_gripper_value = Value('d', 0.0, lock=True)       # [input]
+        dual_gripper_data_lock = Lock()
+        dual_gripper_state_array = Array('d', 2, lock=False)   # current left, right gripper state(2) data.
+        dual_gripper_action_array = Array('d', 2, lock=False)  # current left, right gripper action(2) data.
+        gripper_ctrl = Dex1_1_Gripper_Controller(left_gripper_value, right_gripper_value, dual_gripper_data_lock, dual_gripper_state_array, dual_gripper_action_array)
+
+    user_input = input("Please enter the start signal (enter 's' to start the subsequent program):\n")
+    if user_input.lower() == 's':
+        while True:
+            head_img, head_img_fps = img_client.get_head_frame()
+            tv_wrapper.set_display_image(head_img)
+            tele_data = tv_wrapper.get_tele_data()
+            if args.ee == "dex3" and args.xr_mode == "hand":
+                with left_hand_pos_array.get_lock():
+                    left_hand_pos_array[:] = tele_data.left_hand_pos.flatten()
+                with right_hand_pos_array.get_lock():
+                    right_hand_pos_array[:] = tele_data.right_hand_pos.flatten()
+            elif args.ee == "dex1" and args.xr_mode == "controller":
+                with left_gripper_value.get_lock():
+                    left_gripper_value.value = tele_data.left_ctrl_triggerValue
+                with right_gripper_value.get_lock():
+                    right_gripper_value.value = tele_data.right_ctrl_triggerValue
+            elif args.ee == "dex1" and args.xr_mode == "hand":
+                with left_gripper_value.get_lock():
+                    left_gripper_value.value = tele_data.left_hand_pinchValue
+                with right_gripper_value.get_lock():
+                    right_gripper_value.value = tele_data.right_hand_pinchValue
+            else:
+                pass
+
+            # with dual_hand_data_lock:
+            #     logger_mp.info(f"state : {list(dual_hand_state_array)} \naction: {list(dual_hand_action_array)} \n")
+            time.sleep(0.01)
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/cam_config_client.yaml =====
+head_camera:
+  enable_zmq: true
+  zmq_port: 55555
+  enable_webrtc: false
+  webrtc_port: 60001
+  webrtc_codec: h264
+  type: opencv
+  image_shape:
+  - 720
+  - 1280
+  binocular: false
+  fps: 30
+  video_id: 7
+  serial_number: null
+  physical_path: null
+left_wrist_camera:
+  enable_zmq: false
+  zmq_port: 55556
+  enable_webrtc: false
+  webrtc_port: 60002
+  webrtc_codec: h264
+  type: opencv
+  image_shape:
+  - 720
+  - 1280
+  binocular: false
+  fps: 30
+  video_id: 7
+  serial_number: null
+  physical_path: null
+right_wrist_camera:
+  enable_zmq: false
+  zmq_port: 55557
+  enable_webrtc: false
+  webrtc_port: 60003
+  webrtc_codec: h264
+  type: uvc
+  image_shape:
+  - 480
+  - 640
+  binocular: false
+  fps: 30
+  video_id: 4
+  serial_number: 200901010002
+  physical_path: null
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/cam_config_server.yaml =====
+# =====================================================
+# Head camera configuration
+# =====================================================
+# camera topic
+head_camera:
+  # camera config
+
+  # if enable_zmq and enable_webrtc are both false, the camera will not start
+  # Set to true to enable ZMQ publishing, false to disable
+  enable_zmq: true
+  # Port to publish camera stream, e.g. zmq tcp://*:55555.  image_client.py should connect to the same port
+  zmq_port : 55555
+  # Set to true to enable WebRTC publishing, false to disable
+  enable_webrtc: true
+  # Port for WebRTC signaling server
+  webrtc_port : 60001
+  # webrtc codec preference, options: "vp8", "h264"
+  webrtc_codec: h264
+
+  # Type of camera:
+  #   - "opencv"    → opencv driver
+  #   - "realsense" → pyrealsense2 driver
+  #   - "uvc"       → pyuvc driver
+  type: uvc
+
+  # Image Format
+  # image resolution: [height, width]
+  image_shape: [480, 1280]
+  binocular: true
+  # frame per second
+  fps: 30
+
+  # Camera identifiers (choose one or more):
+  #   - video_id: X        → /dev/videoX  (e.g. 0 → /dev/video0)
+  #   - serial_number: Y   → camera's hardware serial (e.g. 141722079879)
+  #   - physical_path: Z   → sysfs physical USB path (e.g. /sys/devices/pci0000:00/.../1-11.2:1.0)
+  #
+  # Identifier priority:
+  #   physical_path > serial_number > video_id
+  #   if an identifier is not used, set it to null. The system will resolve the camera by priority.
+  #
+  # Notes:
+  #   - type "realsense": supports serial_number only (but a RealSense can also be used as opencv/uvc if desired)
+  #   - type "opencv":    supports video_id, serial_number, physical_path
+  #   - type "uvc":       supports video_id, serial_number, physical_path
+  video_id: 0
+  serial_number: 01.00.00
+  physical_path: null
+
+# =====================================================
+# Left wrist camera configuration
+# =====================================================
+left_wrist_camera:
+  enable_zmq: true
+  zmq_port : 55556
+  enable_webrtc: true
+  webrtc_port : 60002
+  webrtc_codec: h264
+  type: uvc
+  image_shape: [480, 640]
+  binocular: false
+  fps: 30
+  video_id: 2
+  serial_number: 200901010001
+  physical_path: null
+
+# =====================================================
+# Right wrist camera configuration
+# =====================================================
+right_wrist_camera:
+  enable_zmq: true
+  zmq_port : 55557
+  enable_webrtc: true
+  webrtc_port: 60003
+  webrtc_codec: h264
+  type: uvc
+  image_shape: [480, 640]
+  binocular: false
+  fps: 30
+  video_id: 4
+  serial_number: 200901010002
+  physical_path: null
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/README.md =====
+<div align="center">   <h1 align="center">Tele Imager</h1>   <a href="https://www.unitree.com/" target="_blank">     <img src="https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg" alt="Unitree LOGO" width="15%">   </a>   <p align="center">     <a> English </a> | <a href="README_zh-CN.md">中文</a>   </p> </div>
+<p align="center">
+  <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki" target="_blank"> <img src="https://img.shields.io/badge/GitHub-Wiki-181717?logo=github" alt="Unitree LOGO"></a> <a href="https://discord.gg/ZwcVwxv5rq" target="_blank"><img src="https://img.shields.io/badge/-Discord-5865F2?style=flat&logo=Discord&logoColor=white" alt="Unitree LOGO"> <a href="https://deepwiki.com/unitreerobotics/teleimager"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a> </a>
+</p>
+
+## 1. Image Server
+
+This repository provides an image server that captures video streams from multiple cameras (UVC, OpenCV, and RealSense) and publishes them over the network using ZeroMQ or WebRTC.
+
+Currently, **Tele Imager** is used in the [xr_teleoperate](https://github.com/unitreerobotics/xr_teleoperate) project to provide teleoperation video streams.
+
+> All user-callable APIs are located under the `# public api` comment in the code.
+
+
+
+### 1.0 ✨ Features
+
+- 📸 Supports multiple UVC, OpenCV, and Intel RealSense cameras
+- 📢 Publishes video frames using **ZeroMQ PUB-SUB**
+- 📢 Publishes video frames using **WebRTC**
+- 🚧 (TODO) Local shared memory mode for ultra-low latency frame access
+- 💬 Responds to image configuration commands via **ZeroMQ REQ-REP**
+- 🆔 Multiple camera identifiers: physical path, serial number, or video device path
+- ⚙️ Configurable resolution and frame rate
+- 🚀 Efficient frame handling using a triple ring buffer
+
+
+
+### 1.1 📥 Environment Setup
+
+1. Install miniconda3:
+
+```bash
+# for Jetson Orin NX (ARM architecture)
+unitree@ubuntu:~$ mkdir -p ~/miniconda3
+unitree@ubuntu:~$ wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-aarch64.sh -O ~/miniconda3/miniconda.sh
+unitree@ubuntu:~$ bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
+unitree@ubuntu:~$ rm ~/miniconda3/miniconda.sh
+unitree@ubuntu:~$ source ~/miniconda3/bin/activate
+(base) unitree@ubuntu:~$ conda init --all
+```
+
+2. Create and activate a conda environment:
+
+```bash
+(base) unitree@ubuntu:~$ conda create -n teleimager python=3.10 -y
+(base) unitree@ubuntu:~$ conda activate teleimager
+```
+
+3. Install the repository and dependencies:
+
+```bash
+(teleimager) unitree@ubuntu:~$ sudo apt install -y libusb-1.0-0-dev libturbojpeg-dev
+(teleimager) unitree@ubuntu:~$ git clone https://github.com/unitreerobotics/teleimager.git
+(teleimager) unitree@ubuntu:~$ cd teleimager
+# If you only use the client
+(teleimager) unitree@ubuntu:~/teleimager$ pip install -e .
+# If you also use the server
+(teleimager) unitree@ubuntu:~/teleimager$ pip install -e ".[server]"
+```
+
+4. Add video device permissions for non-root users:
+
+```bash
+bash setup_uvc.sh
+```
+
+5. Configure certificate paths (required for WebRTC):
+
+   Certificates are usually generated by [televuer](https://github.com/unitreerobotics/televuer).
+    You can specify the certificate location via **user config directory** or **environment variables**.
+
+   **Method 1: User config directory (recommended)**
+
+   ```bash
+   mkdir -p ~/.config/xr_teleoperate/
+   cp cert.pem key.pem ~/.config/xr_teleoperate/
+   ```
+
+   **Method 2: Environment variables**
+
+   ```bash
+   echo 'export XR_TELEOP_CERT="your_file_path/cert.pem"' >> ~/.bashrc
+   echo 'export XR_TELEOP_KEY="your_file_path/key.pem"' >> ~/.bashrc
+   source ~/.bashrc
+   ```
+
+   **Method 3: Default behavior**
+
+   If neither method is used, Tele Imager will look for certificates in the default module paths.
+
+
+
+### 1.2 🔍 Discover Connected Cameras
+
+Run the following command to discover connected cameras:
+
+```bash
+python -m teleimager.image_server --cf
+# or
+teleimager-server --cf
+```
+
+You will see output similar to:
+
+```bash
+(teleimager) unitree@ubuntu:~$ python -m teleimager.image_server --cf
+10:24:35:849900 INFO     ======================= Camera Discovery Start ================================== image_server.py:216
+10:24:35:851008 INFO     Found video devices: ['/dev/video0', '/dev/video1', '/dev/video2', '/dev/video3', image_server.py:217
+                         '/dev/video4', '/dev/video5']                                                                        
+10:24:35:852089 INFO     Found RGB video devices: ['/dev/video0', '/dev/video2', '/dev/video4']            image_server.py:218
+10:24:35:852280 INFO     ------------------------- UVC Camera 1 ------------------------------------       image_server.py:227
+10:24:35:852575 INFO     video_path    : /dev/video0                                                       image_server.py:228
+10:24:35:852759 INFO     video_id      : 0                                                                 image_server.py:229
+10:24:35:852844 INFO     serial_number : 200901010002                                                      image_server.py:230
+10:24:35:852919 INFO     physical_path : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-5/1-5:1.0             image_server.py:231
+10:24:35:852989 INFO     extra_info:                                                                       image_server.py:232
+10:24:35:853062 INFO         name: USB HDR Camera                                                          image_server.py:239
+10:24:35:853133 INFO         manufacturer: Generic                                                         image_server.py:239
+10:24:35:853198 INFO         serialNumber: 200901010002                                                    image_server.py:239
+10:24:35:853261 INFO         idProduct: 8272                                                               image_server.py:239
+10:24:35:853336 INFO         idVendor: 7749                                                                image_server.py:239
+10:24:35:853399 INFO         device_address: 4                                                             image_server.py:239
+10:24:35:853735 INFO         bus_number: 1                                                                 image_server.py:239
+10:24:35:853829 INFO         uid: 1:4                                                                      image_server.py:239
+...
+10:24:36:033234 INFO         format: 480x640@30 MJPG                                                       image_server.py:243
+10:24:36:033249 INFO         format: 480x640@60 MJPG                                                       image_server.py:243
+...
+10:24:36:034519 INFO     ------------------------- UVC Camera 2 ------------------------------------       image_server.py:227
+10:24:36:034551 INFO     video_path    : /dev/video2                                                       image_server.py:228
+10:24:36:034567 INFO     video_id      : 2                                                                 image_server.py:229
+10:24:36:034582 INFO     serial_number : 01.00.00                                                          image_server.py:230
+10:24:36:034595 INFO     physical_path : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-11/1-11.1/1-11.1:1.0  image_server.py:231
+10:24:36:034608 INFO     extra_info:                                                                       image_server.py:232
+10:24:36:034622 INFO         name: Cherry Dual Camera                                                      image_server.py:239
+10:24:36:034635 INFO         manufacturer: DECXIN                                                          image_server.py:239
+10:24:36:034647 INFO         serialNumber: 01.00.00                                                        image_server.py:239
+10:24:36:034658 INFO         idProduct: 11599                                                              image_server.py:239
+10:24:36:034670 INFO         idVendor: 7119                                                                image_server.py:239
+10:24:36:034683 INFO         device_address: 9                                                             image_server.py:239
+10:24:36:034695 INFO         bus_number: 1                                                                 image_server.py:239
+10:24:36:034710 INFO         uid: 1:9                                                                      image_server.py:239
+...
+10:24:36:435928 INFO         format: 480x1280@10 MJPG                                                      image_server.py:243
+10:24:36:435988 INFO         format: 480x1280@15 MJPG                                                      image_server.py:243
+10:24:36:436047 INFO         format: 480x1280@20 MJPG                                                      image_server.py:243
+10:24:36:436108 INFO         format: 480x1280@25 MJPG                                                      image_server.py:243
+10:24:36:436168 INFO         format: 480x1280@30 MJPG                                                      image_server.py:243
+10:24:36:436227 INFO         format: 480x1280@60 MJPG                                                      image_server.py:243
+10:24:36:436286 INFO         format: 480x1280@120 MJPG                                                     image_server.py:243
+...
+10:24:36:524038 INFO     ------------------------- UVC Camera 3 ------------------------------------       image_server.py:227
+10:24:36:524203 INFO     video_path    : /dev/video4                                                       image_server.py:228
+10:24:36:524282 INFO     video_id      : 4                                                                 image_server.py:229
+10:24:36:524345 INFO     serial_number : 200901010001                                                      image_server.py:230
+10:24:36:524398 INFO     physical_path : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-11/1-11.2/1-11.2:1.0  image_server.py:231
+10:24:36:524449 INFO     extra_info:                                                                       image_server.py:232
+10:24:36:524531 INFO         name: USB HDR Camera                                                          image_server.py:239
+10:24:36:524672 INFO         manufacturer: Generic                                                         image_server.py:239
+10:24:36:524734 INFO         serialNumber: 200901010001                                                    image_server.py:239
+10:24:36:524789 INFO         idProduct: 8272                                                               image_server.py:239
+10:24:36:524843 INFO         idVendor: 7749                                                                image_server.py:239
+10:24:36:524893 INFO         device_address: 10                                                            image_server.py:239
+10:24:36:524942 INFO         bus_number: 1                                                                 image_server.py:239
+10:24:36:524989 INFO         uid: 1:10                                                                     image_server.py:239
+10:24:36:688311 INFO         format: 240x320@30 MJPG                                                       image_server.py:243
+...
+10:24:36:689031 INFO         format: 480x640@30 MJPG                                                       image_server.py:243
+10:24:36:689089 INFO         format: 480x640@60 MJPG                                                       image_server.py:243
+...
+10:24:36:714374 INFO     =========================== Camera Discovery End ================================
+```
+
+> If RealSense cameras exist, add the `--rs` argument to see RealSense discovery results.
+
+
+
+### 1.3 📡 Start the Image Server
+
+After filling `cam_config_server.yaml` according to camera discovery, start the server:
+
+```bash
+python -m teleimager.image_server
+python -m teleimager.image_server --rs   # if using RealSense
+
+# or
+teleimager-server
+teleimager-server --rs
+```
+
+
+
+## 2. Image Client
+
+The client module connects to the image server to receive and display multiple video streams. Designed for teleoperation scenarios.
+
+All user-callable APIs are under `# public api`.
+
+------
+
+### 2.1 🌀 Using ZMQ
+
+After the server is running, start the client in another terminal:
+
+```bash
+python -m teleimager.image_client
+# or
+teleimager-client --host 127.0.0.1
+```
+
+If the server runs on a NVIDIA Jetson with IP `192.168.123.164`:
+
+```bash
+teleimager-client --host 192.168.123.164
+```
+
+You will see separate OpenCV windows showing each camera stream.
+
+> Ensure `opencv-python` is installed.
+
+
+
+### 2.2 🌀 Using WebRTC
+
+For WebRTC streams, open a browser:
+
+```bash
+https://<host_ip>:<webrtc_port>
+# e.g.
+https://192.168.123.164:60001
+```
+
+And please press `start` button  top-right.
+
+
+
+## 3. 🚀 Automatic Startup Service
+
+After successful setup and testing, enable automatic startup:
+
+```bash
+bash setup_autostart.sh
+```
+
+Follow the prompts to complete configuration.
+
+
+
+## 4. 🧠 Design Principles
+
+### 4.1 Why Support Multiple Camera Identifiers?
+
+Linux cameras can be identified in multiple ways:
+
+- **Physical path (physical_path)**
+- **Serial number (serial_number)**
+- **Video device path (video_id → /dev/videoX)**
+
+Each has pros and cons. Tele Imager supports all three for stable and flexible identification.
+
+**1. Physical path**
+
+🎯 Advantages:
+
+- Not affected by reboot or plug order
+- Works even if cameras share serial numbers
+- Ideal for fixed multi-camera deployments (robot head + wrists)
+
+⚠️ Disadvantages:
+
+- Not flexible: changing USB port requires config update
+
+**2. Serial number**
+
+🎯 Advantages:
+
+- Remains constant across USB ports
+- High identification accuracy
+- Simple configuration
+- Recommended for RealSense
+
+⚠️ Disadvantages:
+
+- Low-cost cameras may reuse serial numbers
+- Some serial numbers are unstable or malformed
+
+**3. Video device path (/dev/videoX)**
+
+🎯 Advantages:
+
+- Direct usage: just specify `video_id: X`
+- Good for single camera or temporary testing
+
+⚠️ Disadvantages:
+
+- Changes with plug order or reboot
+- Unreliable for multi-camera setups
+
+| Identifier    | Stability | Flexibility | Recommended Use                            |
+| ------------- | --------- | ----------- | ------------------------------------------ |
+| Physical path | ⭐⭐⭐⭐⭐     | ⭐           | Multi-camera fixed setup, low-cost cameras |
+| Serial number | ⭐⭐⭐⭐      | ⭐⭐⭐         | RealSense, unique serial cameras           |
+| video_id      | ⭐⭐        | ⭐⭐⭐⭐⭐       | Single camera, temporary testing           |
+
+
+
+### 4.2 Why Support Three Transmission Methods?
+
+The image server has two main uses:
+
+1. **Recording high-quality data** → For model training
+2. **Real-time visualization (XR/UI)** → For debugging and monitoring
+
+Different scenarios (local, LAN, remote) require different latency and bandwidth trade-offs. Thus, three transmission methods are supported.
+
+------
+
+**1. ZeroMQ PUB–SUB**
+
+**Use case:** Server and client on **different machines** over LAN
+
+🎯 Advantages
+
+- High-quality frame transmission in LAN
+- Low overhead, high throughput
+- Low latency without sacrificing image quality
+
+------
+
+**2. WebRTC**
+
+**Use case:** Real-time preview, VR teleoperation, UI debugging
+
+🎯 Advantages
+
+- Low latency with adaptive bitrate
+- H.264(default) / VP8
+- Browser and VR device compatible
+
+------
+
+**3. Shared Memory**
+
+**Use case:** Server and client on **same machine** for maximum performance
+
+🎯 Advantages
+
+- Maximum bandwidth (memory-limited)
+- μs-level latency
+- Zero-copy or single-copy possible
+- Low CPU usage
+
+
+
+### 4.3 Triple Ring Buffer Benefits
+
+- **Non-blocking Read/Write:**
+
+  Writer does not wait for reader; keeps writing in available slots
+
+  Reader always fetches the latest complete frame
+
+- **No Tearing:**
+
+  Reader never reads a partially written frame due to write avoidance logic
+
+- **Always Fresh:**
+
+  Unlike FIFO queues, old frames can be overwritten, so the reader always gets the latest frame
+
+  Critical for real-time applications
+
+## 5. 🧐 FAQ
+
+1. Why is the serial number and other information displayed as "unknown" in the `teleimager-server --cf` output?
+
+    You can try running the command with sudo privileges. Some cameras require elevated permissions to retrieve full hardware metadata. For example:
+
+    ```bash
+    sudo $(which teleimager-server) --cf
+    ```
+
+## 6. 🙏 Acknowledgement
+
+Some code references: https://github.com/ARCLab-MIT/beavr-bot
+
+
+===== FILE: ./xr_teleoperate/teleop/teleimager/README_zh-CN.md =====
+<div align="center">
+  <h1 align="center">Tele Imager</h1>
+  <a href="https://www.unitree.com/" target="_blank">
+    <img src="https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg" alt="Unitree LOGO" width="15%">
+  </a>
+  <p align="center">
+    <a href="README.md"> English</a> | <a>中文</a>
+  </p>
+  <p align="center">
+  <p align="center">
+    <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki" target="_blank"> <img src="https://img.shields.io/badge/GitHub-Wiki-181717?logo=github" alt="Unitree LOGO"></a> <a href="https://discord.gg/ZwcVwxv5rq" target="_blank"><img src="https://img.shields.io/badge/-Discord-5865F2?style=flat&logo=Discord&logoColor=white" alt="Unitree LOGO"> <a href="https://deepwiki.com/unitreerobotics/teleimager"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a> </a>
+  </p>
+</div>
+
+## 1. 图像服务器（Image Server）
+
+该仓库提供一个图像服务器，用于从多路摄像头（UVC、OpenCV 和 RealSense）采集视频流，并使用 ZeroMQ 或 WebRTC 方式进行网络发布。
+
+目前 Tele Imager 用于 [xr_teleoperate](https://github.com/unitreerobotics/xr_teleoperate) 项目中提供遥操作视频流。
+
+> 所有可供用户调用的 API 都在代码中的 `# public api` 注释下面。
+
+
+
+### 1.0 ✨ 特性
+
+- 📸 支持多路 UVC、OpenCV 和 Intel RealSense 摄像头
+- 📢 使用 **ZeroMQ PUB-SUB** 方式发布视频帧
+- 📢 使用 **WebRTC** 方式发布视频帧
+- 🚧（TODO）本地共享内存模式，用于极低延迟访问帧数据
+- 💬 通过 **ZeroMQ REQ-REP** 方式响应图像配置指令
+- 🆔 多种摄像头识别方式：物理路径、序列号、video 设备路径
+- ⚙️ 可配置分辨率和帧率
+- 🚀 使用三重环形缓冲区实现高效帧处理
+
+
+
+### 1.1 📥 环境配置
+
+1. 安装 miniconda3

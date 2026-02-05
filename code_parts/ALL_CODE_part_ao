@@ -1,0 +1,3000 @@
+# Только управление без видео
+python teleop/teleop_hand_and_arm.py --sim --display-mode=pass-through
+```
+
+### Проверка видеопотока
+
+Тест что симулятор публикует изображения:
+
+```bash
+python -c "
+import zmq
+import cv2
+import numpy as np
+
+ctx = zmq.Context()
+sock = ctx.socket(zmq.SUB)
+sock.connect('tcp://127.0.0.1:5555')
+sock.setsockopt_string(zmq.SUBSCRIBE, '')
+print('Ожидание изображений...')
+
+while True:
+    data = sock.recv()
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if img is not None:
+        print(f'Получено: {img.shape}')
+        cv2.imshow('Sim Camera', img)
+        if cv2.waitKey(1) == ord('q'):
+            break
+cv2.destroyAllWindows()
+"
+```
+
+### Параметры видео
+
+| Параметр | Описание |
+|----------|----------|
+| `--img-server-ip` | IP сервера камер (127.0.0.1 для симуляции) |
+| `--display-mode` | immersive / ego / pass-through |
+
+---
+
+## 5. Подключение VR шлема
+
+### Поддерживаемые устройства
+
+- Apple Vision Pro
+- Meta Quest 3 / Quest 3S
+- Pico 4 Ultra
+
+### Настройка сети
+
+1. Шлем должен быть в той же локальной сети (192.168.0.x)
+2. IP компьютера: `192.168.0.181`
+
+### Подключение
+
+1. Открой браузер на шлеме (Safari / Quest Browser / Pico Browser)
+
+2. Перейди по адресу:
+   ```
+   https://192.168.0.181:8012/?ws=wss://192.168.0.181:8012
+   ```
+
+3. При предупреждении о сертификате:
+   - Нажми **"Advanced"** / **"Дополнительно"**
+   - Нажми **"Proceed to site"** / **"Перейти на сайт"**
+
+4. На странице нажми **"Virtual Reality"**
+
+5. Разреши доступ к камерам/сенсорам
+
+### Проверка локально (без шлема)
+
+```bash
+# В браузере на компьютере
+https://localhost:8012
+
+# Или через curl
+curl -k https://localhost:8012
+```
+
+---
+
+## 6. Управление
+
+### Клавиши терминала
+
+| Клавиша | Действие |
+|---------|----------|
+| `r` | Начать/остановить слежение за руками |
+| `s` | Начать/остановить запись (если `--record`) |
+| `q` | Выход из программы |
+
+### Параметры запуска
+
+| Параметр | Значения | Описание |
+|----------|----------|----------|
+| `--arm` | G1_29, G1_23, H1_2, H1 | Тип робота |
+| `--ee` | dex3, dex1, inspire_dfx | Тип руки |
+| `--sim` | flag | Режим симуляции |
+| `--record` | flag | Запись данных |
+| `--headless` | flag | Без GUI |
+| `--motion` | flag | Режим с ходьбой |
+| `--frequency` | float | Частота управления (Hz) |
+| `--display-mode` | immersive, ego, pass-through | Режим VR отображения |
+| `--img-server-ip` | IP address | IP сервера камер (127.0.0.1 для симуляции) |
+| `--input-mode` | hand, controller | Режим ввода (трекинг рук / контроллеры) |
+
+---
+
+## 7. Исправленные проблемы
+
+### 7.1 DDS не подключается (domain ID mismatch)
+
+**Проблема:** `MotionSwitcher` инициализировал DDS с domain 0 вместо 1.
+
+**Решение:** Добавлена проверка `args.sim` в `teleop_hand_and_arm.py:143`:
+```python
+elif not args.sim:  # Skip MotionSwitcher in simulation mode
+    motion_switcher = MotionSwitcher()
+```
+
+### 7.2 Относительные пути не работают
+
+**Проблема:** `../assets` не находится при запуске из другой директории.
+
+**Решение:** Заменены относительные пути на абсолютные в:
+- `robot_arm_ik.py` — добавлена переменная `_ASSETS_DIR`
+- `hand_retargeting.py` — добавлена переменная `_ASSETS_DIR`
+
+### 7.3 Несовместимость dex_retargeting
+
+**Проблема:** pip версия 0.5.0 имеет другой API.
+
+**Решение:** Используется субмодульная версия 0.4.7:
+```bash
+pip uninstall dex-retargeting
+pip install -e teleop/robot_control/dex-retargeting --no-deps
+pip install trimesh  # зависимость
+```
+
+### 7.4 DDS не работает между процессами
+
+**Проблема:** CycloneDDS не настроен для локальной связи.
+
+**Решение:** Создан конфиг `/home/dias/cyclonedds.xml`:
+```xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<CycloneDDS xmlns="https://cdds.io/config">
+    <Domain id="any">
+        <General>
+            <NetworkInterfaceAddress>lo</NetworkInterfaceAddress>
+            <AllowMulticast>true</AllowMulticast>
+            <EnableMulticastLoopback>true</EnableMulticastLoopback>
+        </General>
+    </Domain>
+</CycloneDDS>
+```
+
+Переменная окружения:
+```bash
+export CYCLONEDDS_URI=file:///home/dias/cyclonedds.xml
+```
+
+---
+
+## 8. Troubleshooting
+
+### "Waiting to subscribe dds..." бесконечно
+
+1. Проверь что симулятор запущен и активирован (кликнуть на окно)
+2. Проверь что `CYCLONEDDS_URI` установлен в обоих терминалах
+3. Проверь DDS тестом:
+   ```bash
+   python /home/dias/test_dds_subscriber.py
+   ```
+
+### Сайт не открывается на VR шлеме
+
+1. Проверь что порт слушает:
+   ```bash
+   ss -tlnp | grep 8012
+   ```
+
+2. Открой firewall:
+   ```bash
+   sudo ufw allow 8012
+   ```
+
+3. Проверь локально:
+   ```bash
+   curl -k https://localhost:8012
+   ```
+
+4. Пинг до шлема:
+   ```bash
+   ping <IP шлема>
+   ```
+
+### "URDF dir not exists"
+
+Запускай из корня проекта:
+```bash
+cd /home/dias/Documents/unitree/xr_teleoperate
+python teleop/teleop_hand_and_arm.py ...
+```
+
+### Симулятор зависает / чёрный экран
+
+1. Используй `--device cuda:0` (не `gpu`)
+2. Обнови NVIDIA драйвер до 550+
+3. Попробуй `--headless` режим
+
+### numpy version conflicts
+
+```bash
+pip install numpy==1.26.0
+```
+
+### Нет видео на VR шлеме
+
+1. Проверь что `--img-server-ip=127.0.0.1` указан (для симуляции)
+
+2. Проверь что симулятор публикует видео:
+   ```bash
+   python -c "
+   import zmq
+   ctx = zmq.Context()
+   sock = ctx.socket(zmq.SUB)
+   sock.connect('tcp://127.0.0.1:5555')
+   sock.setsockopt_string(zmq.SUBSCRIBE, '')
+   print('Waiting...')
+   data = sock.recv()
+   print(f'Got {len(data)} bytes')
+   "
+   ```
+
+3. Проверь `cam_config_client.yaml`:
+   ```yaml
+   head_camera:
+     enable_zmq: true
+     zmq_port: 5555
+   ```
+
+4. Убедись что `--display-mode=immersive` или `--display-mode=ego`
+
+### Видео тормозит / низкий FPS
+
+1. Используй `--device cuda:0` для GPU рендеринга
+2. Уменьши разрешение в симуляторе
+3. Проверь загрузку GPU: `nvidia-smi`
+
+---
+
+## 9. Полезные команды
+
+### Проверка DDS
+
+```bash
+# Тест подписки
+python /home/dias/test_dds_subscriber.py
+
+# Тест Read() метода
+python /home/dias/test_dds_read.py
+```
+
+### Добавить CYCLONEDDS_URI в bashrc
+
+```bash
+echo 'export CYCLONEDDS_URI=file:///home/dias/cyclonedds.xml' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Список задач симулятора
+
+```bash
+conda activate unitree_sim_env
+cd /home/dias/Documents/unitree/unitree_sim_isaaclab
+grep -r "Isaac-" tasks/ | grep "class" | head -20
+```
+
+### Доступные задачи
+
+| Задача | Робот | Рука |
+|--------|-------|------|
+| Isaac-PickPlace-Cylinder-G129-Dex3-Joint | G1-29dof | Dex3 |
+| Isaac-PickPlace-Cylinder-G129-Dex1-Joint | G1-29dof | Dex1 |
+| Isaac-PickPlace-RedBlock-G129-Dex3-Joint | G1-29dof | Dex3 |
+| Isaac-Stack-RgyBlock-G129-Dex3-Joint | G1-29dof | Dex3 |
+
+### Мониторинг GPU
+
+```bash
+watch -n 1 nvidia-smi
+```
+
+### Проверка видеопотока
+
+```bash
+# Тест ZMQ видеопотока из симулятора
+python -c "
+import zmq, cv2, numpy as np
+ctx = zmq.Context()
+sock = ctx.socket(zmq.SUB)
+sock.connect('tcp://127.0.0.1:5555')
+sock.setsockopt_string(zmq.SUBSCRIBE, '')
+print('Ожидание изображений (q для выхода)...')
+while True:
+    data = sock.recv()
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if img is not None:
+        cv2.imshow('Sim Camera', img)
+        if cv2.waitKey(1) == ord('q'):
+            break
+cv2.destroyAllWindows()
+"
+```
+
+### Быстрый запуск (copy-paste)
+
+```bash
+# Терминал 1: Симулятор
+export CYCLONEDDS_URI=file:///home/dias/cyclonedds.xml && \
+conda activate unitree_sim_env && \
+cd /home/dias/Documents/unitree/unitree_sim_isaaclab && \
+python sim_main.py --device cuda:0 --enable_cameras \
+  --task Isaac-PickPlace-Cylinder-G129-Dex3-Joint \
+  --enable_dex3_dds --robot_type g129
+
+# Терминал 2: Телеуправление
+export CYCLONEDDS_URI=file:///home/dias/cyclonedds.xml && \
+conda activate tv && \
+cd /home/dias/Documents/unitree/xr_teleoperate && \
+python teleop/teleop_hand_and_arm.py --arm=G1_29 --ee=dex3 --sim \
+  --img-server-ip=127.0.0.1 --display-mode=immersive
+```
+
+---
+
+## Файлы конфигурации
+
+### /home/dias/cyclonedds.xml
+CycloneDDS конфигурация для локальной DDS связи.
+
+### ~/.config/xr_teleoperate/
+SSL сертификаты для HTTPS:
+- `cert.pem` — сертификат
+- `key.pem` — приватный ключ
+
+### teleop/teleimager/cam_config_client.yaml
+Конфигурация камер для симуляции (ZMQ порт 5555).
+
+### teleop/teleimager/cam_config_server.yaml
+Конфигурация камер для реального робота (порты 55555-55557).
+
+---
+
+## Измененные файлы
+
+| Файл | Изменение |
+|------|-----------|
+| `teleop/teleop_hand_and_arm.py` | Пропуск MotionSwitcher в sim mode, добавлен traceback |
+| `teleop/robot_control/robot_arm_ik.py` | Абсолютные пути для URDF |
+| `teleop/robot_control/hand_retargeting.py` | Абсолютные пути для assets |
+
+---
+
+## Версии пакетов
+
+### tv environment
+```
+python: 3.10
+pinocchio: 3.1.0
+numpy: 1.26.4
+dex_retargeting: 0.4.7 (submodule)
+torch: 2.9.1+cpu
+cyclonedds: 0.10.2
+unitree_sdk2py: 1.0.1
+```
+
+### unitree_sim_env environment
+```
+python: 3.11
+isaacsim: 5.0.0
+isaaclab: 2.2.0
+numpy: 1.26.0
+torch: 2.7.0+cu128
+cyclonedds: 0.10.2
+unitree_sdk2py: 1.0.1
+```
+docker run -d \
+  --name=wg-easy \
+  -e WG_HOST=46.101.122.245 \
+  -e PASSWORD=dias2025Vpn! \
+  -e WG_DEFAULT_ADDRESS=10.0.0.x \
+  -v ~/.wg-easy:/etc/wireguard \
+  -p 51820:51820/udp \
+  -p 51821:51821/tcp \
+  --cap-add=NET_ADMIN \
+  --cap-add=SYS_MODULE \
+  --sysctl="net.ipv4.ip_forward=1" \
+  --restart unless-stopped \
+  ghcr.io/wg-easy/wg-easy
+
+===== FILE: ./unitree_sdk2/build/CMakeCache.txt =====
+# This is the CMakeCache file.
+# For build in directory: /home/akylbek/Документы/unitree_alashed/unitree_sdk2/build
+# It was generated by CMake: /usr/bin/cmake
+# You can edit this file to change values found and used by cmake.
+# If you do not want to change any of the values, simply exit the editor.
+# If you do want to change a value, simply edit, save, and exit the editor.
+# The syntax for the file is as follows:
+# KEY:TYPE=VALUE
+# KEY is the name of a variable in the cache.
+# TYPE is a hint to GUIs for the type of VALUE, DO NOT EDIT TYPE!.
+# VALUE is the current value for the KEY.
+
+########################
+# EXTERNAL cache entries
+########################
+
+//Build examples
+BUILD_EXAMPLES:BOOL=ON
+
+//The directory containing a CMake configuration file for Boost.
+Boost_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0
+
+//Path to a file.
+Boost_INCLUDE_DIR:PATH=/usr/include
+
+Boost_PROGRAM_OPTIONS_LIBRARY_RELEASE:STRING=/usr/lib/x86_64-linux-gnu/libboost_program_options.so.1.74.0
+
+//Path to a program.
+CMAKE_ADDR2LINE:FILEPATH=/usr/bin/addr2line
+
+//Path to a program.
+CMAKE_AR:FILEPATH=/usr/bin/ar
+
+//Choose the type of build.
+CMAKE_BUILD_TYPE:STRING=Release
+
+//Enable/Disable color output during build.
+CMAKE_COLOR_MAKEFILE:BOOL=ON
+
+//CXX compiler
+CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++
+
+//A wrapper around 'ar' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_CXX_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-11
+
+//A wrapper around 'ranlib' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_CXX_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-11
+
+//Flags used by the CXX compiler during all build types.
+CMAKE_CXX_FLAGS:STRING=
+
+//Flags used by the CXX compiler during DEBUG builds.
+CMAKE_CXX_FLAGS_DEBUG:STRING=-g
+
+//Flags used by the CXX compiler during MINSIZEREL builds.
+CMAKE_CXX_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+
+//Flags used by the CXX compiler during RELEASE builds.
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+
+//Flags used by the CXX compiler during RELWITHDEBINFO builds.
+CMAKE_CXX_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+
+//C compiler
+CMAKE_C_COMPILER:FILEPATH=/usr/bin/cc
+
+//A wrapper around 'ar' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_C_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-11
+
+//A wrapper around 'ranlib' adding the appropriate '--plugin' option
+// for the GCC compiler
+CMAKE_C_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-11
+
+//Flags used by the C compiler during all build types.
+CMAKE_C_FLAGS:STRING=
+
+//Flags used by the C compiler during DEBUG builds.
+CMAKE_C_FLAGS_DEBUG:STRING=-g
+
+//Flags used by the C compiler during MINSIZEREL builds.
+CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+
+//Flags used by the C compiler during RELEASE builds.
+CMAKE_C_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+
+//Flags used by the C compiler during RELWITHDEBINFO builds.
+CMAKE_C_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+
+//Path to a program.
+CMAKE_DLLTOOL:FILEPATH=CMAKE_DLLTOOL-NOTFOUND
+
+//Flags used by the linker during all build types.
+CMAKE_EXE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during DEBUG builds.
+CMAKE_EXE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during MINSIZEREL builds.
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during RELEASE builds.
+CMAKE_EXE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during RELWITHDEBINFO builds.
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Enable/Disable output of compile commands during generation.
+CMAKE_EXPORT_COMPILE_COMMANDS:BOOL=
+
+//User executables (bin)
+CMAKE_INSTALL_BINDIR:PATH=bin
+
+//Read-only architecture-independent data (DATAROOTDIR)
+CMAKE_INSTALL_DATADIR:PATH=
+
+//Read-only architecture-independent data root (share)
+CMAKE_INSTALL_DATAROOTDIR:PATH=share
+
+//Documentation root (DATAROOTDIR/doc/PROJECT_NAME)
+CMAKE_INSTALL_DOCDIR:PATH=
+
+//C header files (include)
+CMAKE_INSTALL_INCLUDEDIR:PATH=include
+
+//Info documentation (DATAROOTDIR/info)
+CMAKE_INSTALL_INFODIR:PATH=
+
+//Object code libraries (lib)
+CMAKE_INSTALL_LIBDIR:PATH=lib
+
+//Program executables (libexec)
+CMAKE_INSTALL_LIBEXECDIR:PATH=libexec
+
+//Locale-dependent data (DATAROOTDIR/locale)
+CMAKE_INSTALL_LOCALEDIR:PATH=
+
+//Modifiable single-machine data (var)
+CMAKE_INSTALL_LOCALSTATEDIR:PATH=var
+
+//Man documentation (DATAROOTDIR/man)
+CMAKE_INSTALL_MANDIR:PATH=
+
+//C header files for non-gcc (/usr/include)
+CMAKE_INSTALL_OLDINCLUDEDIR:PATH=/usr/include
+
+//Install path prefix, prepended onto install directories.
+CMAKE_INSTALL_PREFIX:PATH=/usr/local
+
+//Run-time variable data (LOCALSTATEDIR/run)
+CMAKE_INSTALL_RUNSTATEDIR:PATH=
+
+//System admin executables (sbin)
+CMAKE_INSTALL_SBINDIR:PATH=sbin
+
+//Modifiable architecture-independent data (com)
+CMAKE_INSTALL_SHAREDSTATEDIR:PATH=com
+
+//Read-only single-machine data (etc)
+CMAKE_INSTALL_SYSCONFDIR:PATH=etc
+
+//Path to a program.
+CMAKE_LINKER:FILEPATH=/usr/bin/ld
+
+//Path to a program.
+CMAKE_MAKE_PROGRAM:FILEPATH=/usr/bin/gmake
+
+//Flags used by the linker during the creation of modules during
+// all build types.
+CMAKE_MODULE_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of modules during
+// DEBUG builds.
+CMAKE_MODULE_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of modules during
+// MINSIZEREL builds.
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELEASE builds.
+CMAKE_MODULE_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of modules during
+// RELWITHDEBINFO builds.
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Path to a program.
+CMAKE_NM:FILEPATH=/usr/bin/nm
+
+//Path to a program.
+CMAKE_OBJCOPY:FILEPATH=/usr/bin/objcopy
+
+//Path to a program.
+CMAKE_OBJDUMP:FILEPATH=/usr/bin/objdump
+
+//Value Computed by CMake
+CMAKE_PROJECT_DESCRIPTION:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_HOMEPAGE_URL:STATIC=
+
+//Value Computed by CMake
+CMAKE_PROJECT_NAME:STATIC=unitree_sdk2
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION:STATIC=2.0.0
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_MAJOR:STATIC=2
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_MINOR:STATIC=0
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_PATCH:STATIC=0
+
+//Value Computed by CMake
+CMAKE_PROJECT_VERSION_TWEAK:STATIC=
+
+//Path to a program.
+CMAKE_RANLIB:FILEPATH=/usr/bin/ranlib
+
+//Path to a program.
+CMAKE_READELF:FILEPATH=/usr/bin/readelf
+
+//Flags used by the linker during the creation of shared libraries
+// during all build types.
+CMAKE_SHARED_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during DEBUG builds.
+CMAKE_SHARED_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during MINSIZEREL builds.
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELEASE builds.
+CMAKE_SHARED_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of shared libraries
+// during RELWITHDEBINFO builds.
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//If set, runtime paths are not added when installing shared libraries,
+// but are added when building.
+CMAKE_SKIP_INSTALL_RPATH:BOOL=NO
+
+//If set, runtime paths are not added when using shared libraries.
+CMAKE_SKIP_RPATH:BOOL=NO
+
+//Flags used by the linker during the creation of static libraries
+// during all build types.
+CMAKE_STATIC_LINKER_FLAGS:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during DEBUG builds.
+CMAKE_STATIC_LINKER_FLAGS_DEBUG:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during MINSIZEREL builds.
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELEASE builds.
+CMAKE_STATIC_LINKER_FLAGS_RELEASE:STRING=
+
+//Flags used by the linker during the creation of static libraries
+// during RELWITHDEBINFO builds.
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO:STRING=
+
+//Path to a program.
+CMAKE_STRIP:FILEPATH=/usr/bin/strip
+
+//If this value is on, makefiles will be generated without the
+// .SILENT directive, and all commands will be echoed to the console
+// during the make.  This is useful for debugging only. With Visual
+// Studio IDE projects all commands are done without /nologo.
+CMAKE_VERBOSE_MAKEFILE:BOOL=FALSE
+
+//Path to a library.
+UNITREE_SDK_LIB:FILEPATH=/home/akylbek/Документы/unitree_alashed/unitree_sdk2/lib/x86_64/libunitree_sdk2.a
+
+//The directory containing a CMake configuration file for boost_headers.
+boost_headers_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/boost_headers-1.74.0
+
+//The directory containing a CMake configuration file for boost_program_options.
+boost_program_options_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/boost_program_options-1.74.0
+
+//Value Computed by CMake
+unitree_sdk2_BINARY_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build
+
+//Value Computed by CMake
+unitree_sdk2_IS_TOP_LEVEL:STATIC=ON
+
+//Value Computed by CMake
+unitree_sdk2_SOURCE_DIR:STATIC=/home/akylbek/Документы/unitree_alashed/unitree_sdk2
+
+//The directory containing a CMake configuration file for yaml-cpp.
+yaml-cpp_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/yaml-cpp
+
+
+########################
+# INTERNAL cache entries
+########################
+
+//ADVANCED property for variable: Boost_DIR
+Boost_DIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_ADDR2LINE
+CMAKE_ADDR2LINE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_AR
+CMAKE_AR-ADVANCED:INTERNAL=1
+//STRINGS property for variable: CMAKE_BUILD_TYPE
+CMAKE_BUILD_TYPE-STRINGS:INTERNAL=Debug;Release;MinSizeRel;RelWithDebInfo
+//This is the directory where this CMakeCache.txt was created
+CMAKE_CACHEFILE_DIR:INTERNAL=/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build
+//Major version of cmake used to create the current loaded cache
+CMAKE_CACHE_MAJOR_VERSION:INTERNAL=3
+//Minor version of cmake used to create the current loaded cache
+CMAKE_CACHE_MINOR_VERSION:INTERNAL=22
+//Patch version of cmake used to create the current loaded cache
+CMAKE_CACHE_PATCH_VERSION:INTERNAL=1
+//ADVANCED property for variable: CMAKE_COLOR_MAKEFILE
+CMAKE_COLOR_MAKEFILE-ADVANCED:INTERNAL=1
+//Path to CMake executable.
+CMAKE_COMMAND:INTERNAL=/usr/bin/cmake
+//Path to cpack program executable.
+CMAKE_CPACK_COMMAND:INTERNAL=/usr/bin/cpack
+//Path to ctest program executable.
+CMAKE_CTEST_COMMAND:INTERNAL=/usr/bin/ctest
+//ADVANCED property for variable: CMAKE_CXX_COMPILER
+CMAKE_CXX_COMPILER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_AR
+CMAKE_CXX_COMPILER_AR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_RANLIB
+CMAKE_CXX_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS
+CMAKE_CXX_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_DEBUG
+CMAKE_CXX_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_MINSIZEREL
+CMAKE_CXX_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELEASE
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELWITHDEBINFO
+CMAKE_CXX_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER
+CMAKE_C_COMPILER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER_AR
+CMAKE_C_COMPILER_AR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_COMPILER_RANLIB
+CMAKE_C_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS
+CMAKE_C_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_DEBUG
+CMAKE_C_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_MINSIZEREL
+CMAKE_C_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELEASE
+CMAKE_C_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_C_FLAGS_RELWITHDEBINFO
+CMAKE_C_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_DLLTOOL
+CMAKE_DLLTOOL-ADVANCED:INTERNAL=1
+//Executable file format
+CMAKE_EXECUTABLE_FORMAT:INTERNAL=ELF
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS
+CMAKE_EXE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_DEBUG
+CMAKE_EXE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_MINSIZEREL
+CMAKE_EXE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELEASE
+CMAKE_EXE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXPORT_COMPILE_COMMANDS
+CMAKE_EXPORT_COMPILE_COMMANDS-ADVANCED:INTERNAL=1
+//Name of external makefile project generator.
+CMAKE_EXTRA_GENERATOR:INTERNAL=
+//Name of generator.
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+//Generator instance identifier.
+CMAKE_GENERATOR_INSTANCE:INTERNAL=
+//Name of generator platform.
+CMAKE_GENERATOR_PLATFORM:INTERNAL=
+//Name of generator toolset.
+CMAKE_GENERATOR_TOOLSET:INTERNAL=
+//Test CMAKE_HAVE_LIBC_PTHREAD
+CMAKE_HAVE_LIBC_PTHREAD:INTERNAL=1
+//Have include pthread.h
+CMAKE_HAVE_PTHREAD_H:INTERNAL=1
+//Source directory with the top level CMakeLists.txt file for this
+// project
+CMAKE_HOME_DIRECTORY:INTERNAL=/home/akylbek/Документы/unitree_alashed/unitree_sdk2
+//ADVANCED property for variable: CMAKE_INSTALL_BINDIR
+CMAKE_INSTALL_BINDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_DATADIR
+CMAKE_INSTALL_DATADIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_DATAROOTDIR
+CMAKE_INSTALL_DATAROOTDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_DOCDIR
+CMAKE_INSTALL_DOCDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_INCLUDEDIR
+CMAKE_INSTALL_INCLUDEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_INFODIR
+CMAKE_INSTALL_INFODIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LIBDIR
+CMAKE_INSTALL_LIBDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LIBEXECDIR
+CMAKE_INSTALL_LIBEXECDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LOCALEDIR
+CMAKE_INSTALL_LOCALEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_LOCALSTATEDIR
+CMAKE_INSTALL_LOCALSTATEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_MANDIR
+CMAKE_INSTALL_MANDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_OLDINCLUDEDIR
+CMAKE_INSTALL_OLDINCLUDEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_RUNSTATEDIR
+CMAKE_INSTALL_RUNSTATEDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_SBINDIR
+CMAKE_INSTALL_SBINDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_SHAREDSTATEDIR
+CMAKE_INSTALL_SHAREDSTATEDIR-ADVANCED:INTERNAL=1
+//Install .so files without execute permission.
+CMAKE_INSTALL_SO_NO_EXE:INTERNAL=1
+//ADVANCED property for variable: CMAKE_INSTALL_SYSCONFDIR
+CMAKE_INSTALL_SYSCONFDIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_LINKER
+CMAKE_LINKER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MAKE_PROGRAM
+CMAKE_MAKE_PROGRAM-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS
+CMAKE_MODULE_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_DEBUG
+CMAKE_MODULE_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL
+CMAKE_MODULE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELEASE
+CMAKE_MODULE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_NM
+CMAKE_NM-ADVANCED:INTERNAL=1
+//number of local generators
+CMAKE_NUMBER_OF_MAKEFILES:INTERNAL=14
+//ADVANCED property for variable: CMAKE_OBJCOPY
+CMAKE_OBJCOPY-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_OBJDUMP
+CMAKE_OBJDUMP-ADVANCED:INTERNAL=1
+//Platform information initialized
+CMAKE_PLATFORM_INFO_INITIALIZED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_RANLIB
+CMAKE_RANLIB-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_READELF
+CMAKE_READELF-ADVANCED:INTERNAL=1
+//Path to CMake installation.
+CMAKE_ROOT:INTERNAL=/usr/share/cmake-3.22
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS
+CMAKE_SHARED_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_DEBUG
+CMAKE_SHARED_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL
+CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELEASE
+CMAKE_SHARED_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_INSTALL_RPATH
+CMAKE_SKIP_INSTALL_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_SKIP_RPATH
+CMAKE_SKIP_RPATH-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS
+CMAKE_STATIC_LINKER_FLAGS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_DEBUG
+CMAKE_STATIC_LINKER_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL
+CMAKE_STATIC_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELEASE
+CMAKE_STATIC_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO
+CMAKE_STATIC_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_STRIP
+CMAKE_STRIP-ADVANCED:INTERNAL=1
+//uname command
+CMAKE_UNAME:INTERNAL=/usr/bin/uname
+//ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
+CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
+//Details about finding Boost
+FIND_PACKAGE_MESSAGE_DETAILS_Boost:INTERNAL=[/usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake][cfound components: program_options ][v1.74.0()]
+//Details about finding Threads
+FIND_PACKAGE_MESSAGE_DETAILS_Threads:INTERNAL=[TRUE][v()]
+//CMAKE_INSTALL_PREFIX during last run
+_GNUInstallDirs_LAST_CMAKE_INSTALL_PREFIX:INTERNAL=/usr/local
+//ADVANCED property for variable: boost_headers_DIR
+boost_headers_DIR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: boost_program_options_DIR
+boost_program_options_DIR-ADVANCED:INTERNAL=1
+
+
+
+===== FILE: ./unitree_sdk2/build/CMakeFiles/TargetDirectories.txt =====
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/thirdparty/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/thirdparty/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/thirdparty/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/thirdparty/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/thirdparty/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/thirdparty/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/test_publisher.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/test_subscriber.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/helloworld/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/advanced_gamepad.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/wireless_controller/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/test_jsonize.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/jsonize/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/state_machine_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/state_machine/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/go2_sport_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/go2_low_level.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/go2_stand_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/go2_robot_state_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/go2_video_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/go2_vui_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/b2_sport_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/b2_stand_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/h1_loco_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/h1_low_level_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/h1_27dof_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/h1_2_ankle_track.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/h1_arm_sdk_dds_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/h1_2_arm_sdk_dds_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/h1/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_loco_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_arm5_sdk_dds_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_arm7_sdk_dds_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_ankle_swing_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_audio_client_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_dex3_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_termination.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_arm_action_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_dual_arm_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/g1_agv_client_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/g1/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/go2w_sport_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/go2w_stand_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/go2w/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/b2w_sport_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/b2w_stand_example.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/b2w/CMakeFiles/install/strip.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/a2_sport_client.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/a2_sport_state.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/edit_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/rebuild_cache.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/list_install_components.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/install.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/install/local.dir
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/example/a2/CMakeFiles/install/strip.dir
+
+
+===== FILE: ./unitree_sdk2/build/example/a2/CMakeFiles/a2_sport_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/a2_sport_client.dir/a2_sport_client.cpp.o -o ../../bin/a2_sport_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/a2/CMakeFiles/a2_sport_state.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/a2_sport_state.dir/a2_sport_state.cpp.o -o ../../bin/a2_sport_state   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/b2/CMakeFiles/b2_sport_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/b2_sport_client.dir/b2_sport_client.cpp.o -o ../../bin/b2_sport_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/b2/CMakeFiles/b2_stand_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/b2_stand_example.dir/b2_stand_example.cpp.o -o ../../bin/b2_stand_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/b2w/CMakeFiles/b2w_sport_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/b2w_sport_client.dir/b2w_sport_client.cpp.o -o ../../bin/b2w_sport_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/b2w/CMakeFiles/b2w_stand_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/b2w_stand_example.dir/b2w_stand_example.cpp.o -o ../../bin/b2w_stand_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_agv_client_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_agv_client_example.dir/agv/g1_agv_client_example.cpp.o -o ../../bin/g1_agv_client_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_ankle_swing_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_ankle_swing_example.dir/low_level/g1_ankle_swing_example.cpp.o -o ../../bin/g1_ankle_swing_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_arm5_sdk_dds_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_arm5_sdk_dds_example.dir/high_level/g1_arm5_sdk_dds_example.cpp.o -o ../../bin/g1_arm5_sdk_dds_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_arm7_sdk_dds_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_arm7_sdk_dds_example.dir/high_level/g1_arm7_sdk_dds_example.cpp.o -o ../../bin/g1_arm7_sdk_dds_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_arm_action_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_arm_action_example.dir/high_level/g1_arm_action_example.cpp.o -o ../../bin/g1_arm_action_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a /usr/lib/x86_64-linux-gnu/libboost_program_options.so.1.74.0 -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_audio_client_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_audio_client_example.dir/audio/g1_audio_client_example.cpp.o -o ../../bin/g1_audio_client_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_dex3_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_dex3_example.dir/dex3/g1_dex3_example.cpp.o -o ../../bin/g1_dex3_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_dual_arm_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_dual_arm_example.dir/low_level/g1_dual_arm_example.cpp.o -o ../../bin/g1_dual_arm_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a /usr/lib/x86_64-linux-gnu/libyaml-cpp.so.0.7.0 -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_loco_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_loco_client.dir/high_level/g1_loco_client_example.cpp.o -o ../../bin/g1_loco_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/g1/CMakeFiles/g1_termination.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/g1_termination.dir/low_level/terminations.cpp.o -o ../../bin/g1_termination   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a /usr/lib/x86_64-linux-gnu/libboost_program_options.so.1.74.0 -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2/CMakeFiles/go2_low_level.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2_low_level.dir/go2_low_level.cpp.o -o ../../bin/go2_low_level   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2/CMakeFiles/go2_robot_state_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2_robot_state_client.dir/go2_robot_state_client.cpp.o -o ../../bin/go2_robot_state_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2/CMakeFiles/go2_sport_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2_sport_client.dir/go2_sport_client.cpp.o -o ../../bin/go2_sport_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2/CMakeFiles/go2_stand_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2_stand_example.dir/go2_stand_example.cpp.o -o ../../bin/go2_stand_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2/CMakeFiles/go2_video_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2_video_client.dir/go2_video_client.cpp.o -o ../../bin/go2_video_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2/CMakeFiles/go2_vui_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2_vui_client.dir/go2_vui_client.cpp.o -o ../../bin/go2_vui_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2w/CMakeFiles/go2w_sport_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2w_sport_client.dir/go2w_sport_client.cpp.o -o ../../bin/go2w_sport_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/go2w/CMakeFiles/go2w_stand_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/go2w_stand_example.dir/go2w_stand_example.cpp.o -o ../../bin/go2w_stand_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/h1/CMakeFiles/h1_27dof_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/h1_27dof_example.dir/low_level/h1_27dof_example.cpp.o -o ../../bin/h1_27dof_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/h1/CMakeFiles/h1_2_ankle_track.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/h1_2_ankle_track.dir/low_level/h1_2_ankle_track.cpp.o -o ../../bin/h1_2_ankle_track   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/h1/CMakeFiles/h1_2_arm_sdk_dds_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/h1_2_arm_sdk_dds_example.dir/high_level/h1_2_arm_sdk_dds_example.cpp.o -o ../../bin/h1_2_arm_sdk_dds_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/h1/CMakeFiles/h1_arm_sdk_dds_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/h1_arm_sdk_dds_example.dir/high_level/h1_arm_sdk_dds_example.cpp.o -o ../../bin/h1_arm_sdk_dds_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/h1/CMakeFiles/h1_loco_client.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/h1_loco_client.dir/high_level/h1_loco_client_example.cpp.o -o ../../bin/h1_loco_client   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/h1/CMakeFiles/h1_low_level_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/h1_low_level_example.dir/low_level/humanoid.cpp.o -o ../../bin/h1_low_level_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/helloworld/CMakeFiles/test_publisher.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/test_publisher.dir/publisher.cpp.o CMakeFiles/test_publisher.dir/HelloWorldData.cpp.o -o ../../bin/test_publisher   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/helloworld/CMakeFiles/test_subscriber.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/test_subscriber.dir/subscriber.cpp.o CMakeFiles/test_subscriber.dir/HelloWorldData.cpp.o -o ../../bin/test_subscriber   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/jsonize/CMakeFiles/test_jsonize.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/test_jsonize.dir/test_jsonize.cpp.o -o ../../bin/test_jsonize   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/state_machine/CMakeFiles/state_machine_example.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/state_machine_example.dir/main.cpp.o -o ../../bin/state_machine_example   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/example/wireless_controller/CMakeFiles/advanced_gamepad.dir/link.txt =====
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/advanced_gamepad.dir/main.cpp.o -o ../../bin/advanced_gamepad   -L/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64  -Wl,-rpath,/home/akylbek/Документы/unitree_alashed/unitree_sdk2/thirdparty/lib/x86_64 ../../../lib/x86_64/libunitree_sdk2.a -lddsc -lddscxx 
+
+
+===== FILE: ./unitree_sdk2/build/install_manifest.txt =====
+/usr/local/include/unitree/idl/ros2/PointCloud2_.hpp
+/usr/local/include/unitree/idl/ros2/PoseWithCovariance_.hpp
+/usr/local/include/unitree/idl/ros2/Point32_.hpp
+/usr/local/include/unitree/idl/ros2/Point_.hpp
+/usr/local/include/unitree/idl/ros2/Twist_.hpp
+/usr/local/include/unitree/idl/ros2/TwistWithCovarianceStamped_.hpp
+/usr/local/include/unitree/idl/ros2/Quaternion_.hpp
+/usr/local/include/unitree/idl/ros2/QuaternionStamped_.hpp
+/usr/local/include/unitree/idl/ros2/PoseStamped_.hpp
+/usr/local/include/unitree/idl/ros2/MapMetaData_.hpp
+/usr/local/include/unitree/idl/ros2/Pose_.hpp
+/usr/local/include/unitree/idl/ros2/String_.hpp
+/usr/local/include/unitree/idl/ros2/Pose2D_.hpp
+/usr/local/include/unitree/idl/ros2/Odometry_.hpp
+/usr/local/include/unitree/idl/ros2/Vector3_.hpp
+/usr/local/include/unitree/idl/ros2/TwistStamped_.hpp
+/usr/local/include/unitree/idl/ros2/PointField_.hpp
+/usr/local/include/unitree/idl/ros2/Imu_.hpp
+/usr/local/include/unitree/idl/ros2/OccupancyGrid_.hpp
+/usr/local/include/unitree/idl/ros2/Header_.hpp
+/usr/local/include/unitree/idl/ros2/PoseWithCovarianceStamped_.hpp
+/usr/local/include/unitree/idl/ros2/PointStamped_.hpp
+/usr/local/include/unitree/idl/ros2/TwistWithCovariance_.hpp
+/usr/local/include/unitree/idl/ros2/Time_.hpp
+/usr/local/include/unitree/idl/go2/IMUState_.hpp
+/usr/local/include/unitree/idl/go2/UwbState_.hpp
+/usr/local/include/unitree/idl/go2/TimeSpec_.hpp
+/usr/local/include/unitree/idl/go2/InterfaceConfig_.hpp
+/usr/local/include/unitree/idl/go2/MotorCmds_.hpp
+/usr/local/include/unitree/idl/go2/Req_.hpp
+/usr/local/include/unitree/idl/go2/MotorStates_.hpp
+/usr/local/include/unitree/idl/go2/LidarState_.hpp
+/usr/local/include/unitree/idl/go2/Res_.hpp
+/usr/local/include/unitree/idl/go2/MotorCmd_.hpp
+/usr/local/include/unitree/idl/go2/Error_.hpp
+/usr/local/include/unitree/idl/go2/LowState_.hpp
+/usr/local/include/unitree/idl/go2/VoxelMapCompressed_.hpp
+/usr/local/include/unitree/idl/go2/HeightMap_.hpp
+/usr/local/include/unitree/idl/go2/WirelessController_.hpp
+/usr/local/include/unitree/idl/go2/BmsState_.hpp
+/usr/local/include/unitree/idl/go2/Go2FrontVideoData_.hpp
+/usr/local/include/unitree/idl/go2/ConfigChangeStatus_.hpp
+/usr/local/include/unitree/idl/go2/UwbSwitch_.hpp
+/usr/local/include/unitree/idl/go2/AudioData_.hpp
+/usr/local/include/unitree/idl/go2/MotorState_.hpp
+/usr/local/include/unitree/idl/go2/SportModeState_.hpp
+/usr/local/include/unitree/idl/go2/SportModeCmd_.hpp
+/usr/local/include/unitree/idl/go2/BmsCmd_.hpp
+/usr/local/include/unitree/idl/go2/PathPoint_.hpp
+/usr/local/include/unitree/idl/go2/LowCmd_.hpp
+/usr/local/include/unitree/idl/hg_doubleimu/doubleIMUState_.hpp
+/usr/local/include/unitree/idl/hg/IMUState_.hpp
+/usr/local/include/unitree/idl/hg/MotorCmd_.hpp
+/usr/local/include/unitree/idl/hg/MainBoardState_.hpp
+/usr/local/include/unitree/idl/hg/LowState_.hpp
+/usr/local/include/unitree/idl/hg/HandState_.hpp
+/usr/local/include/unitree/idl/hg/BmsState_.hpp
+/usr/local/include/unitree/idl/hg/MotorState_.hpp
+/usr/local/include/unitree/idl/hg/SportModeState_.hpp
+/usr/local/include/unitree/idl/hg/AgvBmsState_.hpp
+/usr/local/include/unitree/idl/hg/PressSensorState_.hpp
+/usr/local/include/unitree/idl/hg/BmsCmd_.hpp
+/usr/local/include/unitree/idl/hg/HandCmd_.hpp
+/usr/local/include/unitree/idl/hg/LowCmd_.hpp
+/usr/local/include/unitree/dds_wrapper/robots/g1/g1_pub.h
+/usr/local/include/unitree/dds_wrapper/robots/g1/g1_sub.h
+/usr/local/include/unitree/dds_wrapper/robots/g1/defines.h
+/usr/local/include/unitree/dds_wrapper/robots/g1/g1.h
+/usr/local/include/unitree/dds_wrapper/robots/go2/go2.h
+/usr/local/include/unitree/dds_wrapper/robots/go2/go2_sub.h
+/usr/local/include/unitree/dds_wrapper/robots/go2/defines.h
+/usr/local/include/unitree/dds_wrapper/robots/go2/go2_pub.h
+/usr/local/include/unitree/dds_wrapper/common/Publisher.h
+/usr/local/include/unitree/dds_wrapper/common/crc.h
+/usr/local/include/unitree/dds_wrapper/common/unitree_joystick.hpp
+/usr/local/include/unitree/dds_wrapper/common/Subscription.h
+/usr/local/include/unitree/common/block_queue.hpp
+/usr/local/include/unitree/common/filesystem/file.hpp
+/usr/local/include/unitree/common/filesystem/directory.hpp
+/usr/local/include/unitree/common/filesystem/filesystem.hpp
+/usr/local/include/unitree/common/assert.hpp
+/usr/local/include/unitree/common/time/sleep.hpp
+/usr/local/include/unitree/common/time/time_tool.hpp
+/usr/local/include/unitree/common/dds/dds_factory_model.hpp
+/usr/local/include/unitree/common/dds/dds_easy_model.hpp
+/usr/local/include/unitree/common/dds/dds_native.hpp
+/usr/local/include/unitree/common/dds/dds_qos_parameter.hpp
+/usr/local/include/unitree/common/dds/dds_callback.hpp
+/usr/local/include/unitree/common/dds/dds_traits.hpp
+/usr/local/include/unitree/common/dds/dds_qos_policy.hpp
+/usr/local/include/unitree/common/dds/dds_entity.hpp
+/usr/local/include/unitree/common/dds/dds_qos.hpp
+/usr/local/include/unitree/common/dds/dds_parameter.hpp
+/usr/local/include/unitree/common/dds/dds_topic_channel.hpp
+/usr/local/include/unitree/common/dds/dds_exception.hpp
+/usr/local/include/unitree/common/dds/dds_qos_realize.hpp
+/usr/local/include/unitree/common/dds/dds_error.hpp
+/usr/local/include/unitree/common/dds/dds_qos_policy_parameter.hpp
+/usr/local/include/unitree/common/json/json_config.hpp
+/usr/local/include/unitree/common/json/jsonize.hpp
+/usr/local/include/unitree/common/json/json.hpp
+/usr/local/include/unitree/common/error.hpp
+/usr/local/include/unitree/common/log/log_logger.hpp
+/usr/local/include/unitree/common/log/log_policy.hpp
+/usr/local/include/unitree/common/log/log_store.hpp
+/usr/local/include/unitree/common/log/log_keeper.hpp
+/usr/local/include/unitree/common/log/log_initor.hpp
+/usr/local/include/unitree/common/log/log_buffer.hpp
+/usr/local/include/unitree/common/log/log_decl.hpp
+/usr/local/include/unitree/common/log/log.hpp
+/usr/local/include/unitree/common/log/log_writer.hpp
+/usr/local/include/unitree/common/any.hpp
+/usr/local/include/unitree/common/decl.hpp
+/usr/local/include/unitree/common/lock/lock.hpp
+/usr/local/include/unitree/common/os.hpp
+/usr/local/include/unitree/common/exception.hpp
+/usr/local/include/unitree/common/service/dds_service.hpp
+/usr/local/include/unitree/common/service/base/service_base.hpp
+/usr/local/include/unitree/common/service/base/service_application.hpp
+/usr/local/include/unitree/common/service/base/service_decl.hpp
+/usr/local/include/unitree/common/service/base/service_config.hpp
+/usr/local/include/unitree/common/string_tool.hpp
+/usr/local/include/unitree/common/thread/future.hpp
+/usr/local/include/unitree/common/thread/thread_pool.hpp
+/usr/local/include/unitree/common/thread/thread_decl.hpp
+/usr/local/include/unitree/common/thread/thread_task.hpp
+/usr/local/include/unitree/common/thread/recurrent_thread.hpp
+/usr/local/include/unitree/common/thread/thread.hpp
+/usr/local/include/unitree/robot/g1/arm/g1_arm_action_api.hpp
+/usr/local/include/unitree/robot/g1/arm/g1_arm_action_client.hpp
+/usr/local/include/unitree/robot/g1/arm/g1_arm_action_error.hpp
+/usr/local/include/unitree/robot/g1/loco/g1_loco_client.hpp
+/usr/local/include/unitree/robot/g1/loco/g1_loco_api.hpp
+/usr/local/include/unitree/robot/g1/loco/g1_loco_error.hpp
+/usr/local/include/unitree/robot/g1/common/terminations.hpp
+/usr/local/include/unitree/robot/g1/agv/g1_agv_api.hpp
+/usr/local/include/unitree/robot/g1/agv/g1_agv_client.hpp
+/usr/local/include/unitree/robot/g1/agv/g1_agv_error.hpp
+/usr/local/include/unitree/robot/g1/audio/g1_audio_client.hpp
+/usr/local/include/unitree/robot/g1/audio/g1_audio_api.hpp
+/usr/local/include/unitree/robot/g1/audio/g1_audio_error.hpp
+/usr/local/include/unitree/robot/client/client.hpp
+/usr/local/include/unitree/robot/client/client_base.hpp
+/usr/local/include/unitree/robot/client/lease_client.hpp
+/usr/local/include/unitree/robot/client/client_stub.hpp
+/usr/local/include/unitree/robot/b2/robot_state/robot_state_client.hpp
+/usr/local/include/unitree/robot/b2/robot_state/robot_state_error.hpp
+/usr/local/include/unitree/robot/b2/robot_state/robot_state_api.hpp
+/usr/local/include/unitree/robot/b2/back_video/back_video_api.hpp
+/usr/local/include/unitree/robot/b2/back_video/back_video_client.hpp
+/usr/local/include/unitree/robot/b2/back_video/back_video_error.hpp
+/usr/local/include/unitree/robot/b2/front_video/front_video_error.hpp
+/usr/local/include/unitree/robot/b2/front_video/front_video_client.hpp
+/usr/local/include/unitree/robot/b2/front_video/front_video_api.hpp
+/usr/local/include/unitree/robot/b2/config/config_client.hpp
+/usr/local/include/unitree/robot/b2/config/config_api.hpp
+/usr/local/include/unitree/robot/b2/config/config_error.hpp
+/usr/local/include/unitree/robot/b2/sport/sport_api.hpp
+/usr/local/include/unitree/robot/b2/sport/sport_error.hpp
+/usr/local/include/unitree/robot/b2/sport/sport_client.hpp
+/usr/local/include/unitree/robot/b2/motion_switcher/motion_switcher_error.hpp
+/usr/local/include/unitree/robot/b2/motion_switcher/motion_switcher_api.hpp
+/usr/local/include/unitree/robot/b2/motion_switcher/motion_switcher_client.hpp
+/usr/local/include/unitree/robot/internal/internal_error.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/Request_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/RequestHeader_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/RequestPolicy_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/Response_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/RequestLease_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/ResponseHeader_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/RequestIdentity_.hpp
+/usr/local/include/unitree/robot/internal/internal_idl_decl/ResponseStatus_.hpp
+/usr/local/include/unitree/robot/internal/internal_request_response.hpp
+/usr/local/include/unitree/robot/internal/internal.hpp
+/usr/local/include/unitree/robot/internal/internal_api.hpp
+/usr/local/include/unitree/robot/a2/sport/sport_api.hpp
+/usr/local/include/unitree/robot/a2/sport/sport_error.hpp
+/usr/local/include/unitree/robot/a2/sport/sport_client.hpp
+/usr/local/include/unitree/robot/server/server.hpp
+/usr/local/include/unitree/robot/server/server_stub.hpp
+/usr/local/include/unitree/robot/server/lease_server.hpp
+/usr/local/include/unitree/robot/server/server_base.hpp
+/usr/local/include/unitree/robot/channel/channel_labor.hpp
+/usr/local/include/unitree/robot/channel/channel_factory.hpp
+/usr/local/include/unitree/robot/channel/channel_publisher.hpp
+/usr/local/include/unitree/robot/channel/channel_subscriber.hpp
+/usr/local/include/unitree/robot/channel/channel_namer.hpp
+/usr/local/include/unitree/robot/future/request_future.hpp
+/usr/local/include/unitree/robot/serialize/serialize.hpp
+/usr/local/include/unitree/robot/go2/utrack/utrack_client.hpp
+/usr/local/include/unitree/robot/go2/utrack/utrack_api.hpp
+/usr/local/include/unitree/robot/go2/robot_state/robot_state_client.hpp
+/usr/local/include/unitree/robot/go2/robot_state/robot_state_error.hpp
+/usr/local/include/unitree/robot/go2/robot_state/robot_state_api.hpp
+/usr/local/include/unitree/robot/go2/obstacles_avoid/obstacles_avoid_client.hpp
+/usr/local/include/unitree/robot/go2/obstacles_avoid/obstacles_avoid_api.hpp
+/usr/local/include/unitree/robot/go2/public/jsonize_type.hpp
+/usr/local/include/unitree/robot/go2/vui/vui_error.hpp
+/usr/local/include/unitree/robot/go2/vui/vui_api.hpp
+/usr/local/include/unitree/robot/go2/vui/vui_client.hpp
+/usr/local/include/unitree/robot/go2/config/config_client.hpp
+/usr/local/include/unitree/robot/go2/config/config_api.hpp
+/usr/local/include/unitree/robot/go2/config/config_error.hpp
+/usr/local/include/unitree/robot/go2/video/video_error.hpp
+/usr/local/include/unitree/robot/go2/video/video_api.hpp
+/usr/local/include/unitree/robot/go2/video/video_client.hpp
+/usr/local/include/unitree/robot/go2/sport/sport_api.hpp
+/usr/local/include/unitree/robot/go2/sport/sport_error.hpp
+/usr/local/include/unitree/robot/go2/sport/sport_client.hpp
+/usr/local/include/unitree/robot/h1/loco/h1_loco_api.hpp
+/usr/local/include/unitree/robot/h1/loco/h1_loco_client.hpp
+/usr/local/include/unitree/robot/h1/loco/h1_loco_error.hpp
+/usr/local/lib/libunitree_sdk2.a
+/usr/local/lib/cmake/unitree_sdk2/unitree_sdk2Targets.cmake
+/usr/local/lib/cmake/unitree_sdk2/unitree_sdk2Config.cmake
+/usr/local/lib/cmake/unitree_sdk2/unitree_sdk2ConfigVersion.cmake
+/usr/local/lib/libddsc.so
+/usr/local/lib/libddsc.so.0
+/usr/local/lib/libddscxx.so
+/usr/local/lib/libddscxx.so.0
+/usr/local/include/dds/ddsi/ddsi_ownip.h
+/usr/local/include/dds/ddsi/ddsi_security_omg.h
+/usr/local/include/dds/ddsi/q_log.h
+/usr/local/include/dds/ddsi/q_pcap.h
+/usr/local/include/dds/ddsi/ddsi_security_msg.h
+/usr/local/include/dds/ddsi/q_qosmatch.h
+/usr/local/include/dds/ddsi/ddsi_shm_transport.h
+/usr/local/include/dds/ddsi/ddsi_statistics.h
+/usr/local/include/dds/ddsi/ddsi_config.h
+/usr/local/include/dds/ddsi/q_gc.h
+/usr/local/include/dds/ddsi/ddsi_list_tmpl.h
+/usr/local/include/dds/ddsi/ddsi_guid.h
+/usr/local/include/dds/ddsi/ddsi_lifespan.h
+/usr/local/include/dds/ddsi/q_xmsg.h
+/usr/local/include/dds/ddsi/ddsi_udp.h
+/usr/local/include/dds/ddsi/ddsi_participant.h
+/usr/local/include/dds/ddsi/ddsi_proxy_endpoint.h
+/usr/local/include/dds/ddsi/q_inverse_uint32_set.h
+/usr/local/include/dds/ddsi/ddsi_deliver_locally.h
+/usr/local/include/dds/ddsi/ddsi_builtin_topic_if.h
+/usr/local/include/dds/ddsi/ddsi_security_util.h
+/usr/local/include/dds/ddsi/q_freelist.h
+/usr/local/include/dds/ddsi/ddsi_list_genptr.h
+/usr/local/include/dds/ddsi/q_misc.h
+/usr/local/include/dds/ddsi/q_bswap.h
+/usr/local/include/dds/ddsi/q_thread.h
+/usr/local/include/dds/ddsi/ddsi_xt_typeinfo.h
+/usr/local/include/dds/ddsi/ddsi_domaingv.h
+/usr/local/include/dds/ddsi/q_xevent.h
+/usr/local/include/dds/ddsi/q_radmin.h
+/usr/local/include/dds/ddsi/q_rtps.h
+/usr/local/include/dds/ddsi/ddsi_serdata_plist.h
+/usr/local/include/dds/ddsi/ddsi_raweth.h
+/usr/local/include/dds/ddsi/ddsi_ipaddr.h
+/usr/local/include/dds/ddsi/ddsi_sertopic.h
+/usr/local/include/dds/ddsi/ddsi_xt_impl.h
+/usr/local/include/dds/ddsi/ddsi_serdata_default.h
+/usr/local/include/dds/ddsi/q_transmit.h
+/usr/local/include/dds/ddsi/ddsi_config_impl.h
+/usr/local/include/dds/ddsi/ddsi_xt_typemap.h
+/usr/local/include/dds/ddsi/q_lease.h
+/usr/local/include/dds/ddsi/ddsi_entity_match.h
+/usr/local/include/dds/ddsi/ddsi_entity_index.h
+/usr/local/include/dds/ddsi/ddsi_topic.h
+/usr/local/include/dds/ddsi/ddsi_iid.h
+/usr/local/include/dds/ddsi/ddsi_wraddrset.h
+/usr/local/include/dds/ddsi/q_feature_check.h
+/usr/local/include/dds/ddsi/ddsi_xqos.h
+/usr/local/include/dds/ddsi/ddsi_xt_typelookup.idl
+/usr/local/include/dds/ddsi/q_hbcontrol.h
+/usr/local/include/dds/ddsi/q_ddsi_discovery.h
+/usr/local/include/dds/ddsi/ddsi_threadmon.h
+/usr/local/include/dds/ddsi/ddsi_typebuilder.h
+/usr/local/include/dds/ddsi/ddsi_typelib.h
+/usr/local/include/dds/ddsi/q_lat_estim.h
+/usr/local/include/dds/ddsi/ddsi_cdrstream.h
+/usr/local/include/dds/ddsi/ddsi_rhc.h
+/usr/local/include/dds/ddsi/ddsi_proxy_participant.h
+/usr/local/include/dds/ddsi/ddsi_pmd.h
+/usr/local/include/dds/ddsi/ddsi_plist_generic.h
+/usr/local/include/dds/ddsi/ddsi_sertype.h
+/usr/local/include/dds/ddsi/ddsi_cfgunits.h
+/usr/local/include/dds/ddsi/q_bitset.h
+/usr/local/include/dds/ddsi/q_receive.h
+/usr/local/include/dds/ddsi/ddsi_time.h
+/usr/local/include/dds/ddsi/ddsi_xt_typelookup.h
+/usr/local/include/dds/ddsi/ddsi_keyhash.h
+/usr/local/include/dds/ddsi/ddsi_vnet.h
+/usr/local/include/dds/ddsi/ddsi_mcgroup.h
+/usr/local/include/dds/ddsi/ddsi_xt_typeinfo.idl
+/usr/local/include/dds/ddsi/q_unused.h
+/usr/local/include/dds/ddsi/q_whc.h
+/usr/local/include/dds/ddsi/ddsi_serdata_pserop.h
+/usr/local/include/dds/ddsi/ddsi_xt_typemap.idl
+/usr/local/include/dds/ddsi/ddsi_vendor.h
+/usr/local/include/dds/ddsi/ddsi_ssl.h
+/usr/local/include/dds/ddsi/ddsi_tran.h
+/usr/local/include/dds/ddsi/ddsi_cfgelems.h
+/usr/local/include/dds/ddsi/q_addrset.h
+/usr/local/include/dds/ddsi/ddsi_plist.h
+/usr/local/include/dds/ddsi/ddsi_serdata.h
+/usr/local/include/dds/ddsi/ddsi_tkmap.h
+/usr/local/include/dds/ddsi/ddsi_portmapping.h
+/usr/local/include/dds/ddsi/q_sockwaitset.h
+/usr/local/include/dds/ddsi/ddsi_locator.h
+/usr/local/include/dds/ddsi/ddsi_handshake.h
+/usr/local/include/dds/ddsi/sysdeps.h
+/usr/local/include/dds/ddsi/ddsi_deadline.h
+/usr/local/include/dds/ddsi/q_protocol.h
+/usr/local/include/dds/ddsi/ddsi_security_exchange.h
+/usr/local/include/dds/ddsi/ddsi_typewrap.h
+/usr/local/include/dds/ddsi/ddsi_entity.h
+/usr/local/include/dds/ddsi/ddsi_tcp.h
+/usr/local/include/dds/ddsi/ddsi_acknack.h
+/usr/local/include/dds/ddsi/q_init.h
+/usr/local/include/dds/ddsi/q_debmon.h
+/usr/local/include/dds/ddsi/ddsi_typelookup.h
+/usr/local/include/dds/ddsi/ddsi_endpoint.h
+/usr/local/include/dds/dds.h
+/usr/local/include/dds/config.h
+/usr/local/include/dds/features.h
+/usr/local/include/dds/ddsrt/static_assert.h
+/usr/local/include/dds/ddsrt/random.h
+/usr/local/include/dds/ddsrt/filesystem/posix.h
+/usr/local/include/dds/ddsrt/filesystem/windows.h
+/usr/local/include/dds/ddsrt/sched.h
+/usr/local/include/dds/ddsrt/netstat.h
+/usr/local/include/dds/ddsrt/time/freertos.h
+/usr/local/include/dds/ddsrt/environ.h
+/usr/local/include/dds/ddsrt/retcode.h
+/usr/local/include/dds/ddsrt/sockets.h
+/usr/local/include/dds/ddsrt/fibheap.h
+/usr/local/include/dds/ddsrt/types/posix.h
+/usr/local/include/dds/ddsrt/types/windows.h
+/usr/local/include/dds/ddsrt/types/vxworks.h
+/usr/local/include/dds/ddsrt/sockets/posix.h
+/usr/local/include/dds/ddsrt/sockets/windows.h
+/usr/local/include/dds/ddsrt/strtol.h
+/usr/local/include/dds/ddsrt/ifaddrs.h
+/usr/local/include/dds/ddsrt/string.h
+/usr/local/include/dds/ddsrt/arch.h
+/usr/local/include/dds/ddsrt/expand_vars.h
+/usr/local/include/dds/ddsrt/xmlparser.h
+/usr/local/include/dds/ddsrt/time.h
+/usr/local/include/dds/ddsrt/align.h
+/usr/local/include/dds/ddsrt/atomics.h
+/usr/local/include/dds/ddsrt/misc.h
+/usr/local/include/dds/ddsrt/filesystem.h
+/usr/local/include/dds/ddsrt/circlist.h
+/usr/local/include/dds/ddsrt/dynlib.h
+/usr/local/include/dds/ddsrt/iovec.h
+/usr/local/include/dds/ddsrt/threads/freertos.h
+/usr/local/include/dds/ddsrt/threads/posix.h
+/usr/local/include/dds/ddsrt/threads/windows.h
+/usr/local/include/dds/ddsrt/sync/freertos.h
+/usr/local/include/dds/ddsrt/sync/posix.h
+/usr/local/include/dds/ddsrt/sync/windows.h
+/usr/local/include/dds/ddsrt/strtod.h
+/usr/local/include/dds/ddsrt/avl.h
+/usr/local/include/dds/ddsrt/countargs.h
+/usr/local/include/dds/ddsrt/endian.h
+/usr/local/include/dds/ddsrt/threads.h
+/usr/local/include/dds/ddsrt/io.h
+/usr/local/include/dds/ddsrt/hopscotch.h
+/usr/local/include/dds/ddsrt/atomics/gcc.h
+/usr/local/include/dds/ddsrt/atomics/sun.h
+/usr/local/include/dds/ddsrt/atomics/msvc.h
+/usr/local/include/dds/ddsrt/atomics/arm.h
+/usr/local/include/dds/ddsrt/md5.h
+/usr/local/include/dds/ddsrt/bswap.h
+/usr/local/include/dds/ddsrt/types.h
+/usr/local/include/dds/ddsrt/heap.h
+/usr/local/include/dds/ddsrt/rusage.h
+/usr/local/include/dds/ddsrt/mh3.h
+/usr/local/include/dds/ddsrt/sync.h
+/usr/local/include/dds/ddsrt/attributes.h
+/usr/local/include/dds/ddsrt/log.h
+/usr/local/include/dds/ddsrt/process.h
+/usr/local/include/dds/ddsrt/cdtors.h
+/usr/local/include/dds/ddsc/dds_public_alloc.h
+/usr/local/include/dds/ddsc/dds_public_listener.h
+/usr/local/include/dds/ddsc/dds_public_impl.h
+/usr/local/include/dds/ddsc/dds_public_status.h
+/usr/local/include/dds/ddsc/dds_public_qosdefs.h
+/usr/local/include/dds/ddsc/dds_rhc.h
+/usr/local/include/dds/ddsc/dds_statistics.h
+/usr/local/include/dds/ddsc/dds_basic_types.h
+/usr/local/include/dds/ddsc/dds_public_error.h
+/usr/local/include/dds/ddsc/dds_opcodes.h
+/usr/local/include/dds/ddsc/dds_internal_api.h
+/usr/local/include/dds/ddsc/dds_data_allocator.h
+/usr/local/include/dds/ddsc/dds_public_qos.h
+/usr/local/include/dds/ddsc/dds_loan_api.h
+/usr/local/include/dds/version.h
+/usr/local/include/dds/export.h
+/usr/local/include/ddscxx/dds/topic/detail/TopicInstanceImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/ddstopic.hpp
+/usr/local/include/ddscxx/dds/topic/detail/BuiltinTopicKey.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TBuiltinTopicImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/discovery.hpp
+/usr/local/include/ddscxx/dds/topic/detail/Topic.hpp
+/usr/local/include/ddscxx/dds/topic/detail/find.hpp
+/usr/local/include/ddscxx/dds/topic/detail/ContentFilteredTopic.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TTopicDescriptionImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TTopicImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/MultiTopic.hpp
+/usr/local/include/ddscxx/dds/topic/detail/BuiltinTopic.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TBuiltinTopicKeyImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/Filter.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TFilterImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TAnyTopicImpl.hpp
+/usr/local/include/ddscxx/dds/topic/detail/AnyTopic.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TopicDescription.hpp
+/usr/local/include/ddscxx/dds/topic/detail/TContentFilteredTopicImpl.hpp
+/usr/local/include/ddscxx/dds/topic/ddstopic.hpp
+/usr/local/include/ddscxx/dds/topic/TBuiltinTopic.hpp
+/usr/local/include/ddscxx/dds/topic/BuiltinTopicKey.hpp
+/usr/local/include/ddscxx/dds/topic/discovery.hpp
+/usr/local/include/ddscxx/dds/topic/Topic.hpp
+/usr/local/include/ddscxx/dds/topic/find.hpp
+/usr/local/include/ddscxx/dds/topic/TAnyTopic.hpp
+/usr/local/include/ddscxx/dds/topic/TopicListener.hpp
+/usr/local/include/ddscxx/dds/topic/ContentFilteredTopic.hpp
+/usr/local/include/ddscxx/dds/topic/TTopicDescription.hpp
+/usr/local/include/ddscxx/dds/topic/TBuiltinTopicKey.hpp
+/usr/local/include/ddscxx/dds/topic/TopicInstance.hpp
+/usr/local/include/ddscxx/dds/topic/MultiTopic.hpp
+/usr/local/include/ddscxx/dds/topic/BuiltinTopic.hpp
+/usr/local/include/ddscxx/dds/topic/Filter.hpp
+/usr/local/include/ddscxx/dds/topic/TFilter.hpp
+/usr/local/include/ddscxx/dds/topic/qos/detail/TopicQos.hpp
+/usr/local/include/ddscxx/dds/topic/qos/TopicQos.hpp
+/usr/local/include/ddscxx/dds/topic/TTopic.hpp
+/usr/local/include/ddscxx/dds/topic/AnyTopic.hpp
+/usr/local/include/ddscxx/dds/topic/TopicDescription.hpp
+/usr/local/include/ddscxx/dds/topic/TopicTraits.hpp
+/usr/local/include/ddscxx/dds/topic/TMultiTopic.hpp
+/usr/local/include/ddscxx/dds/topic/TContentFilteredTopic.hpp
+/usr/local/include/ddscxx/dds/topic/AnyTopicListener.hpp
+/usr/local/include/ddscxx/dds/LICENSE
+/usr/local/include/ddscxx/dds/sub/detail/TAnyDataReaderImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TCoherentAccessImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/discovery.hpp
+/usr/local/include/ddscxx/dds/sub/detail/Manipulators.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TSampleImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/find.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TSampleRefImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/AnyDataReader.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TSampleInfoImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/Rank.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TSubscriberImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TDataReaderImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/Subscriber.hpp
+/usr/local/include/ddscxx/dds/sub/detail/ddssub.hpp
+/usr/local/include/ddscxx/dds/sub/detail/GenerationCount.hpp
+/usr/local/include/ddscxx/dds/sub/detail/SampleInfo.hpp
+/usr/local/include/ddscxx/dds/sub/detail/Sample.hpp
+/usr/local/include/ddscxx/dds/sub/detail/SharedSamples.hpp
+/usr/local/include/ddscxx/dds/sub/detail/SamplesHolder.hpp
+/usr/local/include/ddscxx/dds/sub/detail/CoherentAccess.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TRankImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TGenerationCountImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/SharedSamplesImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/DataReader.hpp
+/usr/local/include/ddscxx/dds/sub/detail/LoanedSamples.hpp
+/usr/local/include/ddscxx/dds/sub/detail/SampleRef.hpp
+/usr/local/include/ddscxx/dds/sub/detail/TQueryImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/LoanedSamplesImpl.hpp
+/usr/local/include/ddscxx/dds/sub/detail/Query.hpp
+/usr/local/include/ddscxx/dds/sub/discovery.hpp
+/usr/local/include/ddscxx/dds/sub/TDataReader.hpp
+/usr/local/include/ddscxx/dds/sub/find.hpp
+/usr/local/include/ddscxx/dds/sub/AnyDataReader.hpp
+/usr/local/include/ddscxx/dds/sub/TRank.hpp
+/usr/local/include/ddscxx/dds/sub/SubscriberListener.hpp
+/usr/local/include/ddscxx/dds/sub/cond/detail/TQueryConditionImpl.hpp
+/usr/local/include/ddscxx/dds/sub/cond/detail/ReadCondition.hpp
+/usr/local/include/ddscxx/dds/sub/cond/detail/QueryCondition.hpp
+/usr/local/include/ddscxx/dds/sub/cond/detail/TReadConditionImpl.hpp
+/usr/local/include/ddscxx/dds/sub/cond/TReadCondition.hpp
+/usr/local/include/ddscxx/dds/sub/cond/TQueryCondition.hpp
+/usr/local/include/ddscxx/dds/sub/cond/ReadCondition.hpp
+/usr/local/include/ddscxx/dds/sub/cond/QueryCondition.hpp
+/usr/local/include/ddscxx/dds/sub/Rank.hpp
+/usr/local/include/ddscxx/dds/sub/TSampleRef.hpp
+/usr/local/include/ddscxx/dds/sub/TSampleInfo.hpp
+/usr/local/include/ddscxx/dds/sub/Subscriber.hpp
+/usr/local/include/ddscxx/dds/sub/ddssub.hpp
+/usr/local/include/ddscxx/dds/sub/qos/detail/DataReaderQos.hpp
+/usr/local/include/ddscxx/dds/sub/qos/detail/SubscriberQos.hpp
+/usr/local/include/ddscxx/dds/sub/qos/DataReaderQos.hpp
+/usr/local/include/ddscxx/dds/sub/qos/SubscriberQos.hpp
+/usr/local/include/ddscxx/dds/sub/GenerationCount.hpp
+/usr/local/include/ddscxx/dds/sub/status/detail/DataStateImpl.hpp
+/usr/local/include/ddscxx/dds/sub/status/DataState.hpp
+/usr/local/include/ddscxx/dds/sub/TSample.hpp
+/usr/local/include/ddscxx/dds/sub/SampleInfo.hpp
+/usr/local/include/ddscxx/dds/sub/Sample.hpp
+/usr/local/include/ddscxx/dds/sub/SharedSamples.hpp
+/usr/local/include/ddscxx/dds/sub/CoherentAccess.hpp
+/usr/local/include/ddscxx/dds/sub/TAnyDataReader.hpp
+/usr/local/include/ddscxx/dds/sub/TSubscriber.hpp
+/usr/local/include/ddscxx/dds/sub/DataReaderListener.hpp
+/usr/local/include/ddscxx/dds/sub/TCoherentAccess.hpp
+/usr/local/include/ddscxx/dds/sub/AnyDataReaderListener.hpp
+/usr/local/include/ddscxx/dds/sub/DataReader.hpp
+/usr/local/include/ddscxx/dds/sub/LoanedSamples.hpp
+/usr/local/include/ddscxx/dds/sub/SampleRef.hpp
+/usr/local/include/ddscxx/dds/sub/TGenerationCount.hpp
+/usr/local/include/ddscxx/dds/sub/Query.hpp
+/usr/local/include/ddscxx/dds/sub/TQuery.hpp
+/usr/local/include/ddscxx/dds/core/detail/WeakReferenceImpl.hpp
+/usr/local/include/ddscxx/dds/core/detail/module_docs.hpp
+/usr/local/include/ddscxx/dds/core/detail/InstanceHandle.hpp
+/usr/local/include/ddscxx/dds/core/detail/old_win_stdint.h
+/usr/local/include/ddscxx/dds/core/detail/conformance.hpp
+/usr/local/include/ddscxx/dds/core/detail/array.hpp
+/usr/local/include/ddscxx/dds/core/detail/Value.hpp
+/usr/local/include/ddscxx/dds/core/detail/inttypes.hpp
+/usr/local/include/ddscxx/dds/core/detail/macros.hpp
+/usr/local/include/ddscxx/dds/core/detail/Entity.hpp
+/usr/local/include/ddscxx/dds/core/detail/QosProvider.hpp
+/usr/local/include/ddscxx/dds/core/detail/ref_traits.hpp
+/usr/local/include/ddscxx/dds/core/detail/TInstanceHandleImpl.hpp
+/usr/local/include/ddscxx/dds/core/detail/ReferenceImpl.hpp
+/usr/local/include/ddscxx/dds/core/detail/TQosProviderImpl.hpp
+/usr/local/include/ddscxx/dds/core/detail/BuiltinTopicTypes.hpp
+/usr/local/include/ddscxx/dds/core/detail/TEntityQosImpl.hpp
+/usr/local/include/ddscxx/dds/core/detail/ddscore.hpp
+/usr/local/include/ddscxx/dds/core/detail/export.hpp
+/usr/local/include/ddscxx/dds/core/detail/TEntityImpl.hpp
+/usr/local/include/ddscxx/dds/core/Optional.hpp
+/usr/local/include/ddscxx/dds/core/TBuiltinTopicTypes.hpp
+/usr/local/include/ddscxx/dds/core/Exception.hpp
+/usr/local/include/ddscxx/dds/core/Duration.hpp
+/usr/local/include/ddscxx/dds/core/Time.hpp
+/usr/local/include/ddscxx/dds/core/InstanceHandle.hpp
+/usr/local/include/ddscxx/dds/core/conformance.hpp
+/usr/local/include/ddscxx/dds/core/array.hpp
+/usr/local/include/ddscxx/dds/core/cond/Condition.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/Condition.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/TStatusConditionImpl.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/TConditionImpl.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/TGuardConditionImpl.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/GuardCondition.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/StatusCondition.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/WaitSet.hpp
+/usr/local/include/ddscxx/dds/core/cond/detail/TWaitSetImpl.hpp
+/usr/local/include/ddscxx/dds/core/cond/TWaitSet.hpp
+/usr/local/include/ddscxx/dds/core/cond/TGuardCondition.hpp
+/usr/local/include/ddscxx/dds/core/cond/GuardCondition.hpp
+/usr/local/include/ddscxx/dds/core/cond/StatusCondition.hpp
+/usr/local/include/ddscxx/dds/core/cond/TStatusCondition.hpp
+/usr/local/include/ddscxx/dds/core/cond/WaitSet.hpp
+/usr/local/include/ddscxx/dds/core/cond/TCondition.hpp
+/usr/local/include/ddscxx/dds/core/Value.hpp
+/usr/local/include/ddscxx/dds/core/Reference.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TTypeProvider.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TStructType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/MemberType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/PrimitiveTypes.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/UnionCase.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/StructType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/CollectionTypes.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/UnionType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/TypeProvider.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/DynamicType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/DynamicData.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/detail/Annotation.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TCollectionTypes.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/MemberType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TDynamicType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/PrimitiveTypes.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/UnionCase.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/StructType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TypeKind.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/CollectionTypes.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/UnionType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/Annotations.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TMemberType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TypeProvider.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/DynamicType.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/DynamicData.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TDynamicData.hpp
+/usr/local/include/ddscxx/dds/core/xtypes/TAnnotation.hpp
+/usr/local/include/ddscxx/dds/core/refmacros.hpp
+/usr/local/include/ddscxx/dds/core/macros.hpp
+/usr/local/include/ddscxx/dds/core/Entity.hpp
+/usr/local/include/ddscxx/dds/core/QosProvider.hpp
+/usr/local/include/ddscxx/dds/core/policy/detail/CorePolicy.hpp
+/usr/local/include/ddscxx/dds/core/policy/detail/QosPolicyCount.hpp
+/usr/local/include/ddscxx/dds/core/policy/detail/TCorePolicyImpl.hpp
+/usr/local/include/ddscxx/dds/core/policy/detail/TQosPolicyCountImpl.hpp
+/usr/local/include/ddscxx/dds/core/policy/CorePolicy.hpp
+/usr/local/include/ddscxx/dds/core/policy/TCorePolicy.hpp
+/usr/local/include/ddscxx/dds/core/policy/PolicyKind.hpp
+/usr/local/include/ddscxx/dds/core/policy/QosPolicyCount.hpp
+/usr/local/include/ddscxx/dds/core/policy/TQosPolicyCount.hpp
+/usr/local/include/ddscxx/dds/core/ref_traits.hpp
+/usr/local/include/ddscxx/dds/core/status/detail/Status.hpp
+/usr/local/include/ddscxx/dds/core/status/detail/TStatusImpl.hpp
+/usr/local/include/ddscxx/dds/core/status/Status.hpp
+/usr/local/include/ddscxx/dds/core/status/TStatus.hpp
+/usr/local/include/ddscxx/dds/core/status/State.hpp
+/usr/local/include/ddscxx/dds/core/TInstanceHandle.hpp
+/usr/local/include/ddscxx/dds/core/SafeEnumeration.hpp
+/usr/local/include/ddscxx/dds/core/WeakReference.hpp
+/usr/local/include/ddscxx/dds/core/BuiltinTopicTypes.hpp
+/usr/local/include/ddscxx/dds/core/TQosProvider.hpp
+/usr/local/include/ddscxx/dds/core/types.hpp
+/usr/local/include/ddscxx/dds/core/ddscore.hpp
+/usr/local/include/ddscxx/dds/core/TEntityQos.hpp
+/usr/local/include/ddscxx/dds/core/External.hpp
+/usr/local/include/ddscxx/dds/core/TEntity.hpp
+/usr/local/include/ddscxx/dds/core/LengthUnlimited.hpp
+/usr/local/include/ddscxx/dds/domain/TDomainParticipant.hpp
+/usr/local/include/ddscxx/dds/domain/detail/ddsdomain.hpp
+/usr/local/include/ddscxx/dds/domain/detail/TDomainParticipantImpl.hpp
+/usr/local/include/ddscxx/dds/domain/detail/DomainParticipant.hpp
+/usr/local/include/ddscxx/dds/domain/ddsdomain.hpp
+/usr/local/include/ddscxx/dds/domain/discovery.hpp
+/usr/local/include/ddscxx/dds/domain/find.hpp
+/usr/local/include/ddscxx/dds/domain/qos/DomainParticipantQos.hpp
+/usr/local/include/ddscxx/dds/domain/qos/detail/DomainParticipantQos.hpp
+/usr/local/include/ddscxx/dds/domain/DomainParticipant.hpp
+/usr/local/include/ddscxx/dds/domain/DomainParticipantListener.hpp
+/usr/local/include/ddscxx/dds/dds.hpp
+/usr/local/include/ddscxx/dds/pub/DataWriter.hpp
+/usr/local/include/ddscxx/dds/pub/detail/DataWriter.hpp
+/usr/local/include/ddscxx/dds/pub/detail/DataWriterImpl.hpp
+/usr/local/include/ddscxx/dds/pub/detail/TCoherentSetImpl.hpp
+/usr/local/include/ddscxx/dds/pub/detail/TPublisherImpl.hpp
+/usr/local/include/ddscxx/dds/pub/detail/discovery.hpp
+/usr/local/include/ddscxx/dds/pub/detail/ddspub.hpp
+/usr/local/include/ddscxx/dds/pub/detail/find.hpp
+/usr/local/include/ddscxx/dds/pub/detail/Publisher.hpp
+/usr/local/include/ddscxx/dds/pub/detail/TAnyDataWriterImpl.hpp
+/usr/local/include/ddscxx/dds/pub/detail/TSuspendedPublicationImpl.hpp
+/usr/local/include/ddscxx/dds/pub/detail/AnyDataWriter.hpp
+/usr/local/include/ddscxx/dds/pub/detail/SuspendedPublication.hpp
+/usr/local/include/ddscxx/dds/pub/detail/CoherentSet.hpp
+/usr/local/include/ddscxx/dds/pub/discovery.hpp
+/usr/local/include/ddscxx/dds/pub/ddspub.hpp
+/usr/local/include/ddscxx/dds/pub/find.hpp
+/usr/local/include/ddscxx/dds/pub/Publisher.hpp
+/usr/local/include/ddscxx/dds/pub/TSuspendedPublication.hpp
+/usr/local/include/ddscxx/dds/pub/TCoherentSet.hpp
+/usr/local/include/ddscxx/dds/pub/TAnyDataWriter.hpp
+/usr/local/include/ddscxx/dds/pub/DataWriterListener.hpp
+/usr/local/include/ddscxx/dds/pub/qos/detail/DataWriterQos.hpp
+/usr/local/include/ddscxx/dds/pub/qos/detail/PublisherQos.hpp
+/usr/local/include/ddscxx/dds/pub/qos/DataWriterQos.hpp
+/usr/local/include/ddscxx/dds/pub/qos/PublisherQos.hpp
+/usr/local/include/ddscxx/dds/pub/TPublisher.hpp
+/usr/local/include/ddscxx/dds/pub/AnyDataWriter.hpp
+/usr/local/include/ddscxx/dds/pub/SuspendedPublication.hpp
+/usr/local/include/ddscxx/dds/pub/AnyDataWriterListener.hpp
+/usr/local/include/ddscxx/dds/pub/CoherentSet.hpp
+/usr/local/include/ddscxx/dds/pub/PublisherListener.hpp
+/usr/local/include/ddscxx/dds/features.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/ForwardDeclarations.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/CDRBlob.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/TBuiltinTopic.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/BuiltinTopicDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/discovery.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/BuiltinTopicCopy.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/find.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/BuiltinTopicTraits.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/TopicListener.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/TopicDescriptionDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/BuiltinTopic.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/qos/TopicQosDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/hash.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/BuiltinTopicKeyDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/TopicTraits.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/FilterDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/datatopic.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/AnyTopicDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/topic/AnyTopicListener.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/AnyDataReaderDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/SubscriberDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/RankImpl.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/cond/QueryConditionDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/cond/ReadConditionDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/qos/SubscriberQosDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/qos/DataReaderQosDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/QueryDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/CoherentAccessDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/BuiltinSubscriberDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/GenerationCountImpl.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/sub/SampleInfoImpl.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/EntityRegistry.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/ListenerDispatcher.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/type_helpers.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/DDScObjectDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cond/ConditionDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cond/FunctorHolder.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cond/GuardConditionDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cond/WaitSetDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cond/ShadowParticipant.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cond/StatusConditionDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/entity_properties.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/cdr_stream.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/cdr_enums.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/extended_cdr_v1_ser.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/fragchain.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/extended_cdr_v2_ser.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/cdr/basic_cdr_ser.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/InstanceHandleDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/config.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/MiscUtils.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/QosProviderDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/ReportUtils.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/policy/TPolicy.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/policy/PolicyDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/policy/QosPolicyCountDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/policy/Policy.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/policy/ProprietaryPolicyKind.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/ObjectSet.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/status/StatusDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/ObjectDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/EntitySet.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/ScopedLock.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/EntityDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/WeakReferenceSet.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/TimeHelper.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/Missing.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/core/Mutex.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/domain/Domain.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/domain/DomainWrap.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/domain/qos/DomainParticipantQosDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/domain/DomainParticipantRegistry.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/domain/DomainParticipantDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/domain/DomainParticipantListener.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/pub/qos/PublisherQosDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/pub/qos/DataWriterQosDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/pub/PublisherDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/pub/AnyDataWriterDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/pub/SuspendedPublicationDelegate.hpp
+/usr/local/include/ddscxx/org/eclipse/cyclonedds/pub/CoherentSetDelegate.hpp
+/usr/local/include/ddsc/dds.h
+
+===== FILE: ./unitree_sdk2/CMakeLists.txt =====
+cmake_minimum_required(VERSION 3.5)
+project(unitree_sdk2 VERSION 2.0.0)
+
+## Project Options
+option(BUILD_EXAMPLES "Build examples" ON)
+
+## Set compiler to use c++ 17 features
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+## Chosse build type
+set(default_build_type "Release")
+if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    message(STATUS "Setting build type to '${default_build_type}' as none was specified.")
+    set(CMAKE_BUILD_TYPE "${default_build_type}" CACHE
+            STRING "Choose the type of build." FORCE)
+    # Set the possible values of build type for cmake-gui
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+            "Debug" "Release" "MinSizeRel" "RelWithDebInfo")
+endif ()
+
+## Use GNUInstallDirs to install libraries into correct locations on all platforms.
+include(GNUInstallDirs)
+
+## Put all binary files into /bin and libraries into /lib
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR})
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR})
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/${CMAKE_INSTALL_BINDIR})
+
+## Check system architecture
+message(STATUS "Current system architecture: ${CMAKE_SYSTEM_PROCESSOR}")
+
+## Import thirdparty libraries
+add_subdirectory(thirdparty)
+
+## Import Unitree SDK2 library
+set(UNITREE_SDK_PATH ${CMAKE_CURRENT_LIST_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR})
+find_library(UNITREE_SDK_LIB unitree_sdk2 PATHS ${UNITREE_SDK_PATH} NO_DEFAULT_PATH)
+
+if (NOT UNITREE_SDK_LIB)
+    message(FATAL_ERROR "Unitree SDK library for the architecture is not found")
+else ()
+    message(STATUS "Unitree SDK library found at: ${UNITREE_SDK_LIB}")
+endif ()
+
+message(STATUS "Importing: ${UNITREE_SDK_LIB}")
+
+find_package(Threads REQUIRED)
+
+add_library(unitree_sdk2 STATIC IMPORTED GLOBAL)
+set_target_properties(unitree_sdk2 PROPERTIES
+        IMPORTED_LOCATION ${UNITREE_SDK_LIB})
+target_link_libraries(unitree_sdk2 INTERFACE ddsc ddscxx Threads::Threads)
+target_include_directories(unitree_sdk2 INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+
+if (BUILD_EXAMPLES)
+    add_subdirectory(example)
+endif ()
+
+## Install the library
+install(DIRECTORY include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+install(FILES ${UNITREE_SDK_LIB}
+    DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
+install(FILES cmake/unitree_sdk2Targets.cmake
+    DESTINATION lib/cmake/unitree_sdk2)
+
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+    unitree_sdk2ConfigVersion.cmake
+    VERSION "${${PROJECT_NAME}_VERSION_MAJOR}.${${PROJECT_NAME}_VERSION_MINOR}.${${PROJECT_NAME}_VERSION_PATCH}"
+    COMPATIBILITY ExactVersion)
+
+configure_file(cmake/unitree_sdk2Config.cmake.in unitree_sdk2Config.cmake @ONLY)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/unitree_sdk2Config.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/unitree_sdk2ConfigVersion.cmake"
+    DESTINATION lib/cmake/unitree_sdk2)
+
+
+===== FILE: ./unitree_sdk2/.devcontainer/docker-compose.yml =====
+version: '3'
+services: 
+  devcontainer: 
+    volumes: 
+      - ..:/workspace:cached
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /mnt/wslg:/mnt/wslg
+      - /root/.gazebo/models/:/root/.gazebo/models/
+      - /var/run/docker.sock:/var/run/docker.sock 
+      - $HOME/.Xauthority:/tmp/.Xauthority:rw
+    environment:
+      - DISPLAY=${DISPLAY}
+      - XAUTHORITY=/tmp/.Xauthority
+
+    cap_add:
+      - SYS_PTRACE  
+    command: /bin/sh -c "while sleep 1000; do :; done"
+ 
+    build:
+      context: .
+      dockerfile: Dockerfile.devcontainer 
+
+    privileged: true
+    network_mode: "host"
+ 
+
+===== FILE: ./unitree_sdk2/example/a2/CMakeLists.txt =====
+add_executable(a2_sport_client  a2_sport_client.cpp)
+target_link_libraries(a2_sport_client unitree_sdk2)
+
+add_executable(a2_sport_state  a2_sport_state.cpp)
+target_link_libraries(a2_sport_state unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/example/b2/CMakeLists.txt =====
+add_executable(b2_sport_client  b2_sport_client.cpp)
+target_link_libraries(b2_sport_client unitree_sdk2)
+
+add_executable(b2_stand_example  b2_stand_example.cpp)
+target_link_libraries(b2_stand_example unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/example/b2w/CMakeLists.txt =====
+add_executable(b2w_sport_client b2w_sport_client.cpp)
+target_link_libraries(b2w_sport_client unitree_sdk2)
+
+add_executable(b2w_stand_example b2w_stand_example.cpp)
+target_link_libraries(b2w_stand_example unitree_sdk2)
+
+
+===== FILE: ./unitree_sdk2/example/CMakeLists.txt =====
+add_subdirectory(helloworld)
+add_subdirectory(wireless_controller)
+add_subdirectory(jsonize)
+add_subdirectory(state_machine)
+
+
+add_subdirectory(go2)
+add_subdirectory(b2)
+add_subdirectory(h1)
+add_subdirectory(g1)
+add_subdirectory(go2w)
+add_subdirectory(b2w)
+add_subdirectory(a2)
+
+===== FILE: ./unitree_sdk2/example/g1/CMakeLists.txt =====
+add_executable(g1_loco_client high_level/g1_loco_client_example.cpp)
+target_link_libraries(g1_loco_client unitree_sdk2)
+
+add_executable(g1_arm5_sdk_dds_example high_level/g1_arm5_sdk_dds_example.cpp)
+target_link_libraries(g1_arm5_sdk_dds_example unitree_sdk2)
+
+add_executable(g1_arm7_sdk_dds_example high_level/g1_arm7_sdk_dds_example.cpp)
+target_link_libraries(g1_arm7_sdk_dds_example unitree_sdk2)
+
+add_executable(g1_ankle_swing_example low_level/g1_ankle_swing_example.cpp)
+target_link_libraries(g1_ankle_swing_example unitree_sdk2)
+
+add_executable(g1_audio_client_example audio/g1_audio_client_example.cpp)
+target_link_libraries(g1_audio_client_example unitree_sdk2)
+
+add_executable(g1_dex3_example dex3/g1_dex3_example.cpp)
+target_link_libraries(g1_dex3_example unitree_sdk2)
+
+find_package(Boost COMPONENTS program_options)
+if(Boost_FOUND)
+    add_executable(g1_termination low_level/terminations.cpp)
+    target_link_libraries(g1_termination unitree_sdk2 Boost::program_options)
+
+    add_executable(g1_arm_action_example high_level/g1_arm_action_example.cpp)
+    target_link_libraries(g1_arm_action_example unitree_sdk2 Boost::program_options)
+endif()
+
+find_package(yaml-cpp QUIET)
+if(yaml-cpp_FOUND)
+    if (${yaml-cpp_VERSION} VERSION_GREATER_EQUAL "0.6")
+        message(STATUS "Found yaml-cpp version ${yaml-cpp_VERSION}")
+        add_executable(g1_dual_arm_example low_level/g1_dual_arm_example.cpp)
+        target_link_libraries(g1_dual_arm_example PRIVATE unitree_sdk2 yaml-cpp)
+        target_compile_definitions(g1_dual_arm_example PUBLIC BLIB_DIR="${CMAKE_CURRENT_SOURCE_DIR}/low_level/behavior_lib/")
+    else()
+        message(STATUS "yaml-cpp version ${yaml-cpp_VERSION} is too old, skipping build of g1_dual_arm_example.")
+    endif()
+endif()
+
+add_executable(g1_agv_client_example agv/g1_agv_client_example.cpp)
+target_link_libraries(g1_agv_client_example unitree_sdk2)
+
+
+===== FILE: ./unitree_sdk2/example/go2/CMakeLists.txt =====
+# add_executable(go2_trajectory_follow go2_trajectory_follow.cpp)
+# target_link_libraries(go2_trajectory_follow unitree_sdk2)
+
+add_executable(go2_sport_client go2_sport_client.cpp)
+target_link_libraries(go2_sport_client unitree_sdk2)
+
+add_executable(go2_low_level go2_low_level.cpp)
+target_link_libraries(go2_low_level unitree_sdk2)
+
+add_executable(go2_stand_example go2_stand_example.cpp)
+target_link_libraries(go2_stand_example unitree_sdk2)
+
+
+add_executable(go2_robot_state_client go2_robot_state_client.cpp)
+target_link_libraries(go2_robot_state_client unitree_sdk2)
+
+add_executable(go2_video_client go2_video_client.cpp)
+target_link_libraries(go2_video_client unitree_sdk2)
+
+add_executable(go2_vui_client go2_vui_client.cpp)
+target_link_libraries(go2_vui_client unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/example/go2w/CMakeLists.txt =====
+add_executable(go2w_sport_client go2w_sport_client.cpp)
+target_link_libraries(go2w_sport_client unitree_sdk2)
+
+add_executable(go2w_stand_example go2w_stand_example.cpp)
+target_link_libraries(go2w_stand_example unitree_sdk2)
+
+
+===== FILE: ./unitree_sdk2/example/h1/CMakeLists.txt =====
+add_executable(h1_loco_client high_level/h1_loco_client_example.cpp)
+target_link_libraries(h1_loco_client unitree_sdk2)
+
+add_executable(h1_low_level_example low_level/humanoid.cpp)
+target_link_libraries(h1_low_level_example unitree_sdk2)
+
+add_executable(h1_27dof_example low_level/h1_27dof_example.cpp)
+target_link_libraries(h1_27dof_example unitree_sdk2)
+
+add_executable(h1_2_ankle_track low_level/h1_2_ankle_track.cpp)
+target_link_libraries(h1_2_ankle_track unitree_sdk2)
+
+add_executable(h1_arm_sdk_dds_example high_level/h1_arm_sdk_dds_example.cpp)
+target_link_libraries(h1_arm_sdk_dds_example unitree_sdk2)
+
+add_executable(h1_2_arm_sdk_dds_example high_level/h1_2_arm_sdk_dds_example.cpp)
+target_link_libraries(h1_2_arm_sdk_dds_example unitree_sdk2)
+
+
+
+===== FILE: ./unitree_sdk2/example/h1/README.md =====
+# Unitree H1_2 Parallel Mechanism Control
+
+English | [简体中文](README_zh.md)
+
+## Parallel Mechanism Control Interface
+
+The Unitree H1_2 robot's parallel mechanism involves the ankle joints of its left and right legs. Since the left and right ankle joints are symmetrical, the following explanation will use the H1_2 left ankle joint as an example:
+
+<p align="center"><img src="doc/images/ankle.png" width="30%"/></p>
+
+On the hardware side, the H1_2 left ankle joint uses a parallel mechanism consisting of four joints:
+
+* Parallel joints: Joint A, Joint B
+* Serial joints: Pitch joint (P joint), Roll joint (R joint)
+
+Only the A and B joints can be directly driven by motors, while the P and R joints cannot be directly controlled. The robot's URDF model and motion control algorithms typically only consider the serial P and R joints. To control these joints, we control the A and B joints indirectly, which allows us to achieve control over the P and R joints. On the software side, we provide an equivalent serial joint control interface, called `PR Mode`, enabling users to directly control the P and R joints. Similar to the typical joint control method, in `PR Mode`, each serial joint receives the following commands:
+
+| Command Name            | Variable |
+| ----------------------- | -------- |
+| Feedforward Torque      | `tau`    |
+| Target Angle            | `q`      |
+| Target Angular Velocity | `dq`     |
+| Joint Stiffness         | `kp`     |
+| Joint Damping           | `kd`     |
+
+The total torque applied to the serial joint is calculated as `T = kp * (q - q_m) + kd * (dq - dq_m) + tau`. To improve the control precision of the serial joints, the H1_2 robot internally converts the feedforward torque, target angle, target angular velocity, joint stiffness, and joint damping commands for the P and R joints into actual commands for the A and B joints based on kinematic and dynamic relationships.
+
+## Serial Joint Tracking Experiment
+
+To test the performance of the H1_2 ankle in `PR Mode`, we have the P and R joints track a sinusoidal curve. You can refer to the [example](https://github.com/unitreerobotics/unitree_sdk2/blob/main/example/h1/low_level/h1_2_ankle_track.cpp). The core code is as follows:
+
+**Enabling PR Mode and Generating Sinusoidal Curve**
+
+```c++
+// [Stage 2]: swing ankle's PR
+mode_ = PR;  // Enable PR mode
+// generate sin/cos trajectory
+double max_P = 0.25;  // [rad]
+double max_R = 0.25;  // [rad]
+double t = time_ - duration_;
+double L_P_des = max_P * std::cos(2.0 * M_PI * t);
+double L_R_des = max_R * std::sin(2.0 * M_PI * t);
+double R_P_des = max_P * std::cos(2.0 * M_PI * t);
+double R_R_des = -max_R * std::sin(2.0 * M_PI * t);
+```
+
+**Setting Ankle Joint Commands**
+
+```c++
+// update ankle joint position targets
+float Kp_Pitch = 80;
+float Kd_Pitch = 1;
+float Kp_Roll = 80;
+float Kd_Roll = 1;
+dds_low_command.motor_cmd().at(4).q() = L_P_des;  // 4: LeftAnklePitch
+dds_low_command.motor_cmd().at(4).dq() = 0;
+dds_low_command.motor_cmd().at(4).kp() = Kp_Pitch;
+dds_low_command.motor_cmd().at(4).kd() = Kd_Pitch;
+dds_low_command.motor_cmd().at(4).tau() = 0;
+dds_low_command.motor_cmd().at(5).q() = L_R_des;  // 5: LeftAnkleRoll
+dds_low_command.motor_cmd().at(5).dq() = 0;
+dds_low_command.motor_cmd().at(5).kp() = Kp_Roll;
+dds_low_command.motor_cmd().at(5).kd() = Kd_Roll;
+dds_low_command.motor_cmd().at(5).tau() = 0;
+dds_low_command.motor_cmd().at(10).q() = R_P_des;  // 10: RightAnklePitch
+dds_low_command.motor_cmd().at(10).dq() = 0;
+dds_low_command.motor_cmd().at(10).kp() = Kp_Pitch;
+dds_low_command.motor_cmd().at(10).kd() = Kd_Pitch;
+dds_low_command.motor_cmd().at(10).tau() = 0;
+dds_low_command.motor_cmd().at(11).q() = R_R_des;  // 11: RightAnkleRoll
+dds_low_command.motor_cmd().at(11).dq() = 0;
+dds_low_command.motor_cmd().at(11).kp() = Kp_Roll;
+dds_low_command.motor_cmd().at(11).kd() = Kd_Roll;
+dds_low_command.motor_cmd().at(11).tau() = 0;
+```
+
+**Printing Desired and Measured Values to Terminal**
+
+```c++
+float L_P_m = low_state_.motor_state().at(4).q();
+float L_R_m = low_state_.motor_state().at(5).q();
+float R_P_m = low_state_.motor_state().at(10).q();
+float R_R_m = low_state_.motor_state().at(11).q();
+printf("%f,%f,%f,%f,%f,%f,%f,%f\n", L_P_des, L_P_m, L_R_des, L_R_m, R_P_des, R_P_m, R_R_des, R_R_m);
+```
+
+| L_P_des            | L_P_m               | L_R_des           | L_R_m              | R_P_des             | R_P_m                | R_R_des            | R_R_m               |
+| ------------------ | ------------------- | ----------------- | ------------------ | ------------------- | -------------------- | ------------------ | ------------------- |
+| Left Pitch Desired | Left Pitch Measured | Left Roll Desired | Left Roll Measured | Right Pitch Desired | Right Pitch Measured | Right Roll Desired | Right Roll Measured |
+
+To install and compile [unitree_sdk2](https://github.com/unitreerobotics/unitree_sdk2), ensure that the robot is **suspended first**, then run the test routine in the terminal:
+
+```bash
+h1_2_ankle_track network_interface
+```
+
+Once started, the robot will first reset to the zero position, then periodically swing its ankles while printing the desired and measured values for both ankle joints. The position tracking results are shown below:
+
+<p float="middle">
+  <img src="doc/images/tracking.png" width="49%"/>
+  <img src="doc/images/tracking_circle.png" width="49%"/>
+</p>
+
+Definitions of the symbols in the figures:
+
+* `L_Pitch_d`: Desired value of the left ankle's P joint
+* `L_Pitch_m`: Measured value of the left ankle's P joint
+* `L_Roll_d`: Desired value of the left ankle's R joint
+* `L_Roll_m`: Measured value of the left ankle's R joint
+
+The left graph shows that the serial Pitch and Roll joints can accurately track the sinusoidal target position commands, while the right graph illustrates the tracking performance of the serial joints in phase space.
+
+
+===== FILE: ./unitree_sdk2/example/h1/README_zh.md =====
+# Unitree H1_2 并联机构控制
+
+[English](README.md) | 简体中文
+
+## 并联机构控制接口
+
+Unitree H1_2 机器人并联机构涉及机器人的左右腿的脚踝。因左右脚踝对称，故下面以 H1_2 左脚踝关节为例：
+
+<p align="center"><img src="doc/images/ankle.png" width="30%"/></p>
+
+硬件上，H1_2 左脚踝关节采用并联机构，包括四个关节：
+
+* 并联关节：A 关节、B 关节
+* 串联关节：Pitch 关节 (简称 P 关节)、Roll 关节 (简称 R 关)
+
+其中只有 A、B 关节是可被电机直接驱动的关节，P、R 关节不能被直接控制。而机器人 URDF 模型和运动控制算法通常只考虑 P、R 串联关节。为了实现对 P、R 关节的控制，我们通过控制 A、B 关节从而间接实现对 P、R 关节的控制。具体到软件上，我们为用户提供了等价的串联关节控制接口，即 `PR 模式`，让用户能直接控制 P、R 关节。与普通关节控制方法一样，`PR 模式` 下每个串联关节接收以下指令：
+
+| 指令名称   | 变量  |
+| ---------- | ----- |
+| 前馈力矩   | `tau` |
+| 目标角度   | `q`   |
+| 目标角速度 | `dq`  |
+| 关节刚度   | `kp`  |
+| 关节阻尼   | `kd`  |
+
+最终串联关节执行总的力矩为 `T = kp * (q - q_m) + kd * (dq - dq_m) + tau`。为了提高串联关节控制精度，H1_2 机器人内部根据运动学和动力学关系，把 P、R 关节的前馈力矩、目标角度、目标角速度、关节刚度和关节阻尼指令转换为 A、B 实际关节执行单元。
+
+## 串联关节跟踪实验
+
+为测试 H1_2 脚踝 `PR 模式` 控制效果，我们让脚踝 P、R 关节跟踪正弦曲线，参考[测试例程](https://github.com/unitreerobotics/unitree_sdk2/blob/main/example/h1/low_level/h1_2_ankle_track.cpp)。核心代码段如下：
+
+**启用 PR 模式并生成正弦曲线**
+
+```c++
+// [Stage 2]: swing ankle's PR
+mode_ = PR;  // Enable PR mode
+// generate sin/cos trajectory
+double max_P = 0.25;  // [rad]
+double max_R = 0.25;  // [rad]
+double t = time_ - duration_;
+double L_P_des = max_P * std::cos(2.0 * M_PI * t);
+double L_R_des = max_R * std::sin(2.0 * M_PI * t);
+double R_P_des = max_P * std::cos(2.0 * M_PI * t);
+double R_R_des = -max_R * std::sin(2.0 * M_PI * t);
+```
+
+**设置踝关节指令**
+
+```c++
+// update ankle joint position targets
+float Kp_Pitch = 80;
+float Kd_Pitch = 1;
+float Kp_Roll = 80;
+float Kd_Roll = 1;
+dds_low_command.motor_cmd().at(4).q() = L_P_des;  // 4: LeftAnklePitch
+dds_low_command.motor_cmd().at(4).dq() = 0;
+dds_low_command.motor_cmd().at(4).kp() = Kp_Pitch;
+dds_low_command.motor_cmd().at(4).kd() = Kd_Pitch;
+dds_low_command.motor_cmd().at(4).tau() = 0;
+dds_low_command.motor_cmd().at(5).q() = L_R_des;  // 5: LeftAnkleRoll
+dds_low_command.motor_cmd().at(5).dq() = 0;
+dds_low_command.motor_cmd().at(5).kp() = Kp_Roll;
+dds_low_command.motor_cmd().at(5).kd() = Kd_Roll;
+dds_low_command.motor_cmd().at(5).tau() = 0;
+dds_low_command.motor_cmd().at(10).q() = R_P_des;  // 10: RightAnklePitch
+dds_low_command.motor_cmd().at(10).dq() = 0;
+dds_low_command.motor_cmd().at(10).kp() = Kp_Pitch;
+dds_low_command.motor_cmd().at(10).kd() = Kd_Pitch;
+dds_low_command.motor_cmd().at(10).tau() = 0;
+dds_low_command.motor_cmd().at(11).q() = R_R_des;  // 11: RightAnkleRoll
+dds_low_command.motor_cmd().at(11).dq() = 0;
+dds_low_command.motor_cmd().at(11).kp() = Kp_Roll;
+dds_low_command.motor_cmd().at(11).kd() = Kd_Roll;
+dds_low_command.motor_cmd().at(11).tau() = 0;
+```
+
+**打印期望值和测量值到终端**
+
+```c++
+float L_P_m = low_state_.motor_state().at(4).q();
+float L_R_m = low_state_.motor_state().at(5).q();
+float R_P_m = low_state_.motor_state().at(10).q();
+float R_R_m = low_state_.motor_state().at(11).q();
+printf("%f,%f,%f,%f,%f,%f,%f,%f\n", L_P_des, L_P_m, L_R_des, L_R_m, R_P_des, R_P_m, R_R_des, R_R_m);
+```
+
+| L_P_des           | L_P_m             | L_R_des          | L_R_m            | R_P_des           | R_P_m             | R_R_des          | R_R_m            |
+| ----------------- | ----------------- | ---------------- | ---------------- | ----------------- | ----------------- | ---------------- | ---------------- |
+| 左脚 Pitch 期望值 | 左脚 Pitch 测量值 | 左脚 Roll 期望值 | 左脚 Roll 测量值 | 右脚 Pitch 期望值 | 右脚 Pitch 测量值 | 右脚 Roll 期望值 | 右脚 Roll 测量值 |
+
+安装并编译 [unitree_sdk2](https://github.com/unitreerobotics/unitree_sdk2)，务必先把机器人**悬挂起来**，然后终端运行测试例程：
+
+```bash
+h1_2_ankle_track network_interface
+```
+
+启动后，机器人会先恢复到零位，然后周期性摆动脚踝，并打印左右踝关节期望值和测量值，其位置跟踪效果如图：
+
+<p float="middle">
+  <img src="doc/images/tracking.png" width="49%"/>
+  <img src="doc/images/tracking_circle.png" width="49%"/>
+</p>
+
+图中符号定义：
+
+* `L_Pitch_d`：左脚踝 P 关节期望值
+* `L_Pitch_m`：左脚踝 P 关节测量值
+* `L_Roll_d`：左脚踝 R 关节期望值
+* `L_Roll_m`：左脚踝 R 关节测量值
+
+左图表示串联 Pitch、Roll 关节能较准确地跟踪正弦曲线目标位置指令；右图表示串联关节在相空间中的跟踪效果。
+
+
+===== FILE: ./unitree_sdk2/example/helloworld/CMakeLists.txt =====
+add_executable(test_publisher 
+    publisher.cpp 
+    HelloWorldData.cpp
+)
+target_link_libraries(test_publisher unitree_sdk2)
+
+add_executable(test_subscriber 
+    subscriber.cpp 
+    HelloWorldData.cpp
+)
+target_link_libraries(test_subscriber unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/example/jsonize/CMakeLists.txt =====
+add_executable(test_jsonize test_jsonize.cpp)
+target_link_libraries(test_jsonize unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/example/state_machine/CMakeLists.txt =====
+add_executable(state_machine_example main.cpp)
+target_link_libraries(state_machine_example unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/example/wireless_controller/CMakeLists.txt =====
+add_executable(advanced_gamepad main.cpp)
+target_link_libraries(advanced_gamepad unitree_sdk2)
+
+===== FILE: ./unitree_sdk2/.github/workflows/c-cpp.yml =====
+name: C/C++ Build Workflow
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest  # Use latest runner to host the container
+
+    container:
+      image: ubuntu:20.04
+      options: --privileged  # Needed for some build tools
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Install dependencies
+      run: |
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y cmake g++ build-essential libyaml-cpp-dev libeigen3-dev
+        
+    - name: CMake build
+      run: |
+        cmake -Bbuild
+        cmake --build build -j$(nproc)
+
+===== FILE: ./unitree_sdk2_python/example/b2/camera/camera_opencv.py =====
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.b2.front_video.front_video_client import FrontVideoClient
+from unitree_sdk2py.b2.back_video.back_video_client import BackVideoClient
+import cv2
+import numpy as np
+import sys
+
+def display_image(window_name, data):
+    # If data is a list, we need to convert it to a bytes object
+    if isinstance(data, list):
+        data = bytes(data)
+    
+    # Now convert to numpy image
+    image_data = np.frombuffer(data, dtype=np.uint8)
+    image = cv2.imdecode(image_data, cv2.IMREAD_COLOR)
+    if image is not None:
+        cv2.imshow(window_name, image)
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    frontCameraClient = FrontVideoClient()  # Create a front camera video client
+    frontCameraClient.SetTimeout(3.0)
+    frontCameraClient.Init()
+
+    backCameraClient = BackVideoClient()  # Create a back camera video client
+    backCameraClient.SetTimeout(3.0)
+    backCameraClient.Init()
+
+    # Loop to continuously fetch images
+    while True:
+        # Get front camera image
+        front_code, front_data = frontCameraClient.GetImageSample()
+        if front_code == 0:
+            display_image("Front Camera", front_data)
+
+        # Get back camera image
+        back_code, back_data = backCameraClient.GetImageSample()
+        if back_code == 0:
+            display_image("Back Camera", back_data)
+
+        # Press ESC to stop
+        if cv2.waitKey(20) == 27:
+            break
+
+    # Clean up windows
+    cv2.destroyAllWindows()
+
+
+
+===== FILE: ./unitree_sdk2_python/example/b2/camera/capture_image.py =====
+import time
+import os
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.b2.front_video.front_video_client import FrontVideoClient
+from unitree_sdk2py.b2.back_video.back_video_client import BackVideoClient
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    # 创建前置相机客户端
+    front_client = FrontVideoClient()
+    front_client.SetTimeout(3.0)
+    front_client.Init()
+
+    # 创建后置相机客户端
+    back_client = BackVideoClient()
+    back_client.SetTimeout(3.0)
+    back_client.Init()
+
+    print("##################Get Front Camera Image###################")
+    # 获取前置相机图像
+    front_code, front_data = front_client.GetImageSample()
+
+    if front_code != 0:
+        print("Get front camera image error. Code:", front_code)
+    else:
+        front_image_name = "./front_img.jpg"
+        print("Front Image Saved as:", front_image_name)
+
+        with open(front_image_name, "+wb") as f:
+            f.write(bytes(front_data))
+
+    print("##################Get Back Camera Image###################")
+    # 获取后置相机图像
+    back_code, back_data = back_client.GetImageSample()
+
+    if back_code != 0:
+        print("Get back camera image error. Code:", back_code)
+    else:
+        back_image_name = "./back_img.jpg"
+        print("Back Image Saved as:", back_image_name)
+
+        with open(back_image_name, "+wb") as f:
+            f.write(bytes(back_data))
+
+    time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/b2/high_level/b2_sport_client.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.b2.sport.sport_client import SportClient
+import math
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="Damp", id=0),         
+    TestOption(name="BalanceStand", id=1),     
+    TestOption(name="StopMove", id=2),   
+    TestOption(name="StandUp", id=3),         
+    TestOption(name="StandDown", id=4),    
+    TestOption(name="RecoveryStand", id=5),  
+    TestOption(name="Move", id=6),    
+    TestOption(name="FreeWalk", id=7),       
+    TestOption(name="ClassicWalk", id=8)    
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+
+    def convert_to_int(self, input_str):
+        try:
+            return int(input_str)
+        except ValueError:
+            return None
+
+    def terminal_handle(self):
+        input_str = input("Enter id or name: \n")
+
+        if input_str == "list":
+            self.test_option_.name = None
+            self.test_option_.id = None
+            for option in option_list:
+                print(f"{option.name}, id: {option.id}")
+            return
+
+        for option in option_list:
+            if input_str == option.name or self.convert_to_int(input_str) == option.id:
+                self.test_option_.name = option.name
+                self.test_option_.id = option.id
+                print(f"Test: {self.test_option_.name}, test_id: {self.test_option_.id}")
+                return
+
+        print("No matching test option found.")
+
+if __name__ == "__main__":
+
+    if len(sys.argv) < 2:
+        print(f"Usage: python3 {sys.argv[0]} networkInterface")
+        sys.exit(-1)
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.\n"
+      "NOTE: Some interfaces are not demonstrated in this example for safety reasons. "
+      "If you need to use them, please contact technical support: https://serviceconsole.unitree.com/index.html#/")
+    input("Press Enter to continue...")
+
+    ChannelFactoryInitialize(0, sys.argv[1])
+
+    test_option = TestOption(name=None, id=None) 
+    user_interface = UserInterface()
+    user_interface.test_option_ = test_option
+
+    sport_client = SportClient()  
+    sport_client.SetTimeout(10.0)
+    sport_client.Init()
+
+    print("Input \"list\" to list all test option ...")
+
+    while True:
+        user_interface.terminal_handle()
+
+        print(f"Updated Test Option: Name = {test_option.name}, ID = {test_option.id}")
+
+        if test_option.id == 0:
+            print(f"ret:{sport_client.Damp()}")
+        elif test_option.id == 1:
+            print(f"ret:{sport_client.BalanceStand()}")
+        elif test_option.id == 2:
+            print(f"ret:{sport_client.StopMove()}")
+        elif test_option.id == 3:
+            print(f"ret:{sport_client.StandUp()}")
+        elif test_option.id == 4:
+            print(f"ret:{sport_client.StandDown()}")
+        elif test_option.id == 5:
+            print(f"ret:{sport_client.RecoveryStand()}")
+        elif test_option.id == 6:
+            print(f"ret:{sport_client.Move(0.5,0.0,0.0)}")
+        elif test_option.id == 7:
+            print(f"ret:{sport_client.FreeWalk()}")
+        elif test_option.id == 8:
+            print(f"ret:{sport_client.ClassicWalk(True)}")
+            print(f"ret:{sport_client.Move(0.1,0.0,0.0)}")
+            time.sleep(2)
+            print(f"ret:{sport_client.ClassicWalk(False)}")
+            print(f"ret:{sport_client.Move(-0.3,0.0,0.0)}")
+            time.sleep(2)
+
+        time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/b2/low_level/b2_stand_example.py =====
+import time
+import sys
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+from unitree_sdk2py.utils.thread import RecurrentThread
+import unitree_legged_const as b2
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+from unitree_sdk2py.b2.sport.sport_client import SportClient
+
+from unitree_sdk2py.utils.crc import CRC
+
+class Custom:
+    def __init__(self):
+        self.Kp = 1000.0
+        self.Kd = 10.0
+        self.time_consume = 0
+        self.rate_count = 0
+        self.sin_count = 0
+        self.motiontime = 0
+        self.dt = 0.002 
+
+        self.low_cmd = unitree_go_msg_dds__LowCmd_()  
+        self.low_state = None  
+
+        self.targetPos_1 = [0.0, 1.36, -2.65, 0.0, 1.36, -2.65,
+                             -0.2, 1.36, -2.65, 0.2, 1.36, -2.65]
+
+        self.targetPos_2 = [0.0, 0.67, -1.3, 0.0, 0.67, -1.3,
+                             0.0, 0.67, -1.3, 0.0, 0.67, -1.3]
+
+        self.targetPos_3 = [-0.5, 1.36, -2.65, 0.5, 1.36, -2.65,
+                             -0.5, 1.36, -2.65, 0.5, 1.36, -2.65]
+
+        self.startPos = [0.0] * 12
+        self.duration_1 = 500
+        self.duration_2 = 900
+        self.duration_3 = 1000
+        self.duration_4 = 900
+        self.percent_1 = 0
+        self.percent_2 = 0
+        self.percent_3 = 0
+        self.percent_4 = 0
+
+        self.firstRun = True
+        self.done = False
+
+        # thread handling
+        self.lowCmdWriteThreadPtr = None
+
+        self.crc = CRC()
+
+    def Init(self):
+        self.InitLowCmd()
+
+        # create publisher #
+        self.lowcmd_publisher = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.lowcmd_publisher.Init()
+
+        # create subscriber # 
+        self.lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.lowstate_subscriber.Init(self.LowStateMessageHandler, 10)
+
+        self.sc = SportClient()  
+        self.sc.SetTimeout(5.0)
+        self.sc.Init()
+
+        self.msc = MotionSwitcherClient()
+        self.msc.SetTimeout(5.0)
+        self.msc.Init()
+
+        status, result = self.msc.CheckMode()
+        while result['name']:
+            self.sc.StandDown()
+            self.msc.ReleaseMode()
+            status, result = self.msc.CheckMode()
+            time.sleep(1)
+
+
+    def Start(self):
+        self.lowCmdWriteThreadPtr = RecurrentThread(
+            interval=0.002, target=self.LowCmdWrite, name="writebasiccmd"
+        )
+        self.lowCmdWriteThreadPtr.Start()
+
+    def InitLowCmd(self):
+        self.low_cmd.head[0] = 0xFE
+        self.low_cmd.head[1] = 0xEF
+        self.low_cmd.level_flag = 0xFF
+        self.low_cmd.gpio = 0
+        for i in range(20):
+            self.low_cmd.motor_cmd[i].mode = 0x01 
+            self.low_cmd.motor_cmd[i].q= b2.PosStopF
+            self.low_cmd.motor_cmd[i].kp = 0
+            self.low_cmd.motor_cmd[i].dq = b2.VelStopF
+            self.low_cmd.motor_cmd[i].kd = 0
+            self.low_cmd.motor_cmd[i].tau = 0
+
+    def LowStateMessageHandler(self, msg: LowState_):
+        self.low_state = msg
+
+    def LowCmdWrite(self):
+
+        if self.firstRun:
+            for i in range(12):
+                self.startPos[i] = self.low_state.motor_state[i].q
+            self.firstRun = False
+
+        self.percent_1 += 1.0 / self.duration_1
+        self.percent_1 = min(self.percent_1, 1)
+        if self.percent_1 < 1:
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_1) * self.startPos[i] + self.percent_1 * self.targetPos_1[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 <= 1):
+            self.percent_2 += 1.0 / self.duration_2
+            self.percent_2 = min(self.percent_2, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_2) * self.targetPos_1[i] + self.percent_2 * self.targetPos_2[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 < 1):
+            self.percent_3 += 1.0 / self.duration_3
+            self.percent_3 = min(self.percent_3, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = self.targetPos_2[i] 
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        if (self.percent_1 == 1) and (self.percent_2 == 1) and (self.percent_3 == 1) and (self.percent_4 <= 1):
+            self.percent_4 += 1.0 / self.duration_4
+            self.percent_4 = min(self.percent_4, 1)
+            for i in range(12):
+                self.low_cmd.motor_cmd[i].q = (1 - self.percent_4) * self.targetPos_2[i] + self.percent_4 * self.targetPos_3[i]
+                self.low_cmd.motor_cmd[i].dq = 0
+                self.low_cmd.motor_cmd[i].kp = self.Kp
+                self.low_cmd.motor_cmd[i].kd = self.Kd
+                self.low_cmd.motor_cmd[i].tau = 0
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.lowcmd_publisher.Write(self.low_cmd)
+
+if __name__ == '__main__':
+
+    print("WARNING: Please ensure there are no obstacles around the robot while running this example.")
+    input("Press Enter to continue...")
+
+    if len(sys.argv)>1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    custom = Custom()
+    custom.Init()
+    custom.Start()
+
+    while True:   
+        if custom.percent_4 == 1.0: 
+           time.sleep(1)
+           print("Done!")
+           sys.exit(-1)     
+        time.sleep(1)
+
+===== FILE: ./unitree_sdk2_python/example/b2/low_level/unitree_legged_const.py =====
+LegID = {
+    "FR_0": 0,  # Front right hip
+    "FR_1": 1,  # Front right thigh
+    "FR_2": 2,  # Front right calf
+    "FL_0": 3,
+    "FL_1": 4,
+    "FL_2": 5,
+    "RR_0": 6,
+    "RR_1": 7,
+    "RR_2": 8,
+    "RL_0": 9,
+    "RL_1": 10,
+    "RL_2": 11,
+}
+
+HIGHLEVEL = 0xEE
+LOWLEVEL = 0xFF
+TRIGERLEVEL = 0xF0
+PosStopF = 2.146e9
+VelStopF = 16000.0
+
+
+===== FILE: ./unitree_sdk2_python/example/b2w/camera/camera_opencv.py =====
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.b2.front_video.front_video_client import FrontVideoClient
+from unitree_sdk2py.b2.back_video.back_video_client import BackVideoClient
+import cv2
+import numpy as np
+import sys
+
+def display_image(window_name, data):
+    # If data is a list, we need to convert it to a bytes object
+    if isinstance(data, list):
+        data = bytes(data)
+    
+    # Now convert to numpy image
+    image_data = np.frombuffer(data, dtype=np.uint8)
+    image = cv2.imdecode(image_data, cv2.IMREAD_COLOR)
+    if image is not None:
+        cv2.imshow(window_name, image)
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    frontCameraClient = FrontVideoClient()  # Create a front camera video client
+    frontCameraClient.SetTimeout(3.0)
+    frontCameraClient.Init()
+
+    backCameraClient = BackVideoClient()  # Create a back camera video client
+    backCameraClient.SetTimeout(3.0)
+    backCameraClient.Init()
+
+    # Loop to continuously fetch images
+    while True:
+        # Get front camera image
+        front_code, front_data = frontCameraClient.GetImageSample()
+        if front_code == 0:
+            display_image("Front Camera", front_data)
+
+        # Get back camera image
+        back_code, back_data = backCameraClient.GetImageSample()
+        if back_code == 0:
+            display_image("Back Camera", back_data)
+
+        # Press ESC to stop
+        if cv2.waitKey(20) == 27:
+            break
+
+    # Clean up windows
+    cv2.destroyAllWindows()
+
+
+
+===== FILE: ./unitree_sdk2_python/example/b2w/camera/capture_image.py =====
+import time
+import os
+import sys
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.b2.front_video.front_video_client import FrontVideoClient
+from unitree_sdk2py.b2.back_video.back_video_client import BackVideoClient
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        ChannelFactoryInitialize(0, sys.argv[1])
+    else:
+        ChannelFactoryInitialize(0)
+
+    # 创建前置相机客户端
+    front_client = FrontVideoClient()
+    front_client.SetTimeout(3.0)
+    front_client.Init()
+
+    # 创建后置相机客户端
+    back_client = BackVideoClient()
+    back_client.SetTimeout(3.0)
+    back_client.Init()
+
+    print("##################Get Front Camera Image###################")
+    # 获取前置相机图像
+    front_code, front_data = front_client.GetImageSample()
+
+    if front_code != 0:
+        print("Get front camera image error. Code:", front_code)
+    else:
+        front_image_name = "./front_img.jpg"
+        print("Front Image Saved as:", front_image_name)
+
+        with open(front_image_name, "+wb") as f:
+            f.write(bytes(front_data))
+
+    print("##################Get Back Camera Image###################")
+    # 获取后置相机图像
+    back_code, back_data = back_client.GetImageSample()
+
+    if back_code != 0:
+        print("Get back camera image error. Code:", back_code)
+    else:
+        back_image_name = "./back_img.jpg"
+        print("Back Image Saved as:", back_image_name)
+
+        with open(back_image_name, "+wb") as f:
+            f.write(bytes(back_data))
+
+    time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/example/b2w/high_level/b2w_sport_client.py =====
+import time
+import sys
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.b2.sport.sport_client import SportClient
+import math
+from dataclasses import dataclass
+
+@dataclass
+class TestOption:
+    name: str
+    id: int
+
+option_list = [
+    TestOption(name="damp", id=0),         
+    TestOption(name="stand_up", id=1),     
+    TestOption(name="stand_down", id=2),   
+    TestOption(name="move forward", id=3),         
+    TestOption(name="move lateral", id=4),    
+    TestOption(name="move rotate", id=5),  
+    TestOption(name="stop_move", id=6),  
+    TestOption(name="switch_gait", id=7),    
+    TestOption(name="switch_gait", id=8),     
+    TestOption(name="recovery", id=9)       
+]
+
+class UserInterface:
+    def __init__(self):
+        self.test_option_ = None
+

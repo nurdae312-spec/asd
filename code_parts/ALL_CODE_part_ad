@@ -1,0 +1,3000 @@
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+set(CMAKE_INSTALL_EXAMPLESDIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/examples")
+
+include("${CycloneDDS_SOURCE_DIR}/cmake/Modules/Generate.cmake")
+
+install(
+  FILES
+    helloworld/HelloWorldData.idl
+    helloworld/publisher.c
+    helloworld/subscriber.c
+    helloworld/CMakeLists.txt
+    helloworld/readme.rst
+  DESTINATION "${CMAKE_INSTALL_EXAMPLESDIR}/helloworld"
+  COMPONENT dev)
+
+install(
+  FILES
+    roundtrip/RoundTrip.idl
+    roundtrip/ping.c
+    roundtrip/pong.c
+    roundtrip/CMakeLists.txt
+    roundtrip/readme.rst
+  DESTINATION "${CMAKE_INSTALL_EXAMPLESDIR}/roundtrip"
+  COMPONENT dev)
+
+install(
+  FILES
+    throughput/Throughput.idl
+    throughput/publisher.c
+    throughput/subscriber.c
+    throughput/CMakeLists.txt
+    throughput/readme.rst
+  DESTINATION "${CMAKE_INSTALL_EXAMPLESDIR}/throughput"
+  COMPONENT dev)
+
+if (ENABLE_TOPIC_DISCOVERY)
+  install(
+    FILES
+      listtopics/listtopics.c
+      listtopics/CMakeLists.txt
+      listtopics/readme.rst
+    DESTINATION "${CMAKE_INSTALL_EXAMPLESDIR}/listtopics"
+    COMPONENT dev)
+  install(
+    FILES
+      dynsub/dynsub.c
+      dynsub/CMakeLists.txt
+      dynsub/readme.rst
+    DESTINATION "${CMAKE_INSTALL_EXAMPLESDIR}/dynsub"
+    COMPONENT dev)
+endif ()
+
+if (ENABLE_SHM)
+  install(
+    FILES
+      shm_throughput/ShmThroughput.idl
+      shm_throughput/shmpublisher.c
+      shm_throughput/shmsubscriber.c
+      shm_throughput/CMakeLists.txt
+      shm_throughput/readme.rst
+    DESTINATION "${CMAKE_INSTALL_EXAMPLESDIR}/shm_throughput"
+    COMPONENT dev)
+endif ()
+
+add_subdirectory(helloworld)
+add_subdirectory(roundtrip)
+add_subdirectory(throughput)
+if (ENABLE_TOPIC_DISCOVERY)
+  add_subdirectory(listtopics)
+  add_subdirectory(dynsub)
+endif ()
+if (ENABLE_SHM)
+  add_subdirectory(shm_throughput)
+endif ()
+
+
+===== FILE: ./cyclonedds/examples/dynsub/CMakeLists.txt =====
+#
+# Copyright(c) 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+project(dynsub LANGUAGES C)
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+add_executable(dynsub dynsub.c)
+if(TARGET CycloneDDS::ddsc)
+  # shouldn't need this ...
+  target_include_directories(dynsub
+    PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/ddsi/include")
+endif()
+target_link_libraries(dynsub CycloneDDS::ddsc)
+
+add_executable(variouspub variouspub.c)
+idlc_generate(TARGET variouspub_lib FILES "variouspub_types.idl" WARNINGS no-implicit-extensibility)
+target_link_libraries(variouspub variouspub_lib CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/examples/helloworld/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+project(helloword LANGUAGES C)
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  # Find the CycloneDDS package.
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+# This is a convenience function, provided by the CycloneDDS package,
+# that will supply a library target related the the given idl file.
+# In short, it takes the idl file, generates the source files with
+# the proper data types and compiles them into a library.
+idlc_generate(TARGET HelloWorldData_lib FILES "HelloWorldData.idl" WARNINGS no-implicit-extensibility)
+
+# Both executables have only one related source file.
+add_executable(HelloworldPublisher publisher.c)
+add_executable(HelloworldSubscriber subscriber.c)
+
+# Both executables need to be linked to the idl data type library and
+# the ddsc API library.
+target_link_libraries(HelloworldPublisher HelloWorldData_lib CycloneDDS::ddsc)
+target_link_libraries(HelloworldSubscriber HelloWorldData_lib CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/examples/listtopics/CMakeLists.txt =====
+#
+# Copyright(c) 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+project(listtopics LANGUAGES C)
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+add_executable(listtopics listtopics.c)
+target_link_libraries(listtopics CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/examples/roundtrip/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+project(roundtrip LANGUAGES C)
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  # Find the CycloneDDS package.
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+# This is a convenience function, provided by the CycloneDDS package,
+# that will supply a library target related the the given idl file.
+# In short, it takes the idl file, generates the source files with
+# the proper data types and compiles them into a library.
+idlc_generate(TARGET RoundTrip_lib FILES RoundTrip.idl)
+
+# Both executables have only one related source file.
+add_executable(RoundtripPing ping.c)
+add_executable(RoundtripPong pong.c)
+
+# Both executables need to be linked to the idl data type library and
+# the ddsc API library.
+target_link_libraries(RoundtripPing RoundTrip_lib CycloneDDS::ddsc)
+target_link_libraries(RoundtripPong RoundTrip_lib CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/examples/shm_throughput/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+project(shm_throughput LANGUAGES C)
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  # Find the CycloneDDS package.
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+idlc_generate(TARGET ShmThroughput_lib FILES "ShmThroughput.idl")
+
+add_executable(ShmThroughputPublisher shmpublisher.c)
+add_executable(ShmThroughputSubscriber shmsubscriber.c)
+
+target_link_libraries(ShmThroughputPublisher ShmThroughput_lib CycloneDDS::ddsc)
+target_link_libraries(ShmThroughputSubscriber ShmThroughput_lib CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/examples/throughput/CMakeLists.txt =====
+#
+# Copyright(c) 2019 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+project(throughput LANGUAGES C)
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  # Find the CycloneDDS package.
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+# This is a convenience function, provided by the CycloneDDS package,
+# that will supply a library target related the the given idl file.
+# In short, it takes the idl file, generates the source files with
+# the proper data types and compiles them into a library.
+idlc_generate(TARGET Throughput_lib FILES Throughput.idl)
+
+# Both executables have only one related source file.
+add_executable(ThroughputPublisher publisher.c)
+add_executable(ThroughputSubscriber subscriber.c)
+
+# Both executables need to be linked to the idl data type library and
+# the ddsc API library.
+target_link_libraries(ThroughputPublisher Throughput_lib CycloneDDS::ddsc)
+target_link_libraries(ThroughputSubscriber Throughput_lib CycloneDDS::ddsc)
+
+
+===== FILE: ./cyclonedds/fuzz/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+set(CMAKE_INSTALL_EXAMPLESDIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/fuzz")
+
+include("${CMAKE_SOURCE_DIR}/cmake/Modules/Generate.cmake")
+
+add_subdirectory(fuzz_config_init)
+add_subdirectory(fuzz_handle_rtps_message)
+# add_subdirectory(fuzz_idlc)
+
+
+===== FILE: ./cyclonedds/fuzz/fuzz_config_init/CMakeLists.txt =====
+#
+# Copyright(c) 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+project(fuzz_config_init LANGUAGES C)
+cmake_minimum_required(VERSION 3.5)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  # Find the CycloneDDS package.
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+add_executable(fuzz_config_init fuzz_config_init.c)
+target_include_directories(
+  fuzz_config_init PRIVATE
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/ddsc/src>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/ddsi/include>")
+target_link_libraries(fuzz_config_init CycloneDDS::ddsc $ENV{LIB_FUZZING_ENGINE})
+
+===== FILE: ./cyclonedds/fuzz/fuzz_handle_rtps_message/CMakeLists.txt =====
+#
+# Copyright(c) 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+project(fuzz_handle_rtps_message LANGUAGES C)
+cmake_minimum_required(VERSION 3.5)
+
+if(NOT TARGET CycloneDDS::ddsc)
+  # Find the CycloneDDS package.
+  find_package(CycloneDDS REQUIRED)
+endif()
+
+add_executable(fuzz_handle_rtps_message fuzz_handle_rtps_message.c)
+target_include_directories(
+  fuzz_handle_rtps_message PRIVATE
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/ddsc/src>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/ddsi/include>")
+target_link_libraries(fuzz_handle_rtps_message CycloneDDS::ddsc $ENV{LIB_FUZZING_ENGINE})
+
+
+===== FILE: ./cyclonedds/fuzz/oss-fuzz-build.sh =====
+#!/bin/bash -eu
+
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+(
+mkdir build
+cd build
+cmake \
+    -DBUILD_IDLC=ON \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DBUILD_EXAMPLES=NO \
+    -DENABLE_SECURITY=NO \
+    -DENABLE_SSL=NO \
+    -DCMAKE_INSTALL_PREFIX=/usr/local ..
+cmake --build .
+cmake --build . --target install
+cd ..
+)
+
+# copy fuzzer executables to $OUT
+find build/bin -type f -name 'fuzz_*' | while read fuzzer; do
+  cp -v "$fuzzer" "$OUT/"
+done
+
+find fuzz/ -type f -name 'fuzz_*_seed_corpus.zip' | xargs -I {} cp {} $OUT
+find fuzz/ -type d -name 'fuzz_*_seed_corpus' | while read corpus_dir; do
+  zip -j $OUT/$(basename "$corpus_dir").zip $corpus_dir/*
+done
+
+===== FILE: ./cyclonedds/hooks/checked-in-together.py =====
+# * Copyright(c) 2022 ZettaScale Technology and others
+# *
+# * This program and the accompanying materials are made available under the
+# * terms of the Eclipse Public License v. 2.0 which is available at
+# * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# * v. 1.0 which is available at
+# * http://www.eclipse.org/org/documents/edl-v10.php.
+# *
+# * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+"""
+    pre-commit-hook checked-in-together
+        files passed as arguments either must all be checked in or none of them
+"""
+
+import sys
+import hashlib
+from subprocess import Popen, PIPE
+
+
+def added_files():
+    p = Popen(
+        ['git', 'diff', '--staged', '--name-only'],
+        stdout=PIPE,
+        stderr=PIPE
+    )
+    out, err = p.communicate()
+    if p.returncode != 0:
+        raise RuntimeError(err.decode())
+
+    return set(out.decode().splitlines())
+
+
+def last_commited_files():
+    p = Popen(
+        ['git', 'diff', '--name-only', 'HEAD', 'HEAD~1'],
+        stdout=PIPE,
+        stderr=PIPE
+    )
+    out, err = p.communicate()
+    if p.returncode != 0:
+        # There is not always a HEAD, not considered an error
+        return set()
+
+    return set(out.decode().splitlines())
+
+
+
+def main():
+    added = added_files()
+
+    if not added:
+        # if we are in the post-added stage we verify the last commit
+        # (useful for CI)
+        added = last_commited_files()
+
+    checked = [file in added for file in sys.argv[1:]]
+    if any(checked) and not all(checked):
+        print(f"Must check in all or none of files {' '.join(sys.argv[1:])}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./cyclonedds/hooks/must-match-hash.py =====
+# * Copyright(c) 2022 ZettaScale Technology and others
+# *
+# * This program and the accompanying materials are made available under the
+# * terms of the Eclipse Public License v. 2.0 which is available at
+# * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# * v. 1.0 which is available at
+# * http://www.eclipse.org/org/documents/edl-v10.php.
+# *
+# * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+"""
+    pre-commit-hook must-match-hash
+        Given append_files and hash_files ensure generated files are up to date
+"""
+
+import sys
+import argparse
+import subprocess
+
+
+def make_parser():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--hash-files', type=str, nargs='+')
+    parser.add_argument('--append-files', type=str, nargs='+')
+    return parser
+
+
+def main():
+    data = make_parser().parse_args(sys.argv[1:])
+    hash_file_list = ";".join(data.hash_files)
+    append_file_list = ";".join(data.append_files)
+
+    try:
+        subprocess.check_call([
+            "cmake",
+            f"-DHASH_FILES={hash_file_list}",
+            f"-DAPPEND_FILES={append_file_list}",
+            "-P", "cmake/CheckHashScript.cmake"
+        ])
+    except subprocess.CalledProcessError:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./cyclonedds/hooks/version-check.py =====
+# * Copyright(c) 2022 ZettaScale Technology and others
+# *
+# * This program and the accompanying materials are made available under the
+# * terms of the Eclipse Public License v. 2.0 which is available at
+# * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# * v. 1.0 which is available at
+# * http://www.eclipse.org/org/documents/edl-v10.php.
+# *
+# * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+"""
+    pre-commit-hook version-check
+        ensures package.xml and CMake listed version are in sync
+"""
+
+import re
+import sys
+from xml.etree import ElementTree
+import hashlib
+
+
+cmake_version_regex = re.compile(r"project\s*\(\s*CycloneDDS.*VERSION\s+([0-9]+\.[0-9]+\.[0-9]).*\)", re.IGNORECASE)
+
+
+def main():
+    with open('CMakeLists.txt') as f:
+        m = cmake_version_regex.search(f.read())
+        if not m:
+            print("Could not locate version information in CMakeLists.txt.", file=sys.stderr)
+            sys.exit(1)
+        cmake_version = m.group(1)
+
+    tree = ElementTree.parse('package.xml')
+    package_version = tree.getroot().find('version').text
+
+    if not cmake_version == package_version:
+        print(f"package.xml version:    {package_version}", file=sys.stderr)
+        print(f"CMakeLists.txt version: {cmake_version}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./cyclonedds/install/share/doc/CycloneDDS/CONTRIBUTING.md =====
+# Contributing to Eclipse Cyclone DDS
+
+Thanks for your interest in this project.
+
+## Project description
+
+Eclipse Cyclone DDS is an implementation of the OMG Data Distribution Service
+(DDS) specification (see http://www.omg.org/spec/DDS/ ) and the related
+specifications for interoperability (see http://www.omg.org/spec/DDSI-RTPS/ )
+
+* https://projects.eclipse.org/projects/iot.cyclonedds
+
+## Developer resources
+
+Information regarding source code management, builds, coding standards, and
+more.
+
+* https://projects.eclipse.org/projects/iot.cyclonedds/developer
+
+The project maintains the following source code repositories
+
+* https://github.com/eclipse/cyclonedds
+
+## Eclipse Contributor Agreement
+
+Before your contribution can be accepted by the project team contributors must
+electronically sign the Eclipse Contributor Agreement (ECA).
+
+* http://www.eclipse.org/legal/ECA.php
+
+Commits that are provided by non-committers must have a Signed-off-by field in
+the footer indicating that the author is aware of the terms by which the
+contribution has been provided to the project. The non-committer must
+additionally have an Eclipse Foundation account and must have a signed Eclipse
+Contributor Agreement (ECA) on file.
+
+For more information, please see the Eclipse Committer Handbook:
+https://www.eclipse.org/projects/handbook/#resources-commit
+
+## Contact
+
+Contact the project developers via the project's "dev" list.
+
+* https://accounts.eclipse.org/mailing-list/cyclonedds-dev
+
+
+===== FILE: ./cyclonedds/install/share/doc/CycloneDDS/CYCLONEDDS_QUALITY_DECLARATION.md =====
+This document is a declaration of software quality for the [Eclipse Cyclone DDS](https://github.com/eclipse-cyclonedds/cyclonedds) (hereafter simply "Cyclone DDS") project, based on the guidelines in [REP-2004](https://www.ros.org/reps/rep-2004.html). This quality declaration is therefore specific to use in [ROS 2](https://docs.ros.org/en/rolling/)-based systems.
+
+# Cyclone DDS Quality Declaration
+
+Cyclone DDS meets all the requirements of **Quality Level 2** category.
+The requirements for the various quality level categories are defined by [REP-2004](https://www.ros.org/reps/rep-2004.html).
+The rationale, notes and caveats for this claim are provided by the remainder of this document.
+
+## Version Policy [1]
+
+### Version Scheme [1.i]
+
+Cyclone DDS version numbers are organised as MAJOR.MINOR.PATCH where all three components are non-negative decimal numbers.
+Version number policy follows the following rules:
+
+* MAJOR version is incremented when an incompatible API change is made;
+* MINOR version when functionality is added in a backwards compatible manner. MINOR is source compatible, the project strives to also maintain binary compatibility;
+* PATCH version when backwards compatible bug fixes are made. PATCH is binary compatible.
+
+On incrementing a number, all numbers to the right of it are reset to 0.
+
+Major version 0 is considered stable.
+
+Additional labels for pre-release and build metadata are available as extensions to the MAJOR.MINOR.PATCH format and start at the first character following the PATCH that is not a decimal digit.
+
+See also the [Releases section](https://www.eclipse.org/projects/handbook/#release) of the Eclipse project handbook which discusses _Major_, _Minor_, and _Service_ release criteria (where _Service_ corresponds to PATCH in the above description.
+
+### Version Stability [1.ii]
+
+Cyclone DDS is at a stable version.
+The current version is the highest versioned Git tag that consists of three decimal numbers separated by periods.
+For each minor release, there exists a releases/MAJOR.MINOR.x branch that is used for PATCH releases.
+
+The change history can be found in the [CHANGELOG](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/CHANGELOG.rst).
+
+### Public API Declaration [1.iii]
+
+Symbols starting with `dds_` or `DDS_` and that are accessible after including only the top-level `dds.h` file, unless explicitly stated otherwise in a documentation comment, constitute the Public API.
+
+Definitions available in installed include files that are outside this definitions are either internal or part of an Evolving API that is expected to eventually become part of the Public API. Internal definitions are deliberately included in the install: the project chooses not to artifically limit users of Cyclone DDS to the Public or Evolving APIs.
+
+In the source repository, these header files reside with the modules that make up Cyclone DDS.
+
+### API Stability Policy [1.iv]
+
+For the Public API:
+* Cyclone DDS provides Public API stability for PATCH and MINOR releases.
+* Cyclone DDS strives to provide Public API stability for MAJOR releases.
+* Cyclone DDS does not guarantee Public API stability for MAJOR releases.
+
+For the Evolving API:
+* Cyclone DDS provides Evolving API stability for PATCH releases.
+* Cyclone DDS strives to provide Evolving API stability for MINOR releases.
+* Cyclone DDS does not guarantee Evolving API stability for MINOR and MAJOR releases.
+
+The RMW interface is what ROS 2 deals with, and for a variety of reasons it may be decided to rely on unstable interfaces (or even implementation details), to better support ROS 2's design decisions that do not fit so well with DDS.
+Given ROS 2's importance to Cyclone DDS the Public API is expected to eventually cover all of ROS 2's needs, but without a defined time-line for that to happen.
+
+The Cyclone DDS projects takes these uses into account, but it may at times even require source changes to the RMW layer.
+As the Cyclone DDS project is actively involved in maintaining the RMW layer, such cases are handled by scheduling updates and performing additional compatibility checks against the ROS 2 test suite to ensure they do not cause any disruption to ROS 2.
+
+Those changes are all hidden in the interface between the RMW layer and Cyclone DDS itself and are of no concern to ROS 2 applications.
+It just means that, in the general case, one should always use a matched pair of `rmw_cyclonedds_cpp` and `cyclonedds`.
+
+### ABI Stability Policy [1.v]
+
+Cyclone DDS provides ABI stability for PATCH releases and strives to provide ABI stability for MINOR releases, for both Public and Evolving APIs.
+Cyclone DDS does not guarantee ABI stability for MINOR or MAJOR releases.
+
+### ABI and ABI Stability Within a Released ROS Distribution [1.vi]
+
+ROS 2 users do not interact directly with Cyclone DDS and the mapping of the RMW interface to the Cyclone DDS APIs provided by the `rmw_cyclonedds` package hides any API or ABI changes from ROS 2 users.
+
+Based on the ABI Stability Policy, Cyclone DDS PATCH releases can be accepted as updates within a Released ROS Distribution. MINOR releases can likely be accepted as updates after assessing the binary compatibility.
+Cyclone DDS MINOR and MAJOR releases can, at least in principle, be accepted as updates within a Released ROS Distribution if the update is accompanied by an update of the `rmw_cyclonedds` package.
+
+## Change Control [2]
+
+Cyclone DDS follows the recommended guidelines of the [Eclipse Development Process](https://www.eclipse.org/projects/dev_process/).
+
+The Eclipse Foundation manages write access to project repositories, allowing only designated [Committers](https://www.eclipse.org/projects/dev_process/#4_1_Committers), who have been voted for in elections overseen by the Eclipse Foundation, to commit changes.
+
+API and ABI stability is part of the review process. The Cyclone DDS project runs CI and tests.
+The Cyclone DDS project runs ROS CI for changes that are likely to affect ROS.
+
+### Change Requests [2.i]
+
+All changes occur through a pull request.
+
+### Contributor Origin [2.ii]
+
+This package uses DCO as its confirmation of contributor origin policy.
+More information can be found in [Eclipse Foundation's DCO policy](https://www.eclipse.org/legal/DCO.php).
+Eclipse projects furthermore require that an [Eclipse Contributor Agreement](https://www.eclipse.org/legal/ECA.php) is on file with the Eclipse Foundation.
+
+### Peer Review Policy [2.iii]
+
+All pull requests must pass peer-review except when no-one is able to provide a review for a PR introduced by a Committer. The exception exists solely as an escape hatch if no review can be obtained within a reasonable time frame while there is an urgent need for the change introduced by the PR.
+Check [Eclipse Developer Process](https://www.eclipse.org/projects/dev_process/) for additional information.
+
+### Continuous Integration [2.iv]
+
+Pull requests are required to pass all tests in the CI system prior to merging, unless Committers consider there is sufficient evidence that a failure is the result of a mishap unrelated to the change.
+Cyclone DDS CI results are [public](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_build) and cover x64 and x86 platforms running Linux, macOS and Windows:
+
+- Ubuntu 20.04 with gcc 10
+- Ubuntu 18.04 with gcc 7
+- Ubuntu 20.04 with clang 10
+- macOS 10.15 with clang 12
+- macOS 10.15 with clang 12 while targeting macOS 10.12
+- Windows Server 2019 with Visual Studio 2019
+
+These are run with a mixture of debug, debug-with-address sanitizer and release builds.
+
+ROS 2 CI also runs the Cyclone DDS tests, which provides further coverage, including the exact platforms used for ROS 2 releases.
+
+### Documentation Policy [2.v]
+
+All pull requests must resolve related documentation changes before merging.
+
+## Documentation [3]
+
+### Feature Documentation [3.i]
+
+The project documentation includes a getting started that introduces the high-level concepts, but it generally prefers to instead refer to the [OMG DDS specification](https://www.omg.org/spec/DDS/1.4/PDF) for an accessible and full description of the concepts and high-level features.
+
+Some components can be enabled/disabled at compile-time through compilation options from the CMake files (e.g., DDS Security support). These are done with CMake options.
+
+Some other features are included/excluded at build time based on the features provided by the target platform (e.g., source-specific multicasting, DNS support to allow hostnames to be used in the configuration). All features are available on the tier 1 platforms, the ability to exclude them is needed for embedded platforms such as FreeRTOS.
+
+### Public API Documentation [3.ii]
+
+Reference information for the Public API is provided in the form of Doxygen comments. Generated documentation is provided [online](https://cyclonedds.io).
+Configuration settings are documented in the source, with auto-generated [XSD files](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/etc/cyclonedds.xsd) and [markdown files](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/docs/manual/options.md) committed in the repository and linked from the front page.
+[Background information](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/docs/manual/config.rst) on configuration settings is also provided.
+
+### License [3.iii]
+
+The license for Cyclone DDS is the Eclipse Public License 2.0 and the Eclipse Distribution License 1.0, and all of the code includes a header stating so.
+The project includes a [`NOTICE`](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/NOTICE.md#declared-project-licenses) with links to more information about these licenses.
+The Cyclone DDS repository also includes a [`LICENSE`](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/LICENSE) file with the full terms.
+
+There is some third-party content included with Cyclone DDS which is licensed as Zlib, New BSD, and Public Domain.
+Details can also be found in the included [`NOTICE`](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/NOTICE.md#third-party-content) document.
+
+### Copyright Statement [3.iv]
+
+The Cyclone DDS documentation includes a [policy](https://github.com/eclipse-cyclonedds/cyclonedds/blob/master/NOTICE.md#copyright) regarding content copyright, each of the source files containing code include a copyright statement with the license information in the file's header.
+
+### Lists and Peer Review [3.v.c]
+
+This section is not applicable to a non-ROS project.
+
+## Testing [4]
+
+Cyclone DDS source tree includes subdirectories for test code.
+In all, the test code comprises approximately 25% of the codebase.
+
+### Feature Testing [4.i]
+
+Each feature in Cyclone DDS has corresponding tests which simulate typical usage, and they are located in separate directories next to the sources.
+New features are required to have tests before being added.
+
+A substantial amount of the tests found throughout the source tree verify functionality of various features of Cyclone DDS.
+
+### Public API Testing [4.ii]
+
+Each part of the public API has tests, and new additions or changes to the public API require tests before being added.
+The tests aim to cover both typical usage and corner cases.
+There are some tests throughout the Cyclone DDS source tree which specifically target the public API.
+
+There is no automated tracking of correlation between tests and API functionality. On the basis of a manual assessment conducted by the project, the overall number of tests and the number of reported issues, it is fair to conclude that the Public API is well-covered.
+
+In continuous integration, address sanitizer is enabled for some of the test matrix. Address sanitizer errors result in CI failure.
+
+### Coverage [4.iii]
+
+Cyclone DDS publishes [test coverage](https://codecov.io/github/eclipse-cyclonedds/cyclonedds?branch=master) using [Codecov](https://codecov.io).
+New changes are required to include tests coverage. Line coverage is approximately 75% (as of 2020-09-04).
+
+### Performance [4.iv]
+
+While there are no public automated tests or results, there is evidence in PRs that performance does get taken into account (see, e.g., https://github.com/eclipse-cyclonedds/cyclonedds#558).
+`ddsperf` is used to check for performance regressions regularly and before releases.
+Performance-sensitive PRs are tested for regressions using ddsperf before changes are accepted.
+[ddsperf](https://github.com/eclipse-cyclonedds/cyclonedds/tree/master/src/tools/ddsperf) is the tool to use for assessing Cyclone DDS performance.
+
+There is automated performance testing run nightly as part interoperability testing on internal servers.
+
+Open Robotics runs ros2 [nightly CI performance tests](http://build.ros2.org/job/Fci__nightly-performance_ubuntu_focal_amd64/) exist but is not yet reliable infrastructure. 
+We suggest and would like to assist Open Robotics to move all performance testing to dedicated hardware.
+
+### Linters and Static Analysis [4.v]
+
+`rmw_cyclonedds` uses and passes all the ROS2 standard linters and static analysis tools for a C++ package as described in the [ROS 2 Developer Guide](https://docs.ros.org/en/rolling/Contributing/Developer-Guide.html#linters-and-static-analysis).
+Passing implies there are no linter/static errors when testing against CI of supported platforms.
+
+Cyclone DDS has automated [Synopsys Coverity static code analysis](https://www.synopsys.com/software-integrity/security-testing/static-analysis-sast.html) with public results that can be seen [here](https://scan.coverity.com/projects/eclipse-cyclonedds-cyclonedds).
+Cyclone DDS has no outstanding defects as of 20-09-2021 on 240k lines analyzed. For comparison the average defect density of open source software projects of similar size is 0.5 per 1,000 lines of code.
+
+Coding style is considered and enforced in the review of all Cyclone DDS pull requests.
+Contributors are regularly asked to rewrite or reformat their code contributions before pull requests are accepted.
+This is a matter of public record in the Cyclone DDS pull request history.
+
+## Dependencies [5]
+
+### Direct Runtime ROS Dependencies [5.i]
+
+As an external dependency, there are no ROS dependencies in Cyclone DDS.
+
+### Optional Direct Runtime ROS Dependencies [5.ii]
+
+As an external dependency, there are no ROS dependencies in Cyclone DDS.
+
+### Direct Runtime non-ROS Dependency [5.iii]
+
+The only runtime dependency of Cyclone DDS is [OpenSSL](https://openssl.org), a widely-used secure communications suite.
+If Cyclone DDS is built without security enabled, the product has no runtime dependencies.
+
+## Platform Support [6]
+
+Cyclone DDS supports all of the tier 1 platforms as described in REP-2000.
+Cyclone DDS CI test coverage does not exactly match the tier 1 platforms of ROS 2.
+The ROS 2 CI includes the Cyclone DDS CI tests, and so there is automated validation that all tier 1 platforms are fully supported.
+
+Regarding minimum versions they are basically not known exactly because Cyclone DDS builds and runs on everything that was tested including ancient versions of Linux and macOS.
+For evidence, the fact that Cyclone DDS builds and runs on [Solaris 2.6 on SPARCv8](https://github.com/eclipse-cyclonedds/cyclonedds/tree/master/ports/solaris2.6) (given pre-generated header files and IDL output) is a fair indication of its broad support of platforms and old versions.
+
+The README specifies mininum versions that are new enough.
+
+## Security [7]
+
+### Vulnerability Disclosure Policy [7.i]
+
+This package conforms to the Vulnerability Disclosure Policy in REP-2006.
+The Eclipse Project Handbook states the project's [vulnerability disclosure policy](https://www.eclipse.org/projects/handbook/#vulnerability-disclosure) in detail.
+
+
+===== FILE: ./cyclonedds/install/share/doc/CycloneDDS/NOTICE.md =====
+# Notices for Eclipse Cyclone DDS
+
+This content is produced and maintained by the Eclipse Cyclone DDS project.
+
+* Project home: https://projects.eclipse.org/projects/iot.cyclonedds
+
+## Trademarks
+
+Eclipse Cyclone DDS is a trademark of the Eclipse Foundation.
+
+## Copyright
+
+All content is the property of the respective authors or their employers. For
+more information regarding authorship of content, please consult the listed
+source code repository logs.
+
+## Declared Project Licenses
+
+This program and the accompanying materials are made available under the terms
+of the Eclipse Public License v. 2.0 which is available at
+http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License v. 1.0
+which is available at http://www.eclipse.org/org/documents/edl-v10.php.
+
+SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+## Source Code
+
+The project maintains the following source code repositories:
+
+* https://github.com/eclipse/cyclonedds
+
+## Third-party Content
+
+libmd5-rfc (2002-04-13)
+
+* License: Zlib
+
+getopt 1.5 (1998-03-11)
+
+* License: Public domain
+
+## Cryptography
+
+Content may contain encryption software. The country in which you are currently
+may have restrictions on the import, possession, and use, and/or re-export to
+another country, of encryption software. BEFORE using any encryption software,
+please check the country's laws, regulations and policies concerning the import,
+possession, or use, and re-export of encryption software, to see if this is
+permitted.
+
+
+
+===== FILE: ./cyclonedds/install/share/doc/CycloneDDS/README.md =====
+![GitHub release](https://img.shields.io/github/v/release/eclipse-cyclonedds/cyclonedds?include_prereleases)
+[![Build Status](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_apis/build/status/Pull%20requests?branchName=master)](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_build/latest?definitionId=4&branchName=master)
+[![Coverity Status](https://scan.coverity.com/projects/19078/badge.svg)](https://scan.coverity.com/projects/eclipse-cyclonedds-cyclonedds)
+[![Coverage](https://img.shields.io/azure-devops/coverage/eclipse-cyclonedds/cyclonedds/4/master)](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_build/latest?definitionId=4&branchName=master)
+[![License](https://img.shields.io/badge/License-EPL%202.0-blue)](https://choosealicense.com/licenses/epl-2.0/)
+[![License](https://img.shields.io/badge/License-EDL%201.0-blue)](https://choosealicense.com/licenses/edl-1.0/)
+[![Website](https://img.shields.io/badge/web-cyclonedds.io-blue)](https://cyclonedds.io)
+[![Community](https://img.shields.io/badge/discord-join%20community-5865f2)](https://discord.gg/BkRYQPpZVV)
+
+
+# Eclipse Cyclone DDS
+
+Eclipse Cyclone DDS is a very performant and robust open-source implementation of the [OMG DDS specification](https://www.omg.org/spec/DDS/1.4/About-DDS/).
+Cyclone DDS is developed completely in the open as an Eclipse IoT project (see [eclipse-cyclone-dds](https://projects.eclipse.org/projects/iot.cyclonedds)) with a growing list of [adopters](https://iot.eclipse.org/adopters/?#iot.cyclonedds) (if you're one of them, please add your [logo](https://github.com/EclipseFdn/iot.eclipse.org/issues/new?template=adopter_request.md)).
+It is a tier-1 middleware for the Robot Operating System [ROS 2](https://docs.ros.org/en/rolling/).
+
+* [What is DDS?](#what-is-dds)
+* [Getting Started](#getting-started)
+* [Performance](#performance)
+* [Configuration](#run-time-configuration)
+
+# What is DDS?
+
+DDS is the best-kept secret in distributed systems, one that has been around for much longer than most publish-subscribe messaging systems and still outclasses so many of them.
+DDS is used in a wide variety of systems, including air-traffic control, jet engine testing, railway control, medical systems, naval command-and-control, smart greenhouses and much more.
+In short, it is well-established in aerospace and defense but no longer limited to that.
+And yet it is easy to use!
+
+Types are usually defined in IDL and preprocessed with the IDL compiler included in Cyclone, but our [Python binding](https://github.com/eclipse-cyclonedds/cyclonedds-python) allows you to define data types on the fly:
+```Python
+from dataclasses import dataclass
+from cyclonedds.domain import DomainParticipant
+from cyclonedds.core import Qos, Policy
+from cyclonedds.pub import DataWriter
+from cyclonedds.sub import DataReader
+from cyclonedds.topic import Topic
+from cyclonedds.idl import IdlStruct
+from cyclonedds.idl.annotations import key
+from time import sleep
+import numpy as np
+try:
+    from names import get_full_name
+    name = get_full_name()
+except:
+    import os
+    name = f"{os.getpid()}"
+
+# C, C++ require using IDL, Python doesn't
+@dataclass
+class Chatter(IdlStruct, typename="Chatter"):
+    name: str
+    key("name")
+    message: str
+    count: int
+
+rng = np.random.default_rng()
+dp = DomainParticipant()
+tp = Topic(dp, "Hello", Chatter, qos=Qos(Policy.Reliability.Reliable(0)))
+dw = DataWriter(dp, tp)
+dr = DataReader(dp, tp)
+count = 0
+while True:
+    sample = Chatter(name=name, message="Hello, World!", count=count)
+    count = count + 1
+    print("Writing ", sample)
+    dw.write(sample)
+    for sample in dr.take(10):
+        print("Read ", sample)
+    sleep(rng.exponential())
+```
+
+Today DDS is also popular in robotics and autonomous vehicles because those really depend on high-throughput, low-latency control systems without introducing a single point of failure by having a message broker in the middle.
+Indeed, it is by far the most used and the default middleware choice in ROS 2.
+It is used to transfer commands, sensor data and even video and point clouds between components.
+
+The OMG DDS specifications cover everything one needs to build systems using publish-subscribe messaging.
+They define a structural type system that allows automatic endianness conversion and type checking between readers and writers.
+This type system also supports type evolution.
+The interoperable networking protocol and standard C++ API make it easy to build systems that integrate multiple DDS implementations.
+Zero-configuration discovery is also included in the standard and supported by all implementations.
+
+DDS actually brings more: publish-subscribe messaging is a nice abstraction over "ordinary" networking, but plain publish-subscribe doesn't affect how one *thinks* about systems.
+A very powerful architecture that truly changes the perspective on distributed systems is that of the "shared data space", in itself an old idea, and really just a distributed database.
+Most shared data space designs have failed miserably in real-time control systems because they provided strong consistency guarantees and sacrificed too much performance and flexibility.
+The *eventually consistent* shared data space of DDS has been very successful in helping with building systems that need to satisfy many "ilities": dependability, maintainability, extensibility, upgradeability, ...
+Truth be told, that's why it was invented, and publish-subscribe messaging was simply an implementation technique.
+
+Cyclone DDS aims at full coverage of the specs and today already covers most of this.
+With references to the individual OMG specifications, the following is available:
+
+- [DCPS](https://www.omg.org/spec/DDS/1.4/PDF) the base specification
+  - zero configuration discovery (if multicast works)
+  - publish/subscribe messaging
+  - configurable storage of data in subscribers
+  - many QoS settings - liveliness monitoring, deadlines, historical data, ...
+  - coverage includes the Minimum, Ownership and (partially) Content profiles
+- [DDS Security](https://www.omg.org/spec/DDS-SECURITY/1.1/PDF) - providing authentication, access control and encryption
+- [DDS C++ API](https://www.omg.org/spec/DDS-PSM-Cxx/1.0/PDF)
+- [DDS XTypes](https://www.omg.org/spec/DDS-XTypes/1.3/PDF) - the structural type system (some [caveats](docs/dev/xtypes_relnotes.md) here)
+- [DDSI-RTPS](https://www.omg.org/spec/DDSI-RTPS/2.5/PDF) - the interoperable network protocol
+
+The network stack in Cyclone DDS has been around for over a decade in one form or another and has proven itself in many systems, including large, high-availability ones and systems where interoperatibility with other implementations was needed.
+
+This repository provides the core of Cyclone DDS including its C API, the [OMG C++](https://github.com/eclipse-cyclonedds/cyclonedds-cxx) and the [Python](https://github.com/eclipse-cyclonedds/cyclonedds-python) language bindings are in sibling repositories.
+
+Consult the [roadmap](ROADMAP.md) for a high-level overview of upcoming features.
+
+# Getting Started
+
+## Building Eclipse Cyclone DDS
+
+In order to build Cyclone DDS you need a Linux, Mac or Windows 10 machine (or, with some caveats, a *BSD, QNX, OpenIndiana or a Solaris 2.6 one) with the following installed on your host:
+
+  * C compiler (most commonly GCC on Linux, Visual Studio on Windows, Xcode on macOS);
+  * Optionally GIT version control system;
+  * [CMake](https://cmake.org/download/), version 3.16 or later;
+  * Optionally [OpenSSL](https://www.openssl.org/), preferably version 1.1;
+  * Optionally [Eclipse Iceoryx](https://iceoryx.io) version 2.0 for shared memory and zero-copy support;
+  * Optionally [Bison](https://www.gnu.org/software/bison/) parser generator. A cached source is checked into the repository.
+
+If you want to play around with the parser you will need to install the bison parser generator. On Ubuntu `apt install bison` should do the trick for getting it installed.
+On Windows, installing chocolatey and `choco install winflexbison3` should get you a long way.  On macOS, `brew install bison` is easiest.
+
+To obtain Eclipse Cyclone DDS, do
+
+    $ git clone https://github.com/eclipse-cyclonedds/cyclonedds.git
+    $ cd cyclonedds
+    $ mkdir build
+
+Depending on whether you want to develop applications using Cyclone DDS or contribute to it you can follow different procedures:
+
+### Build configuration
+
+There are some configuration options specified using CMake defines in addition to the standard options like `CMAKE_BUILD_TYPE`:
+
+* `-DBUILD_EXAMPLES=ON`: to build the included examples
+* `-DBUILD_TESTING=ON`: to build the test suite (forces exporting all symbols from the library)
+* `-DBUILD_IDLC=NO`: to disable building the IDL compiler (affects building examples, tests and `ddsperf`)
+* `-DBUILD_DDSPERF=NO`: to disable building the [`ddsperf`](https://github.com/eclipse-cyclonedds/cyclonedds/tree/master/src/tools/ddsperf) tool for performance measurement
+* `-DENABLE_SSL=NO`: to not look for OpenSSL, remove TLS/TCP support and avoid building the plugins that implement authentication and encryption (default is `AUTO` to enable them if OpenSSL is found)
+* `-DENABLE_SHM=NO`: to not look for Iceoryx and disabled shared memory support (default is `AUTO` to enable it if Iceoryx is found)
+* `-DENABLE_SECURITY=NO`: to not build the security interfaces and hooks in the core code, nor the plugins (one can enable security without OpenSSL present, you'll just have to find plugins elsewhere in that case)
+* `-DENABLE_LIFESPAN=NO`: to exclude support for finite lifespans QoS
+* `-DENABLE_DEADLINE_MISSED=NO`: to exclude support for finite deadline QoS settings
+* `-DENABLE_TYPE_DISCOVERY=NO`: to exclude support for type discovery and checking type compatibility (effectively most of XTypes), requires also disabling topic discovery using `-DENABLE_TOPIC_DISCOVERY=NO`
+* `-DENABLE_TOPIC_DISCOVERY=NO`: to exclude support for topic discovery
+* `-DENABLE_SOURCE_SPECIFIC_MULTICAST=NO`: to disable support for source-specific multicast (disabling this and `-DENABLE_IPV6=NO` may be needed for QNX builds)
+* `-DENABLE_IPV6=NO`: to disable ipv6 support (disabling this and `-DENABLE_SOURCE_SPECIFIC_MULTICAST=NO` may be needed for QNX builds)
+
+### For application developers
+
+To build and install the required libraries needed to develop your own applications using Cyclone
+DDS requires a few simple steps.
+There are some small differences between Linux and macOS on the one
+hand, and Windows on the other.
+For Linux or macOS:
+
+    $ cd build
+    $ cmake -DCMAKE_INSTALL_PREFIX=<install-location> ..
+    $ cmake --build .
+
+and for Windows:
+
+    $ cd build
+    $ cmake -G "<generator-name>" -DCMAKE_INSTALL_PREFIX=<install-location> ..
+    $ cmake --build .
+
+where you should replace `<install-location>` by the directory under which you would like to install Cyclone DDS and `<generator-name>` by one of the ways CMake [generators](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html) offer for generating build files.
+For example, "Visual Studio 15 2017 Win64" would target a 64-bit build using Visual Studio 2017.
+
+To install it after a successful build, do:
+
+    $ cmake --build . --target install
+
+which will copy everything to:
+
+  * `<install-location>/lib`
+  * `<install-location>/bin`
+  * `<install-location>/include/ddsc`
+  * `<install-location>/share/CycloneDDS`
+
+Depending on the installation location you may need administrator privileges.
+
+At this point you are ready to use Eclipse Cyclone DDS in your own projects.
+
+Note that the default build type is a release build with debug information included (RelWithDebInfo), which is generally the most convenient type of build to use from applications because of a good mix between performance and still being able to debug things.  If you'd rather have a Debug or pure Release build, set `CMAKE_BUILD_TYPE` accordingly.
+
+### Contributing to Eclipse Cyclone DDS
+
+We very much welcome all contributions to the project, whether that is questions, examples, bug
+fixes, enhancements or improvements to the documentation, or anything else really.
+When considering contributing code, it might be good to know that build configurations for Azure pipelines are present in the repository and that there is a test suite built using a simple testing framework and CTest that can be built locally if desired.
+To build it, set the cmake variable `BUILD_TESTING` to on when configuring, e.g.:
+
+    $ cd build
+    $ cmake -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON ..
+    $ cmake --build .
+    $ ctest
+
+## Documentation
+
+The [documentation](https://cyclonedds.io/docs) is still rather limited and some parts of it are still only available in the form of text files in the `docs` directory.
+This README is usually out-of-date and the state of the documentation is slowly improving, so it definitely worth hopping over to have a look.
+
+## Building and Running the Roundtrip Example
+
+We will show you how to build and run an example program that measures latency.
+The examples are built automatically when you build Cyclone DDS, so you don't need to follow these steps to be able to run the program, it is merely to illustrate the process.
+
+    $ mkdir roundtrip
+    $ cd roundtrip
+    $ cmake <install-location>/share/CycloneDDS/examples/roundtrip
+    $ cmake --build .
+
+On one terminal start the application that will be responding to pings:
+
+    $ ./RoundtripPong
+
+On another terminal, start the application that will be sending the pings:
+
+    $ ./RoundtripPing 0 0 0
+    # payloadSize: 0 | numSamples: 0 | timeOut: 0
+    # Waiting for startup jitter to stabilise
+    # Warm up complete.
+    # Latency measurements (in us)
+    #             Latency [us]                                   Write-access time [us]       Read-access time [us]
+    # Seconds     Count   median      min      99%      max      Count   median      min      Count   median      min
+        1     28065       17       16       23       87      28065        8        6      28065        1        0
+        2     28115       17       16       23       46      28115        8        6      28115        1        0
+        3     28381       17       16       22       46      28381        8        6      28381        1        0
+        4     27928       17       16       24      127      27928        8        6      27928        1        0
+        5     28427       17       16       20       47      28427        8        6      28427        1        0
+        6     27685       17       16       26       51      27685        8        6      27685        1        0
+        7     28391       17       16       23       47      28391        8        6      28391        1        0
+        8     27938       17       16       24       63      27938        8        6      27938        1        0
+        9     28242       17       16       24      132      28242        8        6      28242        1        0
+       10     28075       17       16       23       46      28075        8        6      28075        1        0
+
+The numbers above were measured on Mac running a 4.2 GHz Intel Core i7 on December 12th 2018.
+From these numbers you can see how the roundtrip is very stable and the minimal latency is now down to 17 micro-seconds (used to be 25 micro-seconds) on this HW.
+
+# Performance
+
+Reliable message throughput is over 1MS/s for very small samples and is roughly 90% of GbE with 100
+byte samples, and latency is about 30us when measured using [ddsperf](src/tools/ddsperf) between two Intel(R) Xeon(R) CPU E3-1270 V2 @ 3.50GHz (that's 2012 hardware ...) running Ubuntu 16.04, with the executables built on Ubuntu 18.04 using gcc 7.4.0 for a default (i.e., "RelWithDebInfo") build.
+
+<img src="https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/throughput-async-listener-rate.png" alt="Throughput" height="400"><img src="https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/latency-sync-listener.png" alt="Throughput" height="400">
+
+This is with the subscriber in listener mode, using asynchronous delivery for the throughput
+test.
+The configuration is a marginally tweaked out-of-the-box configuration: an increased maximum
+message size and fragment size, and an increased high-water mark for the reliability window on the
+writer side.
+For details, see the [scripts](examples/perfscript) directory,
+the
+[environment details](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/config.txt) and the [throughput](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/sub.log) and [latency](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/ping.log) data underlying the graphs.  These also include CPU usage ([throughput](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/throughput-async-listener-cpu.png) and [latency](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/latency-sync-listener-bwcpu.png)) and [memory usage](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/throughput-async-listener-memory.png).
+
+# Run-time configuration
+
+The out-of-the-box configuration should usually be fine, but there are a great many options that can be tweaked by creating an XML file with the desired settings and defining the `CYCLONEDDS_URI` to point to it.
+E.g. (on Linux):
+
+    $ cat cyclonedds.xml
+    <?xml version="1.0" encoding="UTF-8" ?>
+    <CycloneDDS xmlns="https://cdds.io/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+        <Domain Id="any">
+            <General>
+                <Interfaces>
+                    <NetworkInterface autodetermine="true" priority="default" multicast="default" />
+                </Interfaces>
+                <AllowMulticast>default</AllowMulticast>
+                <MaxMessageSize>65500B</MaxMessageSize>
+            </General>
+            <Discovery>
+                <EnableTopicDiscoveryEndpoints>true</EnableTopicDiscoveryEndpoints>
+            </Discovery>
+            <Internal>
+                <Watermarks>
+                    <WhcHigh>500kB</WhcHigh>
+                </Watermarks>
+            </Internal>
+            <Tracing>
+                <Verbosity>config</Verbosity>
+                <OutputFile>cdds.log.${CYCLONEDDS_PID}</OutputFile>
+            </Tracing>
+        </Domain>
+    </CycloneDDS>
+    $ export CYCLONEDDS_URI=file://$PWD/cyclonedds.xml
+
+(on Windows, one would have to use `set CYCLONEDDS_URI=file://...` instead.)
+
+This example shows a few things:
+
+* `Interfaces` can be used to override the interfaces selected by default.
+  Members are
+  * `NetworkInterface[@autodetermine]` tells Cyclone DDS to autoselect the interface it deems best.
+  * `NetworkInterface[@name]` specifies the name of an interface to select (not shown above, alternative for autodetermine).
+  * `NetworkInterface[@ip]` specifies the ipv4/ipv6 address of an interface to select (not shown above, alternative for autodetermine).
+  * `NetworkInterface[@multicast]` specifies whether multicast should be used on this interface.
+    The default value 'default' means Cyclone DDS will check the OS reported flags of the interface and enable multicast if it is supported.
+    Use 'true' to ignore what the OS reports and enable it anyway and 'false' to always disable multicast on this interface.
+  * `NetworkInterface[@priority]` specifies the priority of an interface.
+    The default value (`default`) means priority `0` for normal interfaces and `2` for loopback interfaces.
+* `AllowMulticast` configures the circumstances under which multicast will be used.
+  If the selected interface doesn't support it, it obviously won't be used (`false`); but if it does support it, the type of the network adapter determines the default value.
+  For a wired network, it will use multicast for initial discovery as well as for data when there are multiple peers that the data needs to go to (`true`). 
+  On a WiFi network it will use it only for initial discovery (`spdp`), because multicast on WiFi is very unreliable.
+* `EnableTopicDiscoveryEndpoints` turns on topic discovery (assuming it is enabled at compile time), it is disabled by default because it isn't used in many system and comes with a significant amount of overhead in discovery traffic.
+* `Verbosity` allows control over the tracing, "config" dumps the configuration to the trace output (which defaults to "cyclonedds.log", but here the process id is appended).
+  Which interface is used, what multicast settings are used, etc., is all in the trace.
+  Setting the verbosity to "finest" gives way more output on the inner workings, and there are various other levels as well.
+* `MaxMessageSize` controls the maximum size of the RTPS messages (basically the size of the UDP payload).
+  Large values such as these typically improve performance over the (current) default values on a loopback interface.
+* `WhcHigh` determines when the sender will wait for acknowledgements from the readers because it has buffered too much unacknowledged data.
+  There is some auto-tuning, the (current) default value is a bit small to get really high throughput.
+
+Background information on configuring Cyclone DDS can be found [here](docs/manual/config.rst) and a list of settings is [available](docs/manual/options.md).
+
+# Trademarks
+
+* "Eclipse Cyclone DDS", "Cyclone DDS", "Eclipse Iceoryx" and "Iceoryx" are trademarks of the Eclipse Foundation.
+* "DDS" is a trademark of the Object Management Group, Inc.
+* "ROS" is a trademark of Open Source Robotics Foundation, Inc.
+
+
+===== FILE: ./cyclonedds/NOTICE.md =====
+# Notices for Eclipse Cyclone DDS
+
+This content is produced and maintained by the Eclipse Cyclone DDS project.
+
+* Project home: https://projects.eclipse.org/projects/iot.cyclonedds
+
+## Trademarks
+
+Eclipse Cyclone DDS is a trademark of the Eclipse Foundation.
+
+## Copyright
+
+All content is the property of the respective authors or their employers. For
+more information regarding authorship of content, please consult the listed
+source code repository logs.
+
+## Declared Project Licenses
+
+This program and the accompanying materials are made available under the terms
+of the Eclipse Public License v. 2.0 which is available at
+http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License v. 1.0
+which is available at http://www.eclipse.org/org/documents/edl-v10.php.
+
+SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+## Source Code
+
+The project maintains the following source code repositories:
+
+* https://github.com/eclipse/cyclonedds
+
+## Third-party Content
+
+libmd5-rfc (2002-04-13)
+
+* License: Zlib
+
+getopt 1.5 (1998-03-11)
+
+* License: Public domain
+
+## Cryptography
+
+Content may contain encryption software. The country in which you are currently
+may have restrictions on the import, possession, and use, and/or re-export to
+another country, of encryption software. BEFORE using any encryption software,
+please check the country's laws, regulations and policies concerning the import,
+possession, or use, and re-export of encryption software, to see if this is
+permitted.
+
+
+
+===== FILE: ./cyclonedds/ports/android/README.md =====
+# Android port
+
+Building for Android 9 (codename Pie), or API level 28. Earlier versions of
+Android may be supported at some point, but that would require implementing
+replacements for `pthread_attr_setinheritsched` (introduced in level 28) and
+`getifaddrs` (introduced in level 24), which is outside the scope of this
+document.
+
+> Linux, specifically Fedora 31, was used to create this guide. The steps to
+> build Eclipse Cyclone DDS should be more-or-less the same on other
+> platforms, the steps to setup the emulator are probably not.
+
+
+## Installing the Android SDK
+
+[1]: https://developer.android.com/studio
+[2]: https://stackoverflow.com/questions/43923996/adb-root-is-not-working-on-emulator-cannot-run-as-root-in-production-builds
+
+ * Download [Android Studio][1] and extract the archive.
+
+ * Run `android-studio/bin/studio.sh` to launch the *Android Studio Setup
+   Wizard* and install the *Android SDK*. Select the *Android Virtual Device*
+   option to install the emulator.
+
+ * Click *Configure* from the *Android Studio* welcome screen and select
+   *SDK Manager*. Switch to the *SDK Tools* tab, select *NDK (Side by side)*,
+   click *Ok* and wait for the **Android Native Development Kit (NDK)** to
+   finish downloading.
+
+> *Configure* is available from the *Welcome to Android Studio* window, but
+> maybe hidden because it is not appropriatly sized. Resize the window so
+> *Configure* and *Get Help* are shown.
+
+ * Click *Configure* from the *Android Studio* welcome screen and select
+   *AVD Manager*. Click *Create Virtual Device*, select the *Phone* category
+   and choose the *Pixel XL* device definition. Click *Next* and hit
+   *Download* next to *Q*. *Accept* the *License Agreement* and click *Next*
+   to download the emulator image. When the download is finished, select *Q*,
+   click *Next*, then *Finish* to create the *Android Virtual Device (AVD)*.
+
+> As can be read from [this StackOverflow post][2], it is important to NOT
+> select a *Google Play* image, as these images do not allow you to gain
+> root privileges.
+
+
+## Building Eclipse Cyclone DDS
+
+[3]: https://developer.android.com/ndk/guides/cmake
+[4]: https://developer.android.com/ndk/guides/cmake#variables
+
+The [Android NDK supports CMake][3] via a toolchain file. Build parameters
+such as ABI can specified on the command line. For the complete list of
+supported variables, consult the [Toolchain Arguments][4] section.
+
+```
+$ cd cyclonedds
+$ mkdir build.android
+$ cd build.android
+$ cmake -DCMAKE_TOOLCHAIN_FILE=<path/to/Android/Sdk>/ndk/<version>/build/cmake/android.toolchain.cmake \
+        -DANDROID_ABI=x86 -DANDROID_NATIVE_API_LEVEL=28 -DBUILD_SHARED_LIBS=Off ..
+$ cmake --build .
+```
+
+> Android supports shared libraries. `BUILD_SHARED_LIBS` is disabled solely
+> for demonstration purposes.
+
+
+## Deploying ddsperf
+ * Launch the emulator.
+```
+$ <path/to/Android/Sdk>/emulator/emulator -avd Pixel_XL_API_29 -netdelay none -netspeed full
+```
+
+ * Push the `ddsperf` binary to the emulator.
+```
+$ <path/to/Android/Sdk>/platform-tools/adb push <path/to/cyclonedds>/build.android/bin/ddsperf /data/local/tmp
+```
+
+> The binary must be copied to the local filesystem, not the sd-card, as that
+> is mounted with the `noexec` flag and will not allow you to execute
+> binaries.
+
+ * Open a shell on the emulator.
+```
+$ <path/to/Android/Sdk>/platform-tools/adb shell
+```
+
+ * Change to `/data/local/tmp` and make the binary executable.
+```
+$ cd /data/local/tmp
+$ chmod 755 ddsperf
+```
+
+
+## Running ddsperf over the loopback interface
+ * Ensure the emulator is running.
+ * Open a shell on the emulator.
+ * Change to `/data/local/tmp`.
+ * Execute `./ddsperf -D10 pub & ./ddsperf -D10 sub`.
+
+
+## Running ddsperf over a network interface
+Each emulator instance runs behind a virtual router/firewall service that
+isolates it from the host. The Android version running in the emulator can
+communicate with the host over the loopback interface using the specialized
+alias network address *10.0.2.2*, but IGMP and multicast are not supported.
+To communicate with binaries not running in the QEMU guest an additional
+network interface is required.
+
+ * Create a network bridge and a *tap* device for the emulator to use.
+```
+$ ip link add name br0 type bridge
+$ ip link set br0 up
+$ ip addr add 192.168.178.1/24 dev br0
+$ ip tuntap add dev tap0 mode tap user $USER
+$ ip link set tap0 master br0
+$ ip link set dev tap0 up promisc on
+```
+
+ * Launch the emulator with the *tap* device attached.
+```
+$ <path/to/Android/Sdk>/emulator/emulator -avd Pixel_XL_API_29 -netdelay none -netspeed full -qemu -device virtio-net-pci,netdev=eth1 -netdev tap,id=eth1,ifname=tap0,script=no
+```
+
+ * Open a shell on the emulator.
+ * Execute `su` from the shell to become *root*.
+ * Bring up the interface and assign an IP address.
+```
+# ip link set dev eth1 up
+# ip addr add 192.168.178.2/24 dev eth1
+```
+
+ * Make normal routing take precedence over anything that google/qemu configured.
+```
+$ ip rule add from all lookup main pref 99
+```
+
+ * You should now be able to ping the host from the emulator and vice versa.
+
+> The [KDE Community Wiki][5] is an excellent source of information on the
+> Android emulator. The second-to-last instruction stems from there and was
+> vital to establish communication between the emulator and the host.
+
+[5]: https://community.kde.org/KDEConnect/Android_Emulator
+
+ * Force the guest to use the `eth1` interface.
+```
+$ export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="eth1" /></Interfaces></General></Domain></CycloneDDS>'
+```
+
+ * Change to `/data/local/tmp`.
+ * Execute `./ddsperf -D10 pub`.
+ * Switch to the host.
+ * Force the host to use the `br0` interface.
+```
+$ export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="br0" /></Interfaces></General></Domain></CycloneDDS>'
+```
+ * Execute `./ddsperf -D10 sub` (native build).
+
+
+===== FILE: ./cyclonedds/ports/freertos-posix/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2021 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+cmake_minimum_required(VERSION 3.16)
+project(FreeRTOS-Sim VERSION 10.0.2.0 LANGUAGES C)
+
+include(GNUInstallDirs)
+
+# Some distributions place libraries in lib64 when the architecture is x86_64,
+# but since the simulator is compiled with -m32, lib is a better name.
+if(UNIX AND CMAKE_INSTALL_LIBDIR STREQUAL "lib64")
+  set(CMAKE_INSTALL_LIBDIR "lib")
+endif()
+
+# Conflicts may be introduced when placing the libraries or headers in the
+# default system locations, i.e. /usr/lib and /usr/include on *NIX platforms.
+# The install prefix must therefore be postfixed with the project name.
+if(UNIX)
+  set(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}/${PROJECT_NAME}")
+endif()
+
+set(ENTRYPOINT "real_main"
+      CACHE STRING "Alternate name of original entrypoint")
+set(FREERTOS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/FreeRTOS-Sim"
+      CACHE STRING "Location of FreeRTOS POSIX Port sources")
+
+set(source_path "${FREERTOS_SOURCE_DIR}/Source")
+
+list(APPEND sources
+  "${source_path}/croutine.c"
+  "${source_path}/event_groups.c"
+  "${source_path}/list.c"
+  "${source_path}/queue.c"
+  "${source_path}/tasks.c"
+  "${source_path}/timers.c"
+  "${source_path}/portable/MemMang/heap_3.c"
+  "${source_path}/portable/GCC/POSIX/port.c")
+
+list(APPEND headers
+  "${source_path}/include/croutine.h"
+  "${source_path}/include/deprecated_definitions.h"
+  "${source_path}/include/event_groups.h"
+  "${source_path}/include/FreeRTOS.h"
+  "${source_path}/include/list.h"
+  "${source_path}/include/mpu_prototypes.h"
+  "${source_path}/include/mpu_wrappers.h"
+  "${source_path}/include/portable.h"
+  "${source_path}/include/projdefs.h"
+  "${source_path}/include/queue.h"
+  "${source_path}/include/semphr.h"
+  "${source_path}/include/StackMacros.h"
+  "${source_path}/include/task.h"
+  "${source_path}/include/timers.h"
+  "${source_path}/portable/GCC/POSIX/portmacro.h")
+
+list(APPEND headers
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/FreeRTOSConfig.h")
+
+add_library(freertos-sim ${sources})
+target_compile_definitions(
+  freertos-sim PUBLIC __GCC_POSIX=1 MAX_NUMBER_OF_TASKS=300)
+target_compile_options(
+  freertos-sim
+    PUBLIC
+      -m32
+    PRIVATE
+      -W -Wall -Werror -Wmissing-braces -Wno-cast-align -Wparentheses -Wshadow
+      -Wno-sign-compare -Wswitch -Wuninitialized -Wunknown-pragmas
+      -Wunused-function -Wunused-label -Wunused-parameter -Wunused-value
+      -Wunused-variable -Wmissing-prototypes)
+target_include_directories(
+  freertos-sim
+    PUBLIC
+      "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+      "$<BUILD_INTERFACE:${source_path}/include>"
+      "$<BUILD_INTERFACE:${source_path}/portable/GCC/POSIX>"
+      "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+target_link_libraries(
+  freertos-sim PUBLIC -m32 -pthread)
+
+if(CMAKE_BUILD_TYPE STREQUAL "DEBUG" OR
+   CMAKE_BUILD_TYPE STREQUAL "RELWITHDEBINFO")
+  target_compile_options(freertos-sim PUBLIC -ggdb)
+  target_link_libraries(freertos-sim PUBLIC -ggdb)
+endif()
+
+# The FreeRTOS POSIX Port does not require hardware to be initialized (unless
+# lwIP is used), but the scheduler must be started before it is safe to execute
+# application code. A "loader" is built to avoid modifications to existing
+# code. The generated toolchain file will automatically redefine "main" to
+# "real_main". The "real_main" function is executed once the scheduler is
+# started.
+#
+# The loader is not part of the freertos-sim target as it has no place in the
+# board support package.
+add_library(freertos-sim-loader
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/loader.c")
+set_source_files_properties(
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/loader.c"
+  PROPERTIES COMPILE_DEFINITIONS real_main=${ENTRYPOINT})
+target_link_libraries(freertos-sim-loader freertos-sim)
+
+install(
+  FILES ${headers}
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+
+configure_file("freertos-sim.cmake.in" "freertos-sim.cmake" @ONLY)
+install(
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/freertos-sim.cmake"
+  DESTINATION "${CMAKE_INSTALL_DATADIR}")
+
+install(
+  TARGETS freertos-sim freertos-sim-loader
+  EXPORT "${PROJECT_NAME}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+
+
+
+===== FILE: ./cyclonedds/ports/freertos-posix/README.md =====
+# FreeRTOS POSIX Port
+
+FreeRTOS is a supported platform for Eclipse Cyclone DDS. This document
+explains how to build and run Eclipse Cyclone DDS on the FreeRTOS POSIX Port.
+For basic information, see: [freertos.md](/docs/dev/freertos.md).
+
+As the steps for building and running on the FreeRTOS POSIX Port are largely
+the same as building and running on an actual embedded target, this document
+should provide an excellent starting point for users. Apart from that, the
+simulator can be used to verify commits do not break FreeRTOS compatibility.
+
+> lwIP can also be used in combination with both UNIX and Windows targets, but
+> the simulator does not yet have integration. Once integration between both
+> is figured out, this document should be updated accordingly.
+
+
+## Build and install the simulator
+
+The FreeRTOS POSIX Port is not maintained by the FreeRTOS project. Various
+projects are maintained across the internet. At the time of writing, the
+version maintained by [Shilin][1] seemed the best as the version maintained by
+[megakilo][2] was archived.
+
+[1]: https://github.com/shlinym/FreeRTOS-Sim.git
+[2]: https://github.com/megakilo/FreeRTOS-Sim
+
+> A [FreeRTOS Linux Port][3] is in the works. Once it becomes stable, please
+> update this document accordingly.
+
+[3]: https://sourceforge.net/p/freertos/discussion/382005/thread/f28af711/
+
+
+1. Clone the repository. The `CMakeLists.txt` in this directory assumes the
+   sources are available `./FreeRTOS-Sim` by default, but a different location
+   can be specified using the CMake option `FREERTOS_SOURCE_DIR`.
+ ```
+git clone https://github.com/shlinym/FreeRTOS-Sim.git
+```
+
+2. Specify an installation prefix and build the simulator like any other
+   CMake project.
+ ```
+mkdir build
+cd build
+cmake -DCMAKE_INSTALL_PREFIX=$(pwd)/install ..
+cmake --build . --target install
+```
+
+> A CMake toolchain file is generated and installed into a `share` directory
+> located under CMAKE\_INSTALL\_PREFIX/FreeRTOS-Sim. The compiler that CMake
+> discovers and uses to build the simulator is exported in the toolchain file
+> and will also be used to build Eclipse Cyclone DDS in the following steps.
+
+
+## Build Eclipse Cyclone DDS for the simulator
+
+1. Change to the root of the repository and install the dependencies. 
+ ```
+mkdir build
+cd build
+cmake -DCMAKE_TOOLCHAIN_FILE=/path/to/toolchain/file -DWITH_FREERTOS=on ../src
+```
+
+> Examples (and tests) can be executed like usual. The simulator provides a
+> *loader* that initializes the hardware (not used on non-embedded targets),
+> starts the scheduler and loads the application.
+
+
+
+===== FILE: ./cyclonedds/ports/solaris2.6/README.md =====
+# Solaris 2.6 / sun4m port
+
+Building for Solaris 2.6 / sun4m, e.g., a Sun Microsystems SPARCStation 20 running Solaris 2.6,
+firstly involves getting a sufficiently modern gcc onto the machine (gcc-4.3.x with GNU binutils
+certainly works, but it is very well possible that older versions and/or using the Sun assembler and
+linker work fine, too) and a sufficiently new gmake (3.81 should do).
+
+Secondly, because the port relies on a custom makefile rather than "cmake", and that makefile
+doesn't build the Java-based IDL preprocessor to avoid pulling in tons of dependencies, you will
+need to do a build on a "normal" platform first.  The makefile assumes that the required parts of
+that build process are available in a "build" directory underneath the project root.  Note that only
+the CMake generate export.h and the ddsperf-related IDL preprocessor output is required (if other
+applications are to be be built, they may require additional files).
+
+The results are stored in a directory named "gen".  After a successful build, there will be
+libddsc.so and ddsperf in that directory.  No attempts are made at tracking header file
+dependencies.  It seems unlikely that anyone would want to use such a machine as a development
+machine.
+
+The makefile expects to be run from the project root directory.
+
+E.g., on a regular supported platform:
+```
+# mkdir build && cd build
+# cmake ../src
+# make
+# cd ..
+# git archive -o cdds.zip HEAD
+# find build -name '*.[ch]' | xargs zip -9r cdds.zip
+```
+
+copy cdds.zip to the Solaris box, log in and:
+```
+# mkdir cdds && cd cdds
+# unzip .../cdds.zip
+# make -f ports/solaris2.6/makefile -j4
+# gen/ddsperf -D20 sub & gen/ddsperf -D20 pub &
+```
+
+It takes about 10 minutes to do the build on a quad 100MHz HyperSPARC.
+
+
+===== FILE: ./cyclonedds/.pre-commit-config.yaml =====
+repos:
+- repo: local
+  hooks:
+  - id: must-match-hash
+    name: bison-parser-hashcheck
+    language: python
+    always_run: true
+    entry: python hooks/must-match-hash.py
+    args: [
+      '--hash-files',
+        'src/idl/src/parser.y',
+      '--append-files',
+        'src/idl/src/parser.h',
+        'src/idl/src/parser.c'
+    ]
+    pass_filenames: false
+  - id: must-match-hash
+    name: confgen-hashcheck
+    language: python
+    always_run: true
+    entry: python hooks/must-match-hash.py
+    args: [
+      '--hash-files',
+        'src/core/ddsi/include/dds/ddsi/ddsi_cfgelems.h',
+        'src/core/ddsi/include/dds/ddsi/ddsi_cfgunits.h',
+        'src/core/ddsi/include/dds/ddsi/ddsi_config.h',
+        'src/core/ddsi/src/ddsi_config.c',
+        'src/tools/_confgen/_confgen.h',
+        'src/tools/_confgen/_confgen.c',
+        'src/tools/_confgen/generate_rnc.c',
+        'src/tools/_confgen/generate_md.c',
+        'src/tools/_confgen/generate_xsd.c',
+        'src/tools/_confgen/generate_defconfig.c',
+      '--append-files',
+        'src/core/ddsi/defconfig.c',
+        'etc/cyclonedds.rnc',
+        'etc/cyclonedds.xsd',
+        'docs/manual/options.md'
+    ]
+    pass_filenames: false
+  - id: version-check
+    name: version-check
+    language: python
+    entry: python hooks/version-check.py
+    pass_filenames: false
+
+
+===== FILE: ./cyclonedds/README.md =====
+![GitHub release](https://img.shields.io/github/v/release/eclipse-cyclonedds/cyclonedds?include_prereleases)
+[![Build Status](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_apis/build/status/Pull%20requests?branchName=master)](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_build/latest?definitionId=4&branchName=master)
+[![Coverity Status](https://scan.coverity.com/projects/19078/badge.svg)](https://scan.coverity.com/projects/eclipse-cyclonedds-cyclonedds)
+[![Coverage](https://img.shields.io/azure-devops/coverage/eclipse-cyclonedds/cyclonedds/4/master)](https://dev.azure.com/eclipse-cyclonedds/cyclonedds/_build/latest?definitionId=4&branchName=master)
+[![License](https://img.shields.io/badge/License-EPL%202.0-blue)](https://choosealicense.com/licenses/epl-2.0/)
+[![License](https://img.shields.io/badge/License-EDL%201.0-blue)](https://choosealicense.com/licenses/edl-1.0/)
+[![Website](https://img.shields.io/badge/web-cyclonedds.io-blue)](https://cyclonedds.io)
+[![Community](https://img.shields.io/badge/discord-join%20community-5865f2)](https://discord.gg/BkRYQPpZVV)
+
+
+# Eclipse Cyclone DDS
+
+Eclipse Cyclone DDS is a very performant and robust open-source implementation of the [OMG DDS specification](https://www.omg.org/spec/DDS/1.4/About-DDS/).
+Cyclone DDS is developed completely in the open as an Eclipse IoT project (see [eclipse-cyclone-dds](https://projects.eclipse.org/projects/iot.cyclonedds)) with a growing list of [adopters](https://iot.eclipse.org/adopters/?#iot.cyclonedds) (if you're one of them, please add your [logo](https://github.com/EclipseFdn/iot.eclipse.org/issues/new?template=adopter_request.md)).
+It is a tier-1 middleware for the Robot Operating System [ROS 2](https://docs.ros.org/en/rolling/).
+
+* [What is DDS?](#what-is-dds)
+* [Getting Started](#getting-started)
+* [Performance](#performance)
+* [Configuration](#run-time-configuration)
+
+# What is DDS?
+
+DDS is the best-kept secret in distributed systems, one that has been around for much longer than most publish-subscribe messaging systems and still outclasses so many of them.
+DDS is used in a wide variety of systems, including air-traffic control, jet engine testing, railway control, medical systems, naval command-and-control, smart greenhouses and much more.
+In short, it is well-established in aerospace and defense but no longer limited to that.
+And yet it is easy to use!
+
+Types are usually defined in IDL and preprocessed with the IDL compiler included in Cyclone, but our [Python binding](https://github.com/eclipse-cyclonedds/cyclonedds-python) allows you to define data types on the fly:
+```Python
+from dataclasses import dataclass
+from cyclonedds.domain import DomainParticipant
+from cyclonedds.core import Qos, Policy
+from cyclonedds.pub import DataWriter
+from cyclonedds.sub import DataReader
+from cyclonedds.topic import Topic
+from cyclonedds.idl import IdlStruct
+from cyclonedds.idl.annotations import key
+from time import sleep
+import numpy as np
+try:
+    from names import get_full_name
+    name = get_full_name()
+except:
+    import os
+    name = f"{os.getpid()}"
+
+# C, C++ require using IDL, Python doesn't
+@dataclass
+class Chatter(IdlStruct, typename="Chatter"):
+    name: str
+    key("name")
+    message: str
+    count: int
+
+rng = np.random.default_rng()
+dp = DomainParticipant()
+tp = Topic(dp, "Hello", Chatter, qos=Qos(Policy.Reliability.Reliable(0)))
+dw = DataWriter(dp, tp)
+dr = DataReader(dp, tp)
+count = 0
+while True:
+    sample = Chatter(name=name, message="Hello, World!", count=count)
+    count = count + 1
+    print("Writing ", sample)
+    dw.write(sample)
+    for sample in dr.take(10):
+        print("Read ", sample)
+    sleep(rng.exponential())
+```
+
+Today DDS is also popular in robotics and autonomous vehicles because those really depend on high-throughput, low-latency control systems without introducing a single point of failure by having a message broker in the middle.
+Indeed, it is by far the most used and the default middleware choice in ROS 2.
+It is used to transfer commands, sensor data and even video and point clouds between components.
+
+The OMG DDS specifications cover everything one needs to build systems using publish-subscribe messaging.
+They define a structural type system that allows automatic endianness conversion and type checking between readers and writers.
+This type system also supports type evolution.
+The interoperable networking protocol and standard C++ API make it easy to build systems that integrate multiple DDS implementations.
+Zero-configuration discovery is also included in the standard and supported by all implementations.
+
+DDS actually brings more: publish-subscribe messaging is a nice abstraction over "ordinary" networking, but plain publish-subscribe doesn't affect how one *thinks* about systems.
+A very powerful architecture that truly changes the perspective on distributed systems is that of the "shared data space", in itself an old idea, and really just a distributed database.
+Most shared data space designs have failed miserably in real-time control systems because they provided strong consistency guarantees and sacrificed too much performance and flexibility.
+The *eventually consistent* shared data space of DDS has been very successful in helping with building systems that need to satisfy many "ilities": dependability, maintainability, extensibility, upgradeability, ...
+Truth be told, that's why it was invented, and publish-subscribe messaging was simply an implementation technique.
+
+Cyclone DDS aims at full coverage of the specs and today already covers most of this.
+With references to the individual OMG specifications, the following is available:
+
+- [DCPS](https://www.omg.org/spec/DDS/1.4/PDF) the base specification
+  - zero configuration discovery (if multicast works)
+  - publish/subscribe messaging
+  - configurable storage of data in subscribers
+  - many QoS settings - liveliness monitoring, deadlines, historical data, ...
+  - coverage includes the Minimum, Ownership and (partially) Content profiles
+- [DDS Security](https://www.omg.org/spec/DDS-SECURITY/1.1/PDF) - providing authentication, access control and encryption
+- [DDS C++ API](https://www.omg.org/spec/DDS-PSM-Cxx/1.0/PDF)
+- [DDS XTypes](https://www.omg.org/spec/DDS-XTypes/1.3/PDF) - the structural type system (some [caveats](docs/dev/xtypes_relnotes.md) here)
+- [DDSI-RTPS](https://www.omg.org/spec/DDSI-RTPS/2.5/PDF) - the interoperable network protocol
+
+The network stack in Cyclone DDS has been around for over a decade in one form or another and has proven itself in many systems, including large, high-availability ones and systems where interoperatibility with other implementations was needed.
+
+This repository provides the core of Cyclone DDS including its C API, the [OMG C++](https://github.com/eclipse-cyclonedds/cyclonedds-cxx) and the [Python](https://github.com/eclipse-cyclonedds/cyclonedds-python) language bindings are in sibling repositories.
+
+Consult the [roadmap](ROADMAP.md) for a high-level overview of upcoming features.
+
+# Getting Started
+
+## Building Eclipse Cyclone DDS
+
+In order to build Cyclone DDS you need a Linux, Mac or Windows 10 machine (or, with some caveats, a *BSD, QNX, OpenIndiana or a Solaris 2.6 one) with the following installed on your host:
+
+  * C compiler (most commonly GCC on Linux, Visual Studio on Windows, Xcode on macOS);
+  * Optionally GIT version control system;
+  * [CMake](https://cmake.org/download/), version 3.16 or later;
+  * Optionally [OpenSSL](https://www.openssl.org/), preferably version 1.1;
+  * Optionally [Eclipse Iceoryx](https://iceoryx.io) version 2.0 for shared memory and zero-copy support;
+  * Optionally [Bison](https://www.gnu.org/software/bison/) parser generator. A cached source is checked into the repository.
+
+If you want to play around with the parser you will need to install the bison parser generator. On Ubuntu `apt install bison` should do the trick for getting it installed.
+On Windows, installing chocolatey and `choco install winflexbison3` should get you a long way.  On macOS, `brew install bison` is easiest.
+
+To obtain Eclipse Cyclone DDS, do
+
+    $ git clone https://github.com/eclipse-cyclonedds/cyclonedds.git
+    $ cd cyclonedds
+    $ mkdir build
+
+Depending on whether you want to develop applications using Cyclone DDS or contribute to it you can follow different procedures:
+
+### Build configuration
+
+There are some configuration options specified using CMake defines in addition to the standard options like `CMAKE_BUILD_TYPE`:
+
+* `-DBUILD_EXAMPLES=ON`: to build the included examples
+* `-DBUILD_TESTING=ON`: to build the test suite (forces exporting all symbols from the library)
+* `-DBUILD_IDLC=NO`: to disable building the IDL compiler (affects building examples, tests and `ddsperf`)
+* `-DBUILD_DDSPERF=NO`: to disable building the [`ddsperf`](https://github.com/eclipse-cyclonedds/cyclonedds/tree/master/src/tools/ddsperf) tool for performance measurement
+* `-DENABLE_SSL=NO`: to not look for OpenSSL, remove TLS/TCP support and avoid building the plugins that implement authentication and encryption (default is `AUTO` to enable them if OpenSSL is found)
+* `-DENABLE_SHM=NO`: to not look for Iceoryx and disabled shared memory support (default is `AUTO` to enable it if Iceoryx is found)
+* `-DENABLE_SECURITY=NO`: to not build the security interfaces and hooks in the core code, nor the plugins (one can enable security without OpenSSL present, you'll just have to find plugins elsewhere in that case)
+* `-DENABLE_LIFESPAN=NO`: to exclude support for finite lifespans QoS
+* `-DENABLE_DEADLINE_MISSED=NO`: to exclude support for finite deadline QoS settings
+* `-DENABLE_TYPE_DISCOVERY=NO`: to exclude support for type discovery and checking type compatibility (effectively most of XTypes), requires also disabling topic discovery using `-DENABLE_TOPIC_DISCOVERY=NO`
+* `-DENABLE_TOPIC_DISCOVERY=NO`: to exclude support for topic discovery
+* `-DENABLE_SOURCE_SPECIFIC_MULTICAST=NO`: to disable support for source-specific multicast (disabling this and `-DENABLE_IPV6=NO` may be needed for QNX builds)
+* `-DENABLE_IPV6=NO`: to disable ipv6 support (disabling this and `-DENABLE_SOURCE_SPECIFIC_MULTICAST=NO` may be needed for QNX builds)
+
+### For application developers
+
+To build and install the required libraries needed to develop your own applications using Cyclone
+DDS requires a few simple steps.
+There are some small differences between Linux and macOS on the one
+hand, and Windows on the other.
+For Linux or macOS:
+
+    $ cd build
+    $ cmake -DCMAKE_INSTALL_PREFIX=<install-location> ..
+    $ cmake --build .
+
+and for Windows:
+
+    $ cd build
+    $ cmake -G "<generator-name>" -DCMAKE_INSTALL_PREFIX=<install-location> ..
+    $ cmake --build .
+
+where you should replace `<install-location>` by the directory under which you would like to install Cyclone DDS and `<generator-name>` by one of the ways CMake [generators](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html) offer for generating build files.
+For example, "Visual Studio 15 2017 Win64" would target a 64-bit build using Visual Studio 2017.
+
+To install it after a successful build, do:
+
+    $ cmake --build . --target install
+
+which will copy everything to:
+
+  * `<install-location>/lib`
+  * `<install-location>/bin`
+  * `<install-location>/include/ddsc`
+  * `<install-location>/share/CycloneDDS`
+
+Depending on the installation location you may need administrator privileges.
+
+At this point you are ready to use Eclipse Cyclone DDS in your own projects.
+
+Note that the default build type is a release build with debug information included (RelWithDebInfo), which is generally the most convenient type of build to use from applications because of a good mix between performance and still being able to debug things.  If you'd rather have a Debug or pure Release build, set `CMAKE_BUILD_TYPE` accordingly.
+
+### Contributing to Eclipse Cyclone DDS
+
+We very much welcome all contributions to the project, whether that is questions, examples, bug
+fixes, enhancements or improvements to the documentation, or anything else really.
+When considering contributing code, it might be good to know that build configurations for Azure pipelines are present in the repository and that there is a test suite built using a simple testing framework and CTest that can be built locally if desired.
+To build it, set the cmake variable `BUILD_TESTING` to on when configuring, e.g.:
+
+    $ cd build
+    $ cmake -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON ..
+    $ cmake --build .
+    $ ctest
+
+## Documentation
+
+The [documentation](https://cyclonedds.io/docs) is still rather limited and some parts of it are still only available in the form of text files in the `docs` directory.
+This README is usually out-of-date and the state of the documentation is slowly improving, so it definitely worth hopping over to have a look.
+
+## Building and Running the Roundtrip Example
+
+We will show you how to build and run an example program that measures latency.
+The examples are built automatically when you build Cyclone DDS, so you don't need to follow these steps to be able to run the program, it is merely to illustrate the process.
+
+    $ mkdir roundtrip
+    $ cd roundtrip
+    $ cmake <install-location>/share/CycloneDDS/examples/roundtrip
+    $ cmake --build .
+
+On one terminal start the application that will be responding to pings:
+
+    $ ./RoundtripPong
+
+On another terminal, start the application that will be sending the pings:
+
+    $ ./RoundtripPing 0 0 0
+    # payloadSize: 0 | numSamples: 0 | timeOut: 0
+    # Waiting for startup jitter to stabilise
+    # Warm up complete.
+    # Latency measurements (in us)
+    #             Latency [us]                                   Write-access time [us]       Read-access time [us]
+    # Seconds     Count   median      min      99%      max      Count   median      min      Count   median      min
+        1     28065       17       16       23       87      28065        8        6      28065        1        0
+        2     28115       17       16       23       46      28115        8        6      28115        1        0
+        3     28381       17       16       22       46      28381        8        6      28381        1        0
+        4     27928       17       16       24      127      27928        8        6      27928        1        0
+        5     28427       17       16       20       47      28427        8        6      28427        1        0
+        6     27685       17       16       26       51      27685        8        6      27685        1        0
+        7     28391       17       16       23       47      28391        8        6      28391        1        0
+        8     27938       17       16       24       63      27938        8        6      27938        1        0
+        9     28242       17       16       24      132      28242        8        6      28242        1        0
+       10     28075       17       16       23       46      28075        8        6      28075        1        0
+
+The numbers above were measured on Mac running a 4.2 GHz Intel Core i7 on December 12th 2018.
+From these numbers you can see how the roundtrip is very stable and the minimal latency is now down to 17 micro-seconds (used to be 25 micro-seconds) on this HW.
+
+# Performance
+
+Reliable message throughput is over 1MS/s for very small samples and is roughly 90% of GbE with 100
+byte samples, and latency is about 30us when measured using [ddsperf](src/tools/ddsperf) between two Intel(R) Xeon(R) CPU E3-1270 V2 @ 3.50GHz (that's 2012 hardware ...) running Ubuntu 16.04, with the executables built on Ubuntu 18.04 using gcc 7.4.0 for a default (i.e., "RelWithDebInfo") build.
+
+<img src="https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/throughput-async-listener-rate.png" alt="Throughput" height="400"><img src="https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/latency-sync-listener.png" alt="Throughput" height="400">
+
+This is with the subscriber in listener mode, using asynchronous delivery for the throughput
+test.
+The configuration is a marginally tweaked out-of-the-box configuration: an increased maximum
+message size and fragment size, and an increased high-water mark for the reliability window on the
+writer side.
+For details, see the [scripts](examples/perfscript) directory,
+the
+[environment details](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/config.txt) and the [throughput](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/sub.log) and [latency](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/ping.log) data underlying the graphs.  These also include CPU usage ([throughput](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/throughput-async-listener-cpu.png) and [latency](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/latency-sync-listener-bwcpu.png)) and [memory usage](https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/assets/performance/20190730/throughput-async-listener-memory.png).
+
+# Run-time configuration
+
+The out-of-the-box configuration should usually be fine, but there are a great many options that can be tweaked by creating an XML file with the desired settings and defining the `CYCLONEDDS_URI` to point to it.
+E.g. (on Linux):
+
+    $ cat cyclonedds.xml
+    <?xml version="1.0" encoding="UTF-8" ?>
+    <CycloneDDS xmlns="https://cdds.io/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+        <Domain Id="any">
+            <General>
+                <Interfaces>
+                    <NetworkInterface autodetermine="true" priority="default" multicast="default" />
+                </Interfaces>
+                <AllowMulticast>default</AllowMulticast>
+                <MaxMessageSize>65500B</MaxMessageSize>
+            </General>
+            <Discovery>
+                <EnableTopicDiscoveryEndpoints>true</EnableTopicDiscoveryEndpoints>
+            </Discovery>
+            <Internal>
+                <Watermarks>
+                    <WhcHigh>500kB</WhcHigh>
+                </Watermarks>
+            </Internal>
+            <Tracing>
+                <Verbosity>config</Verbosity>
+                <OutputFile>cdds.log.${CYCLONEDDS_PID}</OutputFile>
+            </Tracing>
+        </Domain>
+    </CycloneDDS>
+    $ export CYCLONEDDS_URI=file://$PWD/cyclonedds.xml
+
+(on Windows, one would have to use `set CYCLONEDDS_URI=file://...` instead.)
+
+This example shows a few things:
+
+* `Interfaces` can be used to override the interfaces selected by default.
+  Members are
+  * `NetworkInterface[@autodetermine]` tells Cyclone DDS to autoselect the interface it deems best.
+  * `NetworkInterface[@name]` specifies the name of an interface to select (not shown above, alternative for autodetermine).
+  * `NetworkInterface[@ip]` specifies the ipv4/ipv6 address of an interface to select (not shown above, alternative for autodetermine).
+  * `NetworkInterface[@multicast]` specifies whether multicast should be used on this interface.
+    The default value 'default' means Cyclone DDS will check the OS reported flags of the interface and enable multicast if it is supported.
+    Use 'true' to ignore what the OS reports and enable it anyway and 'false' to always disable multicast on this interface.
+  * `NetworkInterface[@priority]` specifies the priority of an interface.
+    The default value (`default`) means priority `0` for normal interfaces and `2` for loopback interfaces.
+* `AllowMulticast` configures the circumstances under which multicast will be used.
+  If the selected interface doesn't support it, it obviously won't be used (`false`); but if it does support it, the type of the network adapter determines the default value.
+  For a wired network, it will use multicast for initial discovery as well as for data when there are multiple peers that the data needs to go to (`true`). 
+  On a WiFi network it will use it only for initial discovery (`spdp`), because multicast on WiFi is very unreliable.
+* `EnableTopicDiscoveryEndpoints` turns on topic discovery (assuming it is enabled at compile time), it is disabled by default because it isn't used in many system and comes with a significant amount of overhead in discovery traffic.
+* `Verbosity` allows control over the tracing, "config" dumps the configuration to the trace output (which defaults to "cyclonedds.log", but here the process id is appended).
+  Which interface is used, what multicast settings are used, etc., is all in the trace.
+  Setting the verbosity to "finest" gives way more output on the inner workings, and there are various other levels as well.
+* `MaxMessageSize` controls the maximum size of the RTPS messages (basically the size of the UDP payload).
+  Large values such as these typically improve performance over the (current) default values on a loopback interface.
+* `WhcHigh` determines when the sender will wait for acknowledgements from the readers because it has buffered too much unacknowledged data.
+  There is some auto-tuning, the (current) default value is a bit small to get really high throughput.
+
+Background information on configuring Cyclone DDS can be found [here](docs/manual/config.rst) and a list of settings is [available](docs/manual/options.md).
+
+# Trademarks
+
+* "Eclipse Cyclone DDS", "Cyclone DDS", "Eclipse Iceoryx" and "Iceoryx" are trademarks of the Eclipse Foundation.
+* "DDS" is a trademark of the Object Management Group, Inc.
+* "ROS" is a trademark of Open Source Robotics Foundation, Inc.
+
+
+===== FILE: ./cyclonedds/ROADMAP.md =====
+# Cyclone DDS Roadmap
+
+## Introduction
+
+The Eclipse Cyclone DDS project aims at implementing the OMG DDS core standards, namely:
+
+ * [Data Distribution Service][1] (DDS)
+ * [DDS Interoperability Wire Protocol][2] (DDSI-RTPS)
+ * [DDS Security][3] (DDS-SECURITY)
+ * [Extensible and Dynamic Topic Types for DDS][1] (DDS-XTypes)
+
+We ultimately aim to comply with the latest version of above OMG standards. Cyclone DDS supports currently the following language bindings for the DCPS APIs:
+
+ * C language
+ * C++ language ([ISO/IEC C++ 2003 Language PSM for DDS][5]) (DDS-PSM-Cxx)
+
+The community is welcome to add new language bindings and contribute to the implementation of other OMG specifications.
+
+The roadmap presented here is indicative and subject to change.
+
+## Short-term milestones
+
+**Cyclone 0.8**
+
+ * C++11 APIs (GA)
+ * New APIs to access to serialized CDR data
+ * New APIs for configuring the deployment of Cyclone DDS based application
+ * Multi-Network interface cards support (Consolidation)
+ * Content filtering support for C++
+ * IDL compiler front-end & back end support of the Xtypes annotations
+ * Topic and data type discovery
+ * ROS 2 Quality Level 2
+   * Automated performance and regression testing
+   * Formal feature list also showing test coverage
+   * APIs marked stable (each API in formal feature list), evolving or experimental
+
+**Cyclone 0.9**
+
+ * Integration of Durability Service for Transient and Persistent data
+ * Shared memory transport support
+ * Python APIs (GA)
+ * Internet-scale deployment support
+ * DDS-Xtypes APIs
+ * Asynchronous mode of operation
+ * ROS 2 Quality Level 1
+
+## Midterm milestones
+
+**Cyclone 1.0**
+
+ * Static discovery
+ * Static memory allocation
+ * Writer side filtering support
+ * Content Querying APIs
+
+## Long-term milestones
+
+**Future versions**
+
+ * Network Mobility support
+ * C# language binding support (DDS C# API)
+ * Java language binding support (Java 5 Language PSM for DDS)
+ * Time-sensitive Networking support DDS-TSN
+ * Rust language binding support
+ * Certifiable DDS
+ * Face 3 support
+ * Network Scheduling and Federated architecture support
+ * [TrustZone](https://developer.arm.com/ip-products/security-ip/trustzone) support for DDS Security
+
+[1]: https://www.omg.org/spec/DDS/About-DDS/
+[2]: https://www.omg.org/spec/DDSI-RTPS/About-DDSI-RTPS/
+[3]: https://www.omg.org/spec/DDS-SECURITY/About-DDS-SECURITY/
+[4]: https://www.omg.org/spec/DDS-XTypes/About-DDS-XTypes/
+[5]: https://www.omg.org/spec/DDS-PSM-Cxx/About-DDS-PSM-Cxx/
+
+
+===== FILE: ./cyclonedds/scripts/build.sh =====
+#!/bin/bash
+
+# Copyright(c) 2020 Prasanna Bhat
+
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+set -e
+
+# It is assumed that this script is called from the root of the project
+WORKSPACE=$(pwd)
+echo "WORKSPACE is $WORKSPACE"
+
+CYCLONEDDS_INSTALL_PREFIX=$WORKSPACE/build/install/
+CLEAN_BUILD=false
+
+usage() {
+	echo ""
+	echo "Helper script to build cyclonedds"
+	echo "Usage : "
+	echo "<workspace>/scripts/build.sh [options]"
+	echo "Supported options are "
+	echo "clean 		: remove build folder (Default : keep build folder)"
+	echo ""
+}
+
+parse_args() {
+	for arg in "$@"
+	do
+		case $arg in
+		    -h | --help)
+			usage
+			exit 0
+			;;
+			clean)
+			CLEAN_BUILD=true
+			;;
+			*)
+			echo "ERROR : unknown parameter $arg"
+			usage
+			exit 1
+			;;
+		esac
+	done
+}
+
+parse_args $@
+
+if [ $CLEAN_BUILD == true ]
+then
+    rm -rf build/
+fi
+
+mkdir -p build
+cd build
+cmake -DCMAKE_INSTALL_PREFIX=$CYCLONEDDS_INSTALL_PREFIX -DBUILD_IDLC=ON ..
+cmake --build .
+cmake --build . --target install
+
+
+===== FILE: ./cyclonedds/scripts/docker/build_cyclonedds.sh =====
+#!/bin/bash
+
+# Copyright(c) 2020 Prasanna Bhat
+
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+set -e
+
+# It is assumed that this script is run from root of the project
+WORKSPACE=$(pwd)
+IMAGE_NAME="ubuntu:cyclonedds"
+CONTAINER_NAME="cyclonedds"
+
+echo "WORKSPACE is $WORKSPACE"
+
+docker run -it --rm -v $WORKSPACE/:/cyclonedds --workdir /cyclonedds $IMAGE_NAME /bin/bash -c "./scripts/build.sh clean"
+# Launch the docker after build
+docker run --name $CONTAINER_NAME -it -v $WORKSPACE/:/cyclonedds --workdir /cyclonedds $IMAGE_NAME /bin/bash
+# If you want to connect to the above docker to run cyclonedds examples (multiple apps in separate terminals) , use the below command
+# docker exec -it cyclonedds /bin/bash
+
+===== FILE: ./cyclonedds/scripts/docker/build_docker_image.sh =====
+#!/bin/bash
+
+# Copyright(c) 2020 Prasanna Bhat
+
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+set -e 
+
+BUILD_UBUNTU=false
+BUILD_CYCLONEDDS=false
+
+usage() {
+	echo ""
+	echo "Helper script to build docker images for cyclonedds"
+	echo "Usage : "
+	echo "<workspace>/scripts/docker/build_docker_image.sh [images]"
+	echo "Supported images are "
+	echo "ubuntu 		: ubuntu based image to build cyclone dds. Contains dependencies to build cyclonedds."
+	echo "cyclonedds	: pre-built cyclonedds core libs & example applications. Can be quickly used to test cyclonedds apps."
+	echo ""
+}
+
+parse_args() {
+	for arg in "$@"
+	do
+		case $arg in
+		    -h | --help)
+			usage
+			exit 0
+			;;
+			ubuntu)
+			BUILD_UBUNTU=true
+			;;
+			cyclonedds)
+			BUILD_CYCLONEDDS=true
+			;;
+			*)
+			echo "ERROR : unknown parameter $arg"
+			usage
+			exit 1
+			;;
+		esac
+	done
+}
+
+
+
+if [ "$#" -eq 0 ] 
+then
+	echo "Supply at least one argument"
+	echo "Run with -h/--help for usage"
+	exit 1
+fi
+parse_args $@
+
+
+DOCKERFILE_DIR="$(dirname "$(readlink -fm "$0")")"
+WORKSPACE="$(dirname "$(dirname "${DOCKERFILE_DIR}")")"
+echo "WORKSPACE is $WORKSPACE"
+cd "$WORKSPACE"
+
+if [ $BUILD_UBUNTU == true ]
+then
+	UBUNTU_IMAGE="ubuntu:cyclonedds"
+	docker build --file "${DOCKERFILE_DIR}/Dockerfile" . --tag "${UBUNTU_IMAGE}"
+fi
+
+if [ $BUILD_CYCLONEDDS == true ]
+then
+	CYCLONEDDS_IMAGE="cyclonedds:latest"
+	docker build --file "${DOCKERFILE_DIR}/DockerfileCycloneDds" . --tag "${CYCLONEDDS_IMAGE}"
+fi
+
+
+
+
+
+
+===== FILE: ./cyclonedds/scripts/docker/README.md =====
+# Overview
+
+This contains helper scripts to build & run cyclonedds core & example applications in docker.  
+Additionally you can also build a docker image with pre-built cyclonedds examples. This could be useful in quickly trying the examples (both IPC & network communication).
+
+# Bulid docker image 
+There are two docker images you can build.  
+- **ubuntu:cyclonedds** : ubuntu bionic based image that contains dependencies to build cyclonedds. 
+- **cyclonedds:latest** : ubuntu bionic based image with pre-built cyclonedds core & applications (based on the checked out revision).
+
+## How to build the images
+
+### Pre-requisites
+- Linux machine (native / runnin inside VM)
+- Docker (I have tested with 19.03.8, however past versions also would work, as there is no specific dependency)
+
+### Steps
+
+You can use the helper script `./scripts/docker/build_docker_image.sh` to build the docker images.
+
+- Navigate to root of the project.
+- Run the script with -h to display usage.
+```
+./scripts/docker/build_docker_image.sh [images]
+```
+The following images are supported.  
+`ubuntu` : Same as **ubuntu:cyclonedds** , mentioned above.  
+`cyclonedds` : Same as **cyclonedds:latest**, mentioned above.  
+You can run the script with `-h` option to display usage information.  
+**NOTE** : *cyclonedds:latest* depends on image *ubuntu:cyclonedds*. You need to build *ubuntu:cyclonedds* first, if you want to use *cyclonedds:latest*.  
+- Build cyclonedds core & examples (if you are using **ubuntu:cyclonedds**)  
+Use the helper script `./scripts/docker/build_cyclonedds.sh` to build using the currently checked out revision.  
+**NOTE** : You need to run this script from the root of the project.
+
+# Run cyclonedds examples in docker
+You can use either of the above docker images to run the examples.  
+If you use **ubuntu:cyclonedds**, you need to build cyclonedds inside container to build examples.
+Once you have built the cyclonedds , you are ready to run the examples inside docker container.  
+  
+Let's do that !  
+  
+## Run examples inside the same container (uses IPC)  
+- Launch docker container, from the root of the project  
+
+```
+docker run --name cyclonedds -it --workdir /cyclonedds/build/bin cyclonedds:latest /bin/bash
+```
+This will open terminal connected to docker @ bin of the project, which contains sample applications.
+It will look something like this
+```
+root@22ff409a33e1:/cyclonedds/build/bin# 
+```
+- From here you can run the example applications.
+- To run another terminal , connected to same docker container, use the following command.
+```
+docker exec -it cyclonedds /bin/bash
+```
+Run the partner example here. This will establish communication over IPC channel.
+
+
+## Run examples in different containers (uses docker networking)
+- Follow the same steps as in the previous section , instead connecting to existing docker container create a new docker container.
+e.g.  
+`docker run --name cyclonedds1 -it --workdir /cyclonedds/build/bin cyclonedds:latest /bin/bash`  
+**NOTE** : You need to run this script from the root of the project.  
+At this point you can inspect the traffic using wireshark.  
+Open docker network interface (`docker0` on my system) in wireshark.  
+Good news is that wireshark has RTPS dissector.
+
+
+
+
+
+===== FILE: ./cyclonedds/src/CMakeLists.txt =====
+#
+# Copyright(c) 2018 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+if(NOT ${PROJECT_NAME} STREQUAL "CycloneDDS")
+  get_filename_component(dir ${CMAKE_CURRENT_LIST_DIR} DIRECTORY)
+  message(FATAL_ERROR "Top-level CMakeLists.txt was moved to the top-level directory.  Please run cmake on ${dir} instead of ${CMAKE_CURRENT_LIST_DIR}")
+endif()
+
+function(PREPEND var prefix)
+  set(listVar "")
+  foreach(f ${ARGN})
+     list(APPEND listVar "${prefix}/${f}")
+  endforeach()
+  set(${var} "${listVar}" PARENT_SCOPE)
+endfunction()
+
+option(ENABLE_SECURITY "Enable OMG DDS Security support" ON)
+option(ENABLE_LIFESPAN "Enable Lifespan QoS support" ON)
+option(ENABLE_DEADLINE_MISSED "Enable Deadline Missed QoS support" ON)
+option(ENABLE_NETWORK_PARTITIONS "Enable network partition support" ON)
+option(ENABLE_SOURCE_SPECIFIC_MULTICAST "Enable support for source-specific multicast" ON)
+option(ENABLE_IPV6 "Enable ipv6 support" ON)
+option(ENABLE_TYPE_DISCOVERY "Enable Type Discovery support" ON)
+option(ENABLE_TOPIC_DISCOVERY "Enable Topic Discovery support" ON)
+if(ENABLE_TOPIC_DISCOVERY)
+  if(NOT ENABLE_TYPE_DISCOVERY)
+    message(FATAL_ERROR "ENABLE_TOPIC_DISCOVERY requires ENABLE_TYPE_DISCOVERY to be enabled")
+  endif()
+endif()
+
+if(ENABLE_SOURCE_SPECIFIC_MULTICAST)
+  set(ENABLE_SSM ON)
+endif()
+
+# Prefer iceoryx integration but do not require it.
+if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+  set(ENABLE_SHM "OFF" CACHE STRING "Disable shared memory support")
+  message(STATUS "Warning: iceoryx binding for Windows currently not supported")
+else()
+  set(ENABLE_SHM "AUTO" CACHE STRING "Enable shared memory support")
+endif()
+
+set_property(CACHE ENABLE_SHM PROPERTY STRINGS ON OFF AUTO)
+if(ENABLE_SHM)
+  if(NOT ENABLE_SHM STREQUAL "AUTO")
+    set(iceoryx_required REQUIRED)
+  else()
+    set(iceoryx_required QUIET)
+  endif()
+  find_package(iceoryx_binding_c ${iceoryx_required})
+  set(ENABLE_SHM ${iceoryx_binding_c_FOUND} CACHE STRING "" FORCE)
+  if(ENABLE_SHM AND APPLE)
+    get_filename_component(iceoryx_libdir "${ICEORYX_LIB}" DIRECTORY)
+    set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_RPATH};${iceoryx_libdir}")
+  endif()
+endif()
+
+# ones that linger in the sources
+# - DDS_HAS_BANDWIDTH_LIMITING
+# - DDS_HAS_NETWORK_CHANNELS
+
+# OpenSSL is huge, raising the RSS by 1MB or so, and moreover find_package(OpenSSL) causes
+# trouble on some older CMake versions that otherwise work fine, so provide an option to avoid
+# all OpenSSL related things.
+#
+# Historically the option was DDSC_ENABLE_OPENSSL so make some allowance for those who are
+# currently relying on it.
+set(ENABLE_SSL "AUTO" CACHE STRING "Enable OpenSSL support")
+set_property(CACHE ENABLE_SSL PROPERTY STRINGS ON OFF AUTO)
+if(ENABLE_SSL)
+  if(NOT ENABLE_SSL STREQUAL "AUTO")
+    find_package(OpenSSL REQUIRED)
+  else()
+    find_package(OpenSSL QUIET)
+    if(OPENSSL_FOUND)
+      message(STATUS "Building with OpenSSL support")
+      set(ENABLE_SSL "ON")
+    else()
+      message(STATUS "Building without OpenSSL support")
+      set(ENABLE_SSL "OFF")
+    endif()
+  endif()
+endif()
+
+if(NOT ENABLE_SECURITY)
+  message(STATUS "Building without OMG DDS Security support")
+endif()
+
+if(BUILD_TESTING)
+  add_subdirectory(ucunit)
+endif()
+add_subdirectory(tools)
+add_subdirectory(ddsrt)
+if(BUILD_IDLC)
+  add_subdirectory(idl)
+endif()
+add_subdirectory(security)
+add_subdirectory(core)
+
+if(BUILD_DOCS)
+  set(DOXYGEN_GENERATE_HTML NO)
+  set(DOXYGEN_GENERATE_XML YES)
+  set(DOXYGEN_OPTIMIZE_OUTPUT_FOR_C YES)
+  set(DOXYGEN_STRIP_FROM_PATH "core/ddsc/include/dds/" "ddsrt/include/dds/")
+  set(DOXYGEN_EXCLUDE_PATTERNS "*/tests/*" "*/xtests/*")
+  set(DOXYGEN_MACRO_EXPANSION YES)
+  set(DOXYGEN_WARN_NO_PARAMDOC YES)
+  set(DOXYGEN_PREDEFINED
+    "__restrict="
+    "__attribute__="
+    "__declspec(x)="
+    "DDS_EXPORT="
+    "DDS_INLINE_EXPORT="
+    "DDS_DEPRECATED_EXPORT="
+    "DDSRT_STATIC_ASSERT(x)="
+    "DOXYGEN_SHOULD_SKIP_THIS=1"
+    "ddsrt_attribute_warn_unused_result="
+    "ddsrt_attribute_malloc="
+    "ddsrt_nonnull(x)=")
+  find_package(Doxygen REQUIRED)
+  doxygen_add_docs(ddsc_api_docs "core/ddsc/include/dds/" "ddsrt/include/dds/ddsrt/retcode.h")
+endif()
+
+
+===== FILE: ./cyclonedds/src/core/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include (GenerateExportHeader)
+
+if (BUILD_SHARED_LIBS OR NOT DEFINED BUILD_SHARED_LIBS)
+  add_library(ddsc SHARED "")
+else()
+  add_library(ddsc)
+endif()
+
+set_property(TARGET ddsc PROPERTY C_VISIBILITY_PRESET hidden)
+
+if("${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
+  target_link_libraries(ddsc PRIVATE dbghelp)
+endif()
+
+if(ENABLE_SSL AND OPENSSL_FOUND)
+  target_link_libraries(ddsc PRIVATE OpenSSL::SSL)
+  if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    set_target_properties(ddsc PROPERTIES LINK_FLAGS "/ignore:4099")
+  endif()
+endif()
+
+if(ENABLE_LTO)
+  include(CheckIPOSupported)
+  check_ipo_supported(RESULT ipo_supported OUTPUT error)
+  if(ipo_supported)
+    if(ANDROID AND "${CMAKE_ANDROID_ARCH_ABI}" STREQUAL "armeabi-v7a")
+      # clang android LTO bug (only armv7 affected)
+      # https://stackoverflow.com/questions/56238019/linker-error-when-enabling-link-time-optimization-in-ndk
+      # Fixed in newer clang versions: https://reviews.llvm.org/D79919
+      # But fixed here to keep supported android api level as low as possible
+      # Tested with android ndk v20.0.5594570 (android api 29)
+      set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -flto=full")
+    else()
+      set_property(TARGET ddsc PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+      set_property(TARGET ddsc PROPERTY INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE)
+      #-flto and debugging info do not seem to go well together
+      #set_property(TARGET ddsc PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE)
+    endif()
+  endif()
+endif()
+
+# Support the OMG DDS Security within ddsc adds quite a bit of code.
+if(ENABLE_SECURITY)
+  target_link_libraries(ddsc PRIVATE security_core)
+  target_include_directories(
+    ddsc PUBLIC
+    $<BUILD_INTERFACE:$<TARGET_PROPERTY:security_api,INTERFACE_INCLUDE_DIRECTORIES>>)
+endif()
+
+if(ENABLE_SHM)
+  target_link_libraries(ddsc PRIVATE iceoryx_binding_c::iceoryx_binding_c)
+endif()
+
+include(ddsi/CMakeLists.txt)
+include(ddsc/CMakeLists.txt)
+
+add_coverage(ddsc)
+target_link_libraries(ddsc PRIVATE "$<BUILD_INTERFACE:ddsrt>")
+target_compile_definitions(
+  ddsc PUBLIC
+  $<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_COMPILE_DEFINITIONS>>)
+target_include_directories(
+  ddsc PUBLIC
+  $<BUILD_INTERFACE:$<TARGET_PROPERTY:ddsrt,INTERFACE_INCLUDE_DIRECTORIES>>)
+
+# SOVERSION should increase on incompatible ABI change
+set_target_properties(ddsc PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
+
+# define target property to indicate if Cyclone DDS is compiled with SHM support
+define_property(TARGET
+    PROPERTY SHM_SUPPORT_IS_AVAILABLE
+    BRIEF_DOCS "Indicator whether SHM support is available with current Cyclone DDS build configuration."
+    FULL_DOCS "Indicator whether SHM support is available with current Cyclone DDS build configuration."
+    )
+set_target_properties(ddsc PROPERTIES
+    SHM_SUPPORT_IS_AVAILABLE "${ENABLE_SHM}")
+set_target_properties(ddsc PROPERTIES EXPORT_PROPERTIES
+    "SHM_SUPPORT_IS_AVAILABLE")
+
+# define target property to indicate if Cyclone DDS is compiled with type discovery
+define_property(TARGET
+    PROPERTY TYPE_DISCOVERY_IS_AVAILABLE
+    BRIEF_DOCS "Indicator whether type discovery is available with current Cyclone DDS build configuration."
+    FULL_DOCS "Indicator whether type discovery is available with current Cyclone DDS build configuration."
+    )
+set_property(
+    TARGET ddsc
+    APPEND PROPERTY TYPE_DISCOVERY_IS_AVAILABLE "${ENABLE_TYPE_DISCOVERY}")
+set_property(
+    TARGET ddsc
+    APPEND PROPERTY EXPORT_PROPERTIES "TYPE_DISCOVERY_IS_AVAILABLE")
+
+# define target property to indicate if Cyclone DDS is compiled with topic discovery
+define_property(TARGET
+    PROPERTY TOPIC_DISCOVERY_IS_AVAILABLE
+    BRIEF_DOCS "Indicator whether topic discovery is available with current Cyclone DDS build configuration."
+    FULL_DOCS "Indicator whether topic discovery is available with current Cyclone DDS build configuration."
+    )
+set_property(
+    TARGET ddsc
+    APPEND PROPERTY TOPIC_DISCOVERY_IS_AVAILABLE "${ENABLE_TOPIC_DISCOVERY}")
+set_property(
+    TARGET ddsc
+    APPEND PROPERTY EXPORT_PROPERTIES "TOPIC_DISCOVERY_IS_AVAILABLE")
+
+# Create a pseudo-target that other targets (i.e. examples, tests) can depend
+# on and can also be provided as import-target by a package-file when building
+# those targets outside the regular Cyclone build-tree (i.e. the installed tree)
+add_library(${PROJECT_NAME}::ddsc ALIAS ddsc)
+
+install(
+  TARGETS ddsc
+  EXPORT "${PROJECT_NAME}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT lib
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT lib
+)
+if (INSTALL_PDB)
+  install(FILES $<TARGET_PDB_FILE:ddsc>
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT dev
+    OPTIONAL
+  )
+endif()
+
+if(BUILD_TESTING AND BUILD_IDLC)
+  add_subdirectory(xtests)
+endif()
+
+
+===== FILE: ./cyclonedds/src/core/ddsc/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+
+prepend(srcs_ddsc "${CMAKE_CURRENT_LIST_DIR}/src/"
+  dds_alloc.c
+  dds_builtin.c
+  dds_coherent.c
+  dds_participant.c
+  dds_reader.c
+  dds_writer.c
+  dds_init.c
+  dds_publisher.c
+  dds_rhc.c
+  dds_rhc_default.c
+  dds_domain.c
+  dds_instance.c
+  dds_qos.c
+  dds_handles.c
+  dds_entity.c
+  dds_matched.c
+  dds_querycond.c
+  dds_topic.c
+  dds_listener.c
+  dds_read.c
+  dds_waitset.c
+  dds_readcond.c
+  dds_guardcond.c
+  dds_statistics.c
+  dds_subscriber.c
+  dds_write.c
+  dds_whc.c
+  dds_whc_builtintopic.c
+  dds_serdata_builtintopic.c
+  dds_sertype_builtintopic.c
+  dds_data_allocator.c
+  dds_loan.c)
+
+if(ENABLE_SHM)
+  list(APPEND srcs_ddsc "${CMAKE_CURRENT_LIST_DIR}/src/shm_monitor.c")
+endif()
+
+prepend(hdrs_private_ddsc "${CMAKE_CURRENT_LIST_DIR}/src/"
+  dds__alloc.h
+  dds__builtin.h
+  dds__domain.h
+  dds__handles.h
+  dds__entity.h
+  dds__init.h
+  dds__listener.h
+  dds__participant.h
+  dds__publisher.h
+  dds__qos.h
+  dds__querycond.h
+  dds__readcond.h
+  dds__guardcond.h
+  dds__reader.h
+  dds__rhc_default.h
+  dds__statistics.h
+  dds__subscriber.h
+  dds__topic.h
+  dds__types.h
+  dds__write.h
+  dds__writer.h
+  dds__whc.h
+  dds__whc_builtintopic.h
+  dds__serdata_builtintopic.h
+  dds__get_status.h
+  dds__data_allocator.h)
+
+prepend(hdrs_public_ddsc "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/include>$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>/dds/"
+  dds.h
+  ddsc/dds_public_error.h
+  ddsc/dds_public_impl.h
+  ddsc/dds_public_listener.h
+  ddsc/dds_public_qos.h
+  ddsc/dds_public_qosdefs.h
+  ddsc/dds_public_status.h
+  ddsc/dds_statistics.h
+  ddsc/dds_rhc.h
+  ddsc/dds_internal_api.h
+  ddsc/dds_opcodes.h
+  ddsc/dds_data_allocator.h
+  ddsc/dds_loan_api.h)
+
+if(ENABLE_SHM)
+  list(APPEND hdrs_private_ddsc "${CMAKE_CURRENT_LIST_DIR}/src/shm__monitor.h")
+endif()
+
+generate_export_header(
+  ddsc BASE_NAME DDS EXPORT_FILE_NAME include/dds/export.h)
+
+target_sources(ddsc
+  PRIVATE
+    ${srcs_ddsc}
+    ${hdrs_private_ddsc}
+  PUBLIC
+    ${hdrs_public_ddsc}
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>/dds/export.h")
+
+target_include_directories(ddsc
+  PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/include>"
+  PRIVATE
+    "${CMAKE_CURRENT_LIST_DIR}/src"
+  INTERFACE
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+
+install(
+  DIRECTORY
+      "${CMAKE_CURRENT_LIST_DIR}/include/"
+      "${CMAKE_CURRENT_BINARY_DIR}/include/"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+  COMPONENT dev)
+
+# TODO: improve test inclusion.
+if((BUILD_TESTING) AND (BUILD_IDLC) AND ((NOT DEFINED MSVC_VERSION) OR (MSVC_VERSION GREATER "1800")))
+  add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/tests")
+endif()
+
+
+===== FILE: ./cyclonedds/src/core/ddsc/tests/CMakeLists.txt =====
+#
+# Copyright(c) 2006 to 2022 ZettaScale Technology and others
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+#
+include(CUnit)
+
+idlc_generate(TARGET RoundTrip FILES RoundTrip.idl)
+idlc_generate(TARGET Space FILES Space.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET TypesArrayKey FILES TypesArrayKey.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET WriteTypes FILES WriteTypes.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET InstanceHandleTypes FILES InstanceHandleTypes.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET RWData FILES RWData.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET CreateWriter FILES CreateWriter.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET DataRepresentationTypes FILES DataRepresentationTypes.idl WARNINGS no-implicit-extensibility)
+idlc_generate(TARGET MinXcdrVersion FILES MinXcdrVersion.idl)
+idlc_generate(TARGET CdrStreamOptimize FILES CdrStreamOptimize.idl WARNINGS no-implicit-extensibility)
+if(ENABLE_TYPE_DISCOVERY)
+  idlc_generate(TARGET XSpace FILES XSpace.idl XSpaceEnum.idl XSpaceMustUnderstand.idl XSpaceTypeConsistencyEnforcement.idl WARNINGS no-implicit-extensibility no-inherit-appendable)
+  idlc_generate(TARGET XSpaceNoTypeInfo FILES XSpaceNoTypeInfo.idl NO_TYPE_INFO WARNINGS no-implicit-extensibility)
+  idlc_generate(TARGET TypeBuilderTypes FILES TypeBuilderTypes.idl WARNINGS no-implicit-extensibility)
+endif()
+
+set(ddsc_test_sources
+    "asymdisconnect.c"
+    "basic.c"
+    "builtin_topics.c"
+    "cdr.c"
+    "config.c"
+    "data_avail_stress.c"
+    "destorder.c"
+    "discstress.c"
+    "dispose.c"
+    "domain.c"
+    "domain_torture.c"
+    "entity_api.c"
+    "entity_hierarchy.c"
+    "entity_status.c"
+    "err.c"
+    "filter.c"
+    "instance_get_key.c"
+    "instance_handle.c"
+    "listener.c"
+    "liveliness.c"
+    "loan.c"
+    "multi_sertopic.c"
+    "participant.c"
+    "pp_lease_dur.c"
+    "publisher.c"
+    "qos.c"
+    "qosmatch.c"
+    "querycondition.c"
+    "guardcondition.c"
+    "readcondition.c"
+    "reader.c"
+    "reader_iterator.c"
+    "read_instance.c"
+    "register.c"
+    "subscriber.c"
+    "take_instance.c"
+    "time.c"
+    "topic.c"
+    "topic_find_local.c"
+    "transientlocal.c"
+    "types.c"
+    "uninitialized.c"
+    "unregister.c"
+    "unsupported.c"
+    "userdata.c"
+    "waitset.c"
+    "waitset_torture.c"
+    "whc.c"
+    "write.c"
+    "write_various_types.c"
+    "writer.c"
+    "test_util.c"
+    "test_util.h"
+    "test_common.h"
+    "test_common.c"
+    "test_oneliner.c"
+    "test_oneliner.h"
+    "cdrstream.c")
+
+if(ENABLE_LIFESPAN)
+  list(APPEND ddsc_test_sources "lifespan.c")
+endif()
+
+if(ENABLE_DEADLINE_MISSED)
+  list(APPEND ddsc_test_sources "deadline.c")
+endif()
+
+if(ENABLE_TYPE_DISCOVERY)
+  list(APPEND ddsc_test_sources
+    "xtypes.c"
+    "data_representation.c"
+    "typebuilder.c")
+endif()
+
+if(ENABLE_TOPIC_DISCOVERY)
+  list(APPEND ddsc_test_sources
+    "typelookup.c"
+    "topic_discovery.c"
+    "topic_find_global.c")
+endif()
+
+add_cunit_executable(cunit_ddsc ${ddsc_test_sources})
+target_include_directories(
+  cunit_ddsc PRIVATE
+  "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src/include/>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsc/src>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsi/include>")
+if(ENABLE_SHM)
+  target_include_directories(
+    cunit_ddsc PRIVATE
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+endif()
+
+target_link_libraries(cunit_ddsc PRIVATE
+  RoundTrip Space TypesArrayKey WriteTypes InstanceHandleTypes RWData CreateWriter DataRepresentationTypes MinXcdrVersion CdrStreamOptimize ddsc)
+
+if(ENABLE_TYPE_DISCOVERY)
+  target_link_libraries(cunit_ddsc PRIVATE
+  XSpace XSpaceNoTypeInfo TypeBuilderTypes)
+endif()
+
+# Setup environment for config-tests
+get_test_property(CUnit_ddsc_config_simple_udp ENVIRONMENT CUnit_ddsc_config_simple_udp_env)
+set(CUnit_ddsc_config_simple_udp_file "${CMAKE_CURRENT_LIST_DIR}/config_simple_udp.xml")
+set(CUnit_ddsc_config_simple_udp_uri "file://${CUnit_ddsc_config_simple_udp_file}")
+set(CUnit_ddsc_config_simple_udp_max_participants "0")
+set(CUnit_ddsc_config_simple_udp_env "CYCLONEDDS_URI=${CUnit_ddsc_config_simple_udp_uri};MAX_PARTICIPANTS=${CUnit_ddsc_config_simple_udp_max_participants};${CUnit_ddsc_config_simple_udp_env}")
+set_tests_properties(
+	CUnit_ddsc_config_simple_udp
+	PROPERTIES
+		REQUIRED_FILES ${CUnit_ddsc_config_simple_udp_file}
+		ENVIRONMENT "${CUnit_ddsc_config_simple_udp_env}")
+
+configure_file("config_env.h.in" "config_env.h" @ONLY)
+
+add_executable(oneliner
+  "oneliner.c"
+  "test_oneliner.c"
+  "test_oneliner.h"
+  "test_util.c"
+  "test_util.h")
+target_include_directories(
+  oneliner PRIVATE
+  "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src/include/>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsc/src>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsi/include>")
+
+if(ENABLE_SHM)
+  target_include_directories(
+    oneliner PRIVATE
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+endif()
+
+target_link_libraries(oneliner PRIVATE RoundTrip Space ddsc)
+
+# Iceoryx itself isn't really supported yet on Windows, so it
+# better not be part of the tests.  That also saves us from
+# having to figure out now how to start/stop RouDi on Windows.
+if(ENABLE_SHM AND NOT DEFINED ENV{COLCON})
+  idlc_generate(TARGET Array100 FILES Array100.idl WARNINGS no-implicit-extensibility)
+  idlc_generate(TARGET DynamicData FILES DynamicData.idl WARNINGS no-implicit-extensibility)
+
+  add_cunit_executable(cunit_ddsc_iox
+    "iceoryx.c"
+    "test_util.c"
+    "test_util.h")
+  target_include_directories(
+    cunit_ddsc_iox PRIVATE
+    "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src/include/>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsc/src>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsi/include>"
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+
+  target_link_libraries(cunit_ddsc_iox PRIVATE RoundTrip Space Array100 DynamicData ddsc)
+
+  add_cunit_executable(cunit_ddsc_shm_serialization
+    "test_shm_serialization.c"
+    "test_util.c"
+    "test_util.h")
+  target_include_directories(
+    cunit_ddsc_shm_serialization PRIVATE
+    "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src/include/>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsc/src>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../ddsi/include>"
+    "$<BUILD_INTERFACE:$<TARGET_PROPERTY:iceoryx_binding_c::iceoryx_binding_c,INTERFACE_INCLUDE_DIRECTORIES>>")
+
+  target_link_libraries(cunit_ddsc_shm_serialization PRIVATE RoundTrip Space DynamicData ddsc)
+
+  # We need to start RouDi, so we need to find it
+  find_program(ICEORYX_ROUDI iox-roudi REQUIRED)
+
+  # The run-time library paths aren't set in iox-roudi so we need to set
+  # (DY)LD_LIBRARY_PATH.  CTest can't start a daemon, so we have to use
+  # a wrapper to start a process, for which bash makes the most sense
+  # when targetting just Linux and macOS.  However, that means macOS
+  # will strip DYLD_LIBRARY_PATH from the environment and therefore we
+  # cannot rely on "set_test_library_paths".
+  find_library(ICEORYX_LIB iceoryx_binding_c)
+  get_filename_component(ICEORYX_LIB_PATH ${ICEORYX_LIB} DIRECTORY)

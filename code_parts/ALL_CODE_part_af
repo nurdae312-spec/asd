@@ -1,0 +1,3000 @@
+        quat = low_state.imu_state.quaternion  # [w, x, y, z]
+        proj_grav = self.quaternion_to_gravity(quat)
+        proj_grav *= scales['projected_gravity']
+
+        # 3. Velocity commands (already scaled by remote handler)
+        vel_cmds = velocity_commands.astype(np.float32) * scales['velocity_commands']
+
+        # 4. Joint positions relative to default
+        joint_pos = np.zeros(self.num_joints, dtype=np.float32)
+        joint_vel = np.zeros(self.num_joints, dtype=np.float32)
+
+        for isaac_idx, sdk_idx in enumerate(self.config.JOINT_IDS_MAP):
+            joint_pos[isaac_idx] = low_state.motor_state[sdk_idx].q
+            joint_vel[isaac_idx] = low_state.motor_state[sdk_idx].dq
+
+        # Relative position (current - default)
+        joint_pos_rel = (joint_pos - self.config.DEFAULT_JOINT_POS) * scales['joint_pos_rel']
+        joint_vel_rel = joint_vel * scales['joint_vel_rel']
+
+        # 5. Last action (scaled)
+        last_action_scaled = self.last_action * scales['last_action']
+
+        # Concatenate single frame
+        frame = np.concatenate([
+            base_ang_vel,
+            proj_grav,
+            vel_cmds,
+            joint_pos_rel,
+            joint_vel_rel,
+            last_action_scaled
+        ])
+
+        # Add to history
+        self.history.append(frame)
+
+        # Flatten history (oldest to newest)
+        observation = np.concatenate(list(self.history))
+
+        return observation
+
+    def update_last_action(self, action: np.ndarray) -> None:
+        """Store action for next observation."""
+        self.last_action = action.copy()
+
+    def reset(self) -> None:
+        """Reset history buffer."""
+        self.history.clear()
+        for _ in range(self.history_length):
+            self.history.append(np.zeros(self.obs_dim_per_frame, dtype=np.float32))
+        self.last_action = np.zeros(self.num_joints, dtype=np.float32)
+
+
+# ============================================================================
+# MAIN CONTROLLER
+# ============================================================================
+class G1Controller:
+    """Main controller for G1 robot with ONNX policy."""
+
+    # State machine states
+    STATE_PASSIVE = 0
+    STATE_DAMPING = 1
+    STATE_AI_ACTIVE = 2
+
+    def __init__(
+        self,
+        model_path: str,
+        config,
+        interface: str = "eth0",
+        domain_id: int = 0,
+        use_gpu: bool = True
+    ):
+        """
+        Initialize G1 controller.
+
+        Args:
+            model_path: Path to ONNX policy file
+            config: G1Config29DOF or G1Config23DOF
+            interface: Network interface (eth0 for robot, lo for simulation)
+            domain_id: DDS domain (0 for robot, 1 for simulation)
+            use_gpu: Use GPU for inference
+        """
+        self.config = config
+        self.model_path = model_path
+
+        # State
+        self.state = self.STATE_PASSIVE
+        self.low_state: Optional[LowState_] = None
+        self.remote = RemoteController()
+        self.mode_machine = 0
+        self.mode_machine_updated = False
+
+        # Components
+        self.policy = PolicyRunner(model_path, use_gpu)
+        self.obs_builder = ObservationBuilder(config)
+        self.crc = CRC()
+
+        # Command message
+        self.low_cmd = unitree_hg_msg_dds__LowCmd_()
+
+        # Initialize DDS
+        print(f"[G1Controller] Initializing DDS on {interface}, domain {domain_id}")
+        ChannelFactoryInitialize(domain_id, interface)
+
+        # Create publisher and subscribers
+        self.pub_cmd = ChannelPublisher("rt/lowcmd", LowCmd_)
+        self.pub_cmd.Init()
+
+        self.sub_state = ChannelSubscriber("rt/lowstate", LowState_)
+        self.sub_state.Init(self._state_callback, 10)
+
+        # Timing
+        self.dt = config.CONTROL_DT
+        self.running = True
+
+        # Graceful shutdown
+        signal.signal(signal.SIGINT, self._signal_handler)
+        signal.signal(signal.SIGTERM, self._signal_handler)
+
+        print("[G1Controller] Initialized. Waiting for robot state...")
+
+    def _signal_handler(self, signum, frame):
+        """Handle shutdown signals."""
+        print("\n[G1Controller] Shutdown requested...")
+        self.running = False
+
+    def _state_callback(self, msg: LowState_) -> None:
+        """Callback for LowState messages."""
+        self.low_state = msg
+
+        # Get mode_machine on first message
+        if not self.mode_machine_updated:
+            self.mode_machine = msg.mode_machine
+            self.mode_machine_updated = True
+            print(f"[G1Controller] Connected! mode_machine={self.mode_machine}")
+
+        # Parse remote controller
+        self.remote.parse(bytes(msg.wireless_remote))
+
+    def _process_remote(self) -> np.ndarray:
+        """
+        Process remote controller input.
+
+        Returns:
+            Velocity commands [vx, vy, wz]
+        """
+        limits = self.config.VEL_LIMITS
+
+        # Map stick to velocity (ly=forward, lx=strafe, rx=yaw)
+        vx = self.remote.ly * limits['lin_vel_x'][1]  # Forward
+        vy = self.remote.lx * limits['lin_vel_y'][1]  # Strafe
+        wz = self.remote.rx * limits['ang_vel_z'][1]  # Yaw
+
+        # Clip to limits
+        vx = np.clip(vx, limits['lin_vel_x'][0], limits['lin_vel_x'][1])
+        vy = np.clip(vy, limits['lin_vel_y'][0], limits['lin_vel_y'][1])
+        wz = np.clip(wz, limits['ang_vel_z'][0], limits['ang_vel_z'][1])
+
+        return np.array([vx, vy, wz], dtype=np.float32)
+
+    def _send_damping_cmd(self) -> None:
+        """Send damping command (safe mode)."""
+        self.low_cmd.mode_pr = 0
+        self.low_cmd.mode_machine = self.mode_machine
+
+        for i in range(self.config.NUM_JOINTS):
+            sdk_idx = self.config.JOINT_IDS_MAP[i] if i < len(self.config.JOINT_IDS_MAP) else i
+            self.low_cmd.motor_cmd[sdk_idx].mode = 1
+            self.low_cmd.motor_cmd[sdk_idx].q = 0.0
+            self.low_cmd.motor_cmd[sdk_idx].dq = 0.0
+            self.low_cmd.motor_cmd[sdk_idx].tau = 0.0
+            self.low_cmd.motor_cmd[sdk_idx].kp = 0.0
+            self.low_cmd.motor_cmd[sdk_idx].kd = self.config.DAMPING_KD
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.pub_cmd.Write(self.low_cmd)
+
+    def _send_ai_cmd(self, target_positions: np.ndarray) -> None:
+        """
+        Send AI policy command.
+
+        Args:
+            target_positions: Target joint positions (Isaac Lab order)
+        """
+        self.low_cmd.mode_pr = 0
+        self.low_cmd.mode_machine = self.mode_machine
+
+        for isaac_idx in range(self.config.NUM_JOINTS):
+            sdk_idx = self.config.JOINT_IDS_MAP[isaac_idx]
+
+            # Clip to joint limits
+            pos = np.clip(
+                target_positions[isaac_idx],
+                self.config.JOINT_LIMITS_LOW[sdk_idx] if hasattr(self.config, 'JOINT_LIMITS_LOW') else -3.14,
+                self.config.JOINT_LIMITS_HIGH[sdk_idx] if hasattr(self.config, 'JOINT_LIMITS_HIGH') else 3.14
+            )
+
+            self.low_cmd.motor_cmd[sdk_idx].mode = 1
+            self.low_cmd.motor_cmd[sdk_idx].q = float(pos)
+            self.low_cmd.motor_cmd[sdk_idx].dq = 0.0
+            self.low_cmd.motor_cmd[sdk_idx].tau = 0.0
+            self.low_cmd.motor_cmd[sdk_idx].kp = float(self.config.STIFFNESS[sdk_idx])
+            self.low_cmd.motor_cmd[sdk_idx].kd = float(self.config.DAMPING[sdk_idx])
+
+        self.low_cmd.crc = self.crc.Crc(self.low_cmd)
+        self.pub_cmd.Write(self.low_cmd)
+
+    def run(self) -> None:
+        """Main control loop."""
+        print("[G1Controller] Entering control loop...")
+        print("[G1Controller] Controls:")
+        print("  - Hold L2: Dead Man's Switch (enables motors)")
+        print("  - L1 + B: Activate AI policy")
+        print("  - L1 + A: Return to damping")
+        print("  - Left stick: Move (forward/back/strafe)")
+        print("  - Right stick: Rotate (yaw)")
+        print()
+
+        loop_count = 0
+
+        while self.running:
+            loop_start = time.time()
+
+            # Wait for first state message
+            if self.low_state is None:
+                time.sleep(0.1)
+                continue
+
+            # === STATE MACHINE ===
+
+            # Check dead man's switch (L2)
+            l2_held = self.remote.l2 == 1
+
+            if not l2_held:
+                # L2 released -> go to passive (don't send commands)
+                if self.state != self.STATE_PASSIVE:
+                    print("[STATE] -> PASSIVE (L2 released)")
+                    self.state = self.STATE_PASSIVE
+                    self.obs_builder.reset()
+
+            else:
+                # L2 held -> check for mode transitions
+
+                # L1 + B -> Activate AI
+                if self.remote.l1 and self.remote.b:
+                    if self.state != self.STATE_AI_ACTIVE:
+                        print("[STATE] -> AI_ACTIVE")
+                        self.state = self.STATE_AI_ACTIVE
+                        self.obs_builder.reset()
+
+                # L1 + A -> Back to damping
+                elif self.remote.l1 and self.remote.a:
+                    if self.state != self.STATE_DAMPING:
+                        print("[STATE] -> DAMPING")
+                        self.state = self.STATE_DAMPING
+
+                # Default when just holding L2: damping
+                elif self.state == self.STATE_PASSIVE:
+                    print("[STATE] -> DAMPING (L2 held)")
+                    self.state = self.STATE_DAMPING
+
+            # === EXECUTE STATE ===
+
+            if self.state == self.STATE_PASSIVE:
+                # Do nothing, let robot's internal controller handle
+                status_str = "PASSIVE"
+
+            elif self.state == self.STATE_DAMPING:
+                self._send_damping_cmd()
+                status_str = "DAMPING"
+
+            elif self.state == self.STATE_AI_ACTIVE:
+                # Get velocity commands from remote
+                vel_cmds = self._process_remote()
+
+                # Build observation
+                observation = self.obs_builder.build(self.low_state, vel_cmds)
+
+                # Run policy
+                raw_action = self.policy.infer(observation)
+
+                # Check for NaN (safety)
+                if np.any(np.isnan(raw_action)):
+                    print("[ERROR] NaN in policy output! Emergency stop.")
+                    self.state = self.STATE_DAMPING
+                    self._send_damping_cmd()
+                    continue
+
+                # Convert action to target positions
+                # target = raw_action * scale + offset
+                target_positions = raw_action * self.config.ACTION_SCALE + self.config.ACTION_OFFSET
+
+                # Update last action for next observation
+                self.obs_builder.update_last_action(raw_action)
+
+                # Send command
+                self._send_ai_cmd(target_positions)
+
+                status_str = f"AI | vx={vel_cmds[0]:.2f} vy={vel_cmds[1]:.2f} wz={vel_cmds[2]:.2f}"
+
+            # === LOGGING ===
+            loop_count += 1
+            if loop_count % 50 == 0:  # Every 1 second at 50Hz
+                print(f"[{status_str}] L2={self.remote.l2} L1={self.remote.l1} "
+                      f"A={self.remote.a} B={self.remote.b}")
+
+            # === TIMING ===
+            elapsed = time.time() - loop_start
+            sleep_time = self.dt - elapsed
+            if sleep_time > 0:
+                time.sleep(sleep_time)
+
+        # Shutdown
+        print("[G1Controller] Sending final damping command...")
+        self._send_damping_cmd()
+        print("[G1Controller] Shutdown complete.")
+
+
+# ============================================================================
+# MAIN
+# ============================================================================
+def main():
+    parser = argparse.ArgumentParser(
+        description="Deploy ONNX policy to G1 robot",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+    # Real robot (on PC2/Jetson)
+    python deploy_g1.py --model policy.onnx --interface eth0 --domain_id 0
+
+    # Simulation (MuJoCo on localhost)
+    python deploy_g1.py --model policy.onnx --interface lo --domain_id 1
+
+    # G1-23DOF robot
+    python deploy_g1.py --model policy.onnx --interface eth0 --robot g1_23
+        """
+    )
+
+    parser.add_argument(
+        "--model", "-m",
+        type=str,
+        required=True,
+        help="Path to ONNX policy file"
+    )
+
+    parser.add_argument(
+        "--interface", "-i",
+        type=str,
+        default="eth0",
+        help="Network interface (eth0 for robot, lo for simulation)"
+    )
+
+    parser.add_argument(
+        "--domain_id", "-d",
+        type=int,
+        default=0,
+        help="DDS domain ID (0 for robot, 1 for simulation)"
+    )
+
+    parser.add_argument(
+        "--robot", "-r",
+        type=str,
+        default="g1_29",
+        choices=["g1_29", "g1_23"],
+        help="Robot type: g1_29 (29-DOF) or g1_23 (23-DOF)"
+    )
+
+    parser.add_argument(
+        "--cpu",
+        action="store_true",
+        help="Force CPU inference (default: try GPU first)"
+    )
+
+    args = parser.parse_args()
+
+    # Select config
+    if args.robot == "g1_29":
+        config = G1Config29DOF
+        print("[Config] Using G1-29DOF configuration")
+    else:
+        config = G1Config23DOF
+        print("[Config] Using G1-23DOF configuration")
+
+    # Create and run controller
+    controller = G1Controller(
+        model_path=args.model,
+        config=config,
+        interface=args.interface,
+        domain_id=args.domain_id,
+        use_gpu=not args.cpu
+    )
+
+    controller.run()
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./deploy_scripts/g1_config.py =====
+"""
+G1 Robot Configuration for ONNX Policy Deployment
+=================================================
+
+Parameters extracted from:
+- unitree_rl_lab/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml
+- unitree_sdk2_python/example/g1/low_level/g1_low_level_example.py
+
+Two versions: G1-29DOF (full) and G1-23DOF (simplified, without wrist pitch/yaw and waist roll/pitch)
+"""
+
+import numpy as np
+
+
+class G1Config29DOF:
+    """Configuration for G1 robot with 29 DOF (full version)"""
+
+    # =====================================================
+    # JOINT MAPPING: Isaac Lab Index -> SDK Motor Slot
+    # =====================================================
+    # SDK motor slots: 0-5 (left leg), 6-11 (right leg), 12 (waist yaw),
+    # 13-14 (waist roll/pitch), 15-21 (left arm), 22-28 (right arm)
+
+    NUM_JOINTS = 29
+    JOINT_IDS_MAP = np.array([
+        0, 6, 12,    # left hip roll, right hip roll, waist yaw
+        1, 7, 13,    # left hip pitch, right hip pitch, waist roll
+        2, 8, 14,    # left hip yaw, right hip yaw, waist pitch
+        3, 9,        # left knee, right knee
+        15, 22,      # left shoulder pitch, right shoulder pitch
+        4, 10,       # left ankle pitch, right ankle pitch
+        16, 23,      # left shoulder roll, right shoulder roll
+        5, 11,       # left ankle roll, right ankle roll
+        17, 24,      # left shoulder yaw, right shoulder yaw
+        18, 25,      # left elbow, right elbow
+        19, 26,      # left wrist roll, right wrist roll
+        20, 27,      # left wrist pitch, right wrist pitch
+        21, 28       # left wrist yaw, right wrist yaw
+    ], dtype=np.int32)
+
+    # =====================================================
+    # DEFAULT JOINT POSITIONS (Isaac Lab order, radians)
+    # =====================================================
+    # Robot stands in this pose when no policy is active
+    DEFAULT_JOINT_POS = np.array([
+        -0.1, -0.1,  # left/right hip roll
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,  # various joints
+        0.3, 0.3, 0.3, 0.3,  # knee and ankle
+        -0.2, -0.2,  # waist roll/pitch
+        0.25, -0.25,  # shoulder pitch
+        0.0, 0.0, 0.0, 0.0,  # shoulder roll/yaw
+        0.97, 0.97,  # elbow
+        0.15, -0.15,  # wrist roll
+        0.0, 0.0, 0.0, 0.0  # wrist pitch/yaw
+    ], dtype=np.float32)
+
+    # =====================================================
+    # ACTION SCALING
+    # =====================================================
+    # Policy output is normalized [-1, 1], scaled by this factor
+    ACTION_SCALE = np.full(29, 0.25, dtype=np.float32)
+    ACTION_OFFSET = DEFAULT_JOINT_POS.copy()  # Same as default pos
+
+    # =====================================================
+    # OBSERVATION SCALING
+    # =====================================================
+    OBS_SCALES = {
+        'base_ang_vel': np.array([0.2, 0.2, 0.2], dtype=np.float32),
+        'projected_gravity': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'velocity_commands': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'joint_pos_rel': np.ones(29, dtype=np.float32),
+        'joint_vel_rel': np.full(29, 0.05, dtype=np.float32),
+        'last_action': np.ones(29, dtype=np.float32),
+    }
+
+    HISTORY_LENGTH = 5  # Number of frames to stack
+
+    # =====================================================
+    # CONTROL PARAMETERS
+    # =====================================================
+    CONTROL_DT = 0.02  # 50 Hz control loop
+
+    # Stiffness (Kp) for each joint (SDK order, 29 values)
+    # Higher for legs/waist, lower for arms
+    STIFFNESS = np.array([
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,   # Left leg (0-5)
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,   # Right leg (6-11)
+        200.0, 200.0, 200.0,                       # Waist (12-14)
+        40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, # Left arm (15-21)
+        40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0  # Right arm (22-28)
+    ], dtype=np.float32)
+
+    # Damping (Kd) for each joint (SDK order, 29 values)
+    DAMPING = np.array([
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,    # Left leg
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,    # Right leg
+        5.0, 5.0, 5.0,                    # Waist
+        10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0,  # Left arm
+        10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0   # Right arm
+    ], dtype=np.float32)
+
+    # Damping mode Kd (when L2 released)
+    DAMPING_KD = 5.0
+
+    # =====================================================
+    # VELOCITY COMMAND LIMITS
+    # =====================================================
+    VEL_LIMITS = {
+        'lin_vel_x': (-0.5, 1.0),   # Forward/backward (m/s)
+        'lin_vel_y': (-0.3, 0.3),   # Strafe (m/s)
+        'ang_vel_z': (-0.2, 0.2),   # Yaw rotation (rad/s)
+    }
+
+    # =====================================================
+    # JOINT LIMITS (radians) - for safety clipping
+    # =====================================================
+    JOINT_LIMITS_LOW = np.array([
+        -0.5, -0.5, -0.5, -2.0, -0.5, -0.5,  # Left leg
+        -0.5, -0.5, -0.5, -2.0, -0.5, -0.5,  # Right leg
+        -1.5, -0.5, -0.5,                     # Waist
+        -2.0, -1.5, -1.5, -2.5, -1.5, -1.5, -1.5,  # Left arm
+        -2.0, -1.5, -1.5, -2.5, -1.5, -1.5, -1.5   # Right arm
+    ], dtype=np.float32)
+
+    JOINT_LIMITS_HIGH = np.array([
+        0.5, 0.5, 0.5, 0.5, 0.5, 0.5,   # Left leg
+        0.5, 0.5, 0.5, 0.5, 0.5, 0.5,   # Right leg
+        1.5, 0.5, 0.5,                   # Waist
+        2.0, 1.5, 1.5, 0.5, 1.5, 1.5, 1.5,  # Left arm
+        2.0, 1.5, 1.5, 0.5, 1.5, 1.5, 1.5   # Right arm
+    ], dtype=np.float32)
+
+
+class G1Config23DOF:
+    """Configuration for G1 robot with 23 DOF (without wrist pitch/yaw and waist roll/pitch)"""
+
+    NUM_JOINTS = 23
+
+    # Removed joints from 29DOF:
+    # - waist_roll (13), waist_pitch (14)
+    # - left_wrist_pitch (20), left_wrist_yaw (21)
+    # - right_wrist_pitch (27), right_wrist_yaw (28)
+
+    JOINT_IDS_MAP = np.array([
+        0, 6, 12,    # left hip roll, right hip roll, waist yaw
+        1, 7,        # left hip pitch, right hip pitch
+        15, 22,      # left/right shoulder pitch
+        2, 8,        # left/right hip yaw
+        16, 23,      # left/right shoulder roll
+        3, 9,        # left/right knee
+        17, 24,      # left/right elbow pitch (labeled as such in 23dof)
+        4, 10,       # left/right ankle pitch
+        18, 25,      # left/right wrist pitch (wrist.y in 23dof)
+        5, 11,       # left/right ankle roll
+        19, 26       # left/right wrist roll (wrist.x in 23dof)
+    ], dtype=np.int32)
+
+    DEFAULT_JOINT_POS = np.array([
+        -0.1, -0.1,   # hip roll
+        0.0, 0.0, 0.0,
+        0.3, 0.3,     # knee
+        0.0, 0.0,
+        0.25, -0.25,  # shoulder pitch
+        0.3, 0.3,
+        0.0, 0.0,
+        -0.2, -0.2,   # ankle pitch
+        0.97, 0.97,   # elbow
+        0.0, 0.0,
+        0.15, -0.15   # wrist roll
+    ], dtype=np.float32)
+
+    ACTION_SCALE = np.full(23, 0.25, dtype=np.float32)
+    ACTION_OFFSET = DEFAULT_JOINT_POS.copy()
+
+    OBS_SCALES = {
+        'base_ang_vel': np.array([0.2, 0.2, 0.2], dtype=np.float32),
+        'projected_gravity': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'velocity_commands': np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        'joint_pos_rel': np.ones(23, dtype=np.float32),
+        'joint_vel_rel': np.full(23, 0.05, dtype=np.float32),
+        'last_action': np.ones(23, dtype=np.float32),
+    }
+
+    HISTORY_LENGTH = 5
+    CONTROL_DT = 0.02
+
+    STIFFNESS = np.array([
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,  # Left leg
+        100.0, 100.0, 100.0, 150.0, 40.0, 40.0,  # Right leg
+        200.0,                                    # Waist yaw only
+        40.0, 40.0, 40.0, 40.0, 40.0,            # Left arm (5 joints)
+        40.0, 40.0, 40.0, 40.0, 40.0             # Right arm (5 joints)
+    ], dtype=np.float32)
+
+    DAMPING = np.array([
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,  # Left leg
+        2.0, 2.0, 2.0, 4.0, 2.0, 2.0,  # Right leg
+        5.0,                            # Waist yaw
+        10.0, 10.0, 10.0, 10.0, 10.0,  # Left arm
+        10.0, 10.0, 10.0, 10.0, 10.0   # Right arm
+    ], dtype=np.float32)
+
+    DAMPING_KD = 5.0
+
+    VEL_LIMITS = {
+        'lin_vel_x': (-0.5, 1.0),
+        'lin_vel_y': (-0.3, 0.3),
+        'ang_vel_z': (-0.2, 0.2),
+    }
+
+
+class RemoteButtonBits:
+    """Button bit positions in wireless_remote data (for G1/H1 robots)"""
+    # Byte 2 (data1)
+    R1 = 0
+    L1 = 1
+    START = 2
+    SELECT = 3
+    R2 = 4
+    L2 = 5
+    F1 = 6
+    F3 = 7
+
+    # Byte 3 (data2)
+    A = 0
+    B = 1
+    X = 2
+    Y = 3
+    UP = 4
+    RIGHT = 5
+    DOWN = 6
+    LEFT = 7
+
+
+# Default config to use
+DefaultConfig = G1Config29DOF
+
+
+===== FILE: ./deploy_scripts/README.md =====
+# G1 Robot ONNX Policy Deployment
+
+Deploy trained RL policies from Isaac Lab to Unitree G1 robot.
+
+## Files
+
+| File | Purpose |
+|------|---------|
+| `deploy_g1.py` | Main controller script |
+| `g1_config.py` | Robot configuration (joint mapping, default poses, gains) |
+
+## Quick Start
+
+### 1. On your PC: Copy files to robot
+
+```bash
+# Copy deploy scripts and trained model
+scp -r deploy_scripts/ unitree@192.168.123.161:~/ai_control/
+scp path/to/policy.onnx unitree@192.168.123.161:~/ai_control/
+```
+
+### 2. On robot: Install dependencies (one time)
+
+```bash
+ssh unitree@192.168.123.161
+
+# Install ONNX runtime (GPU version for Jetson)
+pip install onnxruntime-gpu numpy
+
+# unitree_sdk2_python should already be installed
+# If not, see main CLAUDE.md for installation
+```
+
+### 3. On robot: Run controller
+
+```bash
+cd ~/ai_control
+
+# For real robot (domain_id=0, interface=eth0 or enp*)
+python deploy_g1.py --model policy.onnx --interface eth0 --domain_id 0
+
+# For simulation (MuJoCo, domain_id=1, interface=lo)
+python deploy_g1.py --model policy.onnx --interface lo --domain_id 1
+```
+
+## Controls
+
+| Action | Buttons |
+|--------|---------|
+| Enable motors | **Hold L2** (Dead Man's Switch) |
+| Activate AI policy | L1 + B |
+| Return to damping | L1 + A |
+| Move forward/back | Left stick Y |
+| Strafe left/right | Left stick X |
+| Rotate (yaw) | Right stick X |
+
+**IMPORTANT**: Robot only moves when L2 is held! Release L2 = immediate stop.
+
+## Testing Procedure (Safe)
+
+1. **Suspend the robot** using a hoist or support frame
+2. Start the controller:
+   ```bash
+   python deploy_g1.py --model policy.onnx --interface eth0
+   ```
+3. **Don't press anything** - console shows `PASSIVE`
+4. **Hold L2** - console shows `DAMPING`, joints become soft
+5. **L2 + L1 + B** - console shows `AI`, robot should move
+6. **Release L2** - robot stops immediately
+
+## Command Line Options
+
+```
+--model, -m     Path to ONNX policy file (required)
+--interface, -i Network interface (default: eth0)
+--domain_id, -d DDS domain ID (default: 0, use 1 for simulation)
+--robot, -r     Robot type: g1_29 or g1_23 (default: g1_29)
+--cpu           Force CPU inference (default: try GPU first)
+```
+
+## Simulation with MuJoCo
+
+Terminal 1 - Start MuJoCo:
+```bash
+cd unitree_mujoco/simulate/build
+./unitree_mujoco
+```
+
+Terminal 2 - Run controller:
+```bash
+cd deploy_scripts
+python deploy_g1.py --model policy.onnx --interface lo --domain_id 1
+```
+
+## Troubleshooting
+
+### "Lost connection!" or no state received
+
+- Check network connection: `ping 192.168.123.161`
+- Check DDS topics: `cyclonedds ps`
+- Make sure domain_id matches (0 for robot, 1 for simulation)
+- Try specifying the exact interface: `--interface enp56s0`
+
+### Robot doesn't respond to commands
+
+- Check that L2 is being detected (console shows L2=1)
+- Check mode_machine value in console output
+- Motion switcher must be in low-level mode (not sport mode)
+
+### GPU not found
+
+- Script automatically falls back to CPU
+- For Jetson: install `onnxruntime-gpu` with CUDA support
+- For x86: `pip install onnxruntime-gpu`
+
+### Robot shakes/oscillates
+
+- Kp/Kd gains might be too high for your policy
+- Edit `g1_config.py` to adjust STIFFNESS and DAMPING arrays
+- Check that DEFAULT_JOINT_POS matches your trained policy
+
+### NaN in policy output
+
+- Model file might be corrupted
+- Check that observation dimensions match model input
+- Try re-exporting the model from Isaac Lab
+
+## Customization
+
+### Add new control modes
+
+Edit `deploy_g1.py`:
+```python
+# In run() method, add new button combo:
+if self.remote.l1 and self.remote.x:
+    # Load different policy
+    self.policy = PolicyRunner("dance.onnx")
+    self.state = self.STATE_AI_ACTIVE
+```
+
+### Adjust gains
+
+Edit `g1_config.py`:
+```python
+# Lower gains for smoother motion
+STIFFNESS = np.array([60.0, 60.0, ...])  # Was 100.0
+DAMPING = np.array([1.0, 1.0, ...])      # Was 2.0
+```
+
+### Add velocity scaling
+
+Edit `g1_config.py`:
+```python
+VEL_LIMITS = {
+    'lin_vel_x': (-0.3, 0.5),   # Slower forward
+    'lin_vel_y': (-0.2, 0.2),   # Less strafe
+    'ang_vel_z': (-0.1, 0.1),   # Slower rotation
+}
+```
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                     deploy_g1.py                        │
+├─────────────────────────────────────────────────────────┤
+│ RemoteController    │ Parse gamepad input               │
+│ ObservationBuilder  │ Build obs vector from LowState    │
+│ PolicyRunner        │ ONNX inference                    │
+│ G1Controller        │ State machine + control loop      │
+└─────────────────────────────────────────────────────────┘
+           │                          ▲
+           │ rt/lowcmd                │ rt/lowstate
+           ▼                          │
+┌─────────────────────────────────────────────────────────┐
+│              DDS (CycloneDDS)                           │
+└─────────────────────────────────────────────────────────┘
+           │                          ▲
+           ▼                          │
+┌─────────────────────────────────────────────────────────┐
+│         Robot (PC1) / MuJoCo Simulator                  │
+└─────────────────────────────────────────────────────────┘
+```
+
+## Related Files
+
+- **Pre-trained policies**: `unitree_rl_lab/deploy/robots/g1_29dof/config/policy/`
+- **Training code**: `unitree_rl_lab/scripts/rsl_rl/train.py`
+- **C++ controller**: `unitree_rl_lab/deploy/robots/g1_29dof/` (reference)
+- **SDK examples**: `unitree_sdk2_python/example/g1/`
+
+
+===== FILE: ./deploy_scripts/test_connection.py =====
+2
+
+===== FILE: ./G1_SDK_DOCUMENTATION.md =====
+# Unitree G1 SDK Documentation
+
+## Содержание
+- [Сборка unitree_mujoco](#сборка-unitree_mujoco)
+- [Настройка сети](#настройка-сети)
+- [Подключение к роботу](#подключение-к-роботу)
+- [FSM States](#fsm-states)
+- [Примеры SDK для G1](#примеры-sdk-для-g1)
+- [Известные проблемы](#известные-проблемы)
+
+---
+
+## Сборка unitree_mujoco
+
+### Зависимости
+
+```bash
+sudo apt install libyaml-cpp-dev libspdlog-dev libboost-all-dev libglfw3-dev
+```
+
+### Установка unitree_sdk2
+
+```bash
+cd unitree_sdk2
+mkdir build && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=/opt/unitree_robotics
+sudo make install
+```
+
+### Установка MuJoCo
+
+```bash
+mkdir -p ~/.mujoco
+cd ~/.mujoco
+wget https://github.com/google-deepmind/mujoco/releases/download/3.3.6/mujoco-3.3.6-linux-x86_64.tar.gz
+tar -xzf mujoco-3.3.6-linux-x86_64.tar.gz
+rm mujoco-3.3.6-linux-x86_64.tar.gz
+```
+
+### Сборка unitree_mujoco
+
+```bash
+cd unitree_mujoco/simulate
+ln -sf ~/.mujoco/mujoco-3.3.6 mujoco
+mkdir build && cd build
+cmake ..
+make -j4
+```
+
+### Запуск симулятора
+
+```bash
+cd unitree_mujoco/simulate/build
+./unitree_mujoco -r g1 -s scene_29dof.xml
+```
+
+Конфигурация: `unitree_mujoco/simulate/config.yaml`
+
+---
+
+## Настройка сети
+
+### IP адреса робота G1
+
+| Устройство | IP адрес |
+|------------|----------|
+| PC1 (RockChip) - контроллер | 192.168.123.161 |
+| PC2 (Orin) - dev компьютер | 192.168.123.164 |
+| LIDAR | 192.168.123.120 |
+
+### Настройка IP на компьютере
+
+Компьютер должен быть в подсети `192.168.123.x`:
+
+**Через GUI:**
+- Settings → Network → IPv4
+- Method: Manual
+- Address: 192.168.123.99 (или любой свободный)
+- Netmask: 255.255.255.0
+
+**Через командную строку:**
+
+```bash
+sudo ip addr flush dev enp56s0
+sudo ip addr add 192.168.123.99/24 dev enp56s0
+sudo ip link set enp56s0 up
+```
+
+### Проверка подключения
+
+```bash
+ping 192.168.123.161
+```
+
+---
+
+## Подключение к роботу
+
+### Проверка DDS топиков
+
+```bash
+# Установить cyclonedds-tools если нет
+sudo apt install cyclonedds-tools
+
+# Посмотреть все топики
+cyclonedds ps
+```
+
+### Основные DDS топики G1
+
+| Топик | Описание |
+|-------|----------|
+| `rt/lowstate` | Состояние моторов, IMU |
+| `rt/lowcmd` | Команды моторам |
+| `rt/sportmodestate` | Состояние режима спорта |
+| `rt/wirelesscontroller` | Данные с пульта |
+| `rt/arm_sdk` | Команды рукам |
+| `rt/dex3/left/cmd` | Команды левому захвату Dex3 |
+| `rt/dex3/right/cmd` | Команды правому захвату Dex3 |
+| `rt/secondary_imu` | IMU торса |
+| `rt/api/loco/request` | API локомоции (запрос) |
+| `rt/api/loco/response` | API локомоции (ответ) |
+| `rt/api/sport/request` | Sport API (запрос) |
+| `rt/api/sport/response` | Sport API (ответ) |
+
+---
+
+## FSM States
+
+### FSM ID для G1
+
+| FSM ID | Состояние | Метод SDK | Описание |
+|--------|-----------|-----------|----------|
+| 0 | ZeroTorque | `ZeroTorque()` | Нулевой момент, моторы отключены |
+| 1 | Damp | `Damp()` | Демпфирование |
+| 2 | Squat | `Squat()` | Присед |
+| 3 | Sit | `Sit()` | Сидеть |
+| 4 | StandUp | `StandUp()` | Встать |
+| 500 | Start | `Start()` | Стартовый режим (ожидание команд) |
+| 501 | - | - | Режим для arm actions |
+| 801 | - | - | Режим для arm actions (fsm_mode 0 или 3) |
+
+### Команды g1_loco_client
+
+```bash
+# Получить текущий FSM ID
+./g1_loco_client --network_interface=enp56s0 --get_fsm_id
+
+# Установить FSM ID
+./g1_loco_client --network_interface=enp56s0 --set_fsm_id=100
+
+# Получить режим FSM
+./g1_loco_client --network_interface=enp56s0 --get_fsm_mode
+
+# Получить высоту стойки
+./g1_loco_client --network_interface=enp56s0 --get_stand_height
+
+# Установить скорость (vx, vy, omega)
+./g1_loco_client --network_interface=enp56s0 --set_velocity="0.3 0 0"
+
+# Движение
+./g1_loco_client --network_interface=enp56s0 --move="0.5 0 0.1"
+```
+
+### Дополнительные команды
+
+| Команда | Описание |
+|---------|----------|
+| `--damp` | Режим демпфирования |
+| `--start` | Старт |
+| `--squat` | Присед |
+| `--sit` | Сесть |
+| `--stand_up` | Встать |
+| `--high_stand` | Высокая стойка |
+| `--low_stand` | Низкая стойка |
+| `--balance_stand` | Балансирующая стойка |
+| `--zero_torque` | Нулевой момент |
+| `--stop_move` | Остановить движение |
+| `--shake_hand` | Пожать руку (10 сек) |
+| `--wave_hand` | Помахать рукой |
+| `--set_swing_height=F` | Высота подъёма ноги |
+| `--set_stand_height=F` | Высота стойки |
+| `--set_balance_mode=N` | Режим баланса |
+| `--set_speed_mode=N` | Режим скорости |
+| `--continous_gait=true/false` | Непрерывная походка |
+
+---
+
+## Примеры SDK для G1
+
+### 1. g1_loco_client (High-Level Locomotion)
+
+**Назначение:** Управление ходьбой, позами и движением робота.
+
+```bash
+./g1_loco_client --network_interface=enp56s0 --get_fsm_id
+./g1_loco_client --network_interface=enp56s0 --stand_up
+./g1_loco_client --network_interface=enp56s0 --move="0.3 0 0"
+```
+
+---
+
+### 2. g1_ankle_swing_example (Low-Level)
+
+**Назначение:** Прямое управление моторами голеностопа. Демонстрирует PR/AB режимы.
+
+```bash
+./g1_ankle_swing_example enp56s0
+```
+
+**Что делает:**
+1. Отключает motion control сервис
+2. Устанавливает робота в нулевую позу (3 сек)
+3. Качает голеностоп в PR режиме (Pitch/Roll)
+4. Качает голеностоп в AB режиме (параллельный)
+
+**Топики:** `rt/lowcmd`, `rt/lowstate`, `rt/secondary_imu`
+
+---
+
+### 3. g1_dual_arm_example (Low-Level)
+
+**Назначение:** Управление обеими руками, воспроизведение записанных траекторий.
+
+```bash
+./g1_dual_arm_example enp56s0
+```
+
+**Что делает:**
+1. Отключает motion control сервис
+2. Загружает траекторию из `behavior_lib/motion.seq`
+3. Воспроизводит траекторию рук (14 DOF)
+
+---
+
+### 4. g1_arm_action_example (High-Level)
+
+**Назначение:** Выполнение предопределённых действий рук.
+
+```bash
+# Список действий
+./g1_arm_action_example -n enp56s0 --list
+
+# Выполнить действие по ID
+./g1_arm_action_example -n enp56s0 --id=1
+
+# Выполнить по имени
+./g1_arm_action_example -n enp56s0 --name="wave"
+
+# Остановить
+./g1_arm_action_example -n enp56s0 --stop
+```
+
+**Требования:** FSM ID должен быть 500, 501 или 801
+
+---
+
+### 5. g1_arm5_sdk_dds_example (High-Level)
+
+**Назначение:** Управление 5-DOF руками через `rt/arm_sdk` топик.
+
+```bash
+./g1_arm5_sdk_dds_example enp56s0
+```
+
+**Управляет:** ShoulderPitch, ShoulderRoll, ShoulderYaw, ElbowPitch, ElbowRoll + Waist
+
+---
+
+### 6. g1_arm7_sdk_dds_example (High-Level)
+
+**Назначение:** Управление 7-DOF руками (с запястьем) для G1-29dof.
+
+```bash
+./g1_arm7_sdk_dds_example enp56s0
+```
+
+**Дополнительно:** WristRoll, WristPitch, WristYaw
+
+---
+
+### 7. g1_dex3_example (High-Level)
+
+**Назначение:** Управление Dex3 захватами (7 моторов на руку).
+
+```bash
+./g1_dex3_example enp56s0
+# Затем ввести L (левая) или R (правая)
+```
+
+**Клавиши управления:**
+| Клавиша | Действие |
+|---------|----------|
+| r | Rotate - вращать пальцы |
+| g | Grip - сжать/разжать |
+| p | Print - показать состояние |
+| s | Stop - остановить |
+| q | Quit - выйти |
+
+---
+
+### 8. g1_audio_client_example (High-Level)
+
+**Назначение:** Аудио: TTS, воспроизведение WAV, запись с микрофона, LED.
+
+**Запуск:**
+```bash
+cd /home/akylbek/Документы/unitree_alashed/unitree_sdk2/build/bin
+./g1_audio_client_example enp56s0
+```
+
+**Функции:**
+- `GetVolume()` / `SetVolume(0-100)` - громкость
+- `TtsMaker("текст", lang)` - синтез речи (0=CN, 1=EN)
+- `PlayStream()` - воспроизведение WAV (16kHz, mono)
+- `LedControl(R, G, B)` - управление LED
+- Запись с микрофона → `record.wav`
+
+**Путь к WAV файлу (захардкожен в коде):**
+```cpp
+#define AUDIO_FILE_PATH "../example/g1/audio/test.wav"
+```
+
+**Полный путь:**
+```
+/home/akylbek/Документы/unitree_alashed/unitree_sdk2/example/g1/audio/test.wav
+```
+
+**Замена аудио БЕЗ перекомпиляции:**
+
+Просто замени файл `test.wav` на свой (с тем же именем `test.wav`).
+
+**Требования к WAV:**
+| Параметр | Значение |
+|----------|----------|
+| Sample rate | 16000 Hz (16kHz) |
+| Channels | 1 (mono) |
+| Format | PCM 16-bit |
+
+**Конвертация аудио (ffmpeg):**
+```bash
+ffmpeg -i input.mp3 -ar 16000 -ac 1 -acodec pcm_s16le test.wav
+```
+
+**Если нужно изменить путь/имя файла:**
+
+1. Редактируй строку 11 в:
+   ```
+   unitree_sdk2/example/g1/audio/g1_audio_client_example.cpp
+   ```
+
+2. Перекомпилируй:
+   ```bash
+   cd /home/akylbek/Документы/unitree_alashed/unitree_sdk2/build
+   make g1_audio_client_example
+   ```
+
+**Пример вывода:**
+```
+GetVolume API ret:0  volume = 100
+SetVolume to 100% , API ret:0
+TtsMaker API ret:0
+Topic:"rt/audio_msg" recv: {"play_state":1}
+AudioClient api test finish , asr start...
+local ip: 192.168.123.200
+start record!
+```
+
+---
+
+### 9. g1_agv_client_example (High-Level)
+
+**Назначение:** Управление AGV платформой.
+
+```bash
+./g1_agv_client_example
+```
+
+**Функции:**
+- `Move(vx, vy, vyaw)` - движение
+- `HeightAdjust(height)` - регулировка высоты
+
+---
+
+### 10. g1_termination (Utility)
+
+**Назначение:** Мониторинг аварийных ситуаций.
+
+```bash
+./g1_termination -n enp56s0
+```
+
+**Проверяет:**
+- `bad_orientation` - робот опрокинулся
+- `lost_connection` - потеря связи
+
+---
+
+## Сводная таблица примеров
+
+| Пример | Уровень | Описание |
+|--------|---------|----------|
+| g1_loco_client | High | Ходьба, позы, FSM управление |
+| g1_ankle_swing_example | **Low** | Прямое управление голеностопом |
+| g1_dual_arm_example | **Low** | Управление руками, траектории |
+| g1_arm_action_example | High | Предопределённые жесты рук |
+| g1_arm5_sdk_dds_example | High | 5-DOF руки через arm_sdk |
+| g1_arm7_sdk_dds_example | High | 7-DOF руки через arm_sdk |
+| g1_dex3_example | High | Захваты Dex3 |
+| g1_audio_client_example | High | Аудио, TTS, LED |
+| g1_agv_client_example | High | AGV платформа |
+| g1_termination | Utility | Мониторинг аварий |
+
+---
+
+## Индексы суставов G1 (29 DOF)
+
+```
+Левая нога:
+  0  - LeftHipPitch
+  1  - LeftHipRoll
+  2  - LeftHipYaw
+  3  - LeftKnee
+  4  - LeftAnklePitch / LeftAnkleB
+  5  - LeftAnkleRoll / LeftAnkleA
+
+Правая нога:
+  6  - RightHipPitch
+  7  - RightHipRoll
+  8  - RightHipYaw
+  9  - RightKnee
+  10 - RightAnklePitch / RightAnkleB
+  11 - RightAnkleRoll / RightAnkleA
+
+Торс:
+  12 - WaistYaw
+  13 - WaistRoll / WaistA  (может быть заблокирован)
+  14 - WaistPitch / WaistB (может быть заблокирован)
+
+Левая рука:
+  15 - LeftShoulderPitch
+  16 - LeftShoulderRoll
+  17 - LeftShoulderYaw
+  18 - LeftElbow
+  19 - LeftWristRoll
+  20 - LeftWristPitch  (только 29dof)
+  21 - LeftWristYaw    (только 29dof)
+
+Правая рука:
+  22 - RightShoulderPitch
+  23 - RightShoulderRoll
+  24 - RightShoulderYaw
+  25 - RightElbow
+  26 - RightWristRoll
+  27 - RightWristPitch (только 29dof)
+  28 - RightWristYaw   (только 29dof)
+```
+
+---
+
+## Известные проблемы
+
+### C++ SDK не подключается к роботу
+
+**Симптомы:** `cyclonedds ps` видит топики, но C++ примеры показывают "Lost connection!"
+
+**Причина:** C++ SDK использует bundled CycloneDDS 0.10.2-noshm из `thirdparty/lib/x86_64/`, который может быть несовместим.
+
+**Решение:** Использовать Python SDK:
+
+```python
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+
+ChannelFactoryInitialize(0, "enp56s0")
+sub = ChannelSubscriber("rt/lowstate", LowState_)
+sub.Init()
+
+msg = sub.Read()
+if msg:
+    print(f"Got data! tick={msg.tick}")
+```
+
+### Настройка CycloneDDS
+
+Если DDS не работает, попробуйте:
+
+```bash
+# Добавить multicast route
+sudo route add -net 224.0.0.0 netmask 240.0.0.0 dev enp56s0
+
+# Установить конфигурацию
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="enp56s0"/></Interfaces></General></Domain></CycloneDDS>'
+```
+
+---
+
+## Python SDK примеры
+
+### Чтение состояния робота
+
+```python
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+import time
+
+ChannelFactoryInitialize(0, "enp56s0")
+sub = ChannelSubscriber("rt/lowstate", LowState_)
+sub.Init()
+
+while True:
+    msg = sub.Read()
+    if msg:
+        print(f"tick={msg.tick}")
+        print(f"IMU quat: {msg.imu_state.quaternion}")
+        print(f"Motor 0 pos: {msg.motor_state[0].q}")
+    time.sleep(0.1)
+```
+
+### Управление через LocoClient (Python)
+
+```bash
+cd unitree_sdk2_python
+python3 example/g1/high_level/g1_loco_client_example.py enp56s0
+```
+
+---
+
+## Ссылки
+
+- [unitree_sdk2](https://github.com/unitreerobotics/unitree_sdk2)
+- [unitree_sdk2_python](https://github.com/unitreerobotics/unitree_sdk2_python)
+- [unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco)
+- [Unitree G1 Documentation](https://support.unitree.com/home/en/G1_developer)
+- [G1 Development Guide (Weston Robot)](https://docs.westonrobot.com/tutorial/unitree/g1_dev_guide/)
+
+
+===== FILE: ./joint_test_23dof/generate_tests.py =====
+import numpy as np
+import os
+
+# G1-23DOF joint names and limits (in order)
+joints_23dof = [
+    ("00_L_LEG_HIP_PITCH", -0.5, 0.5),
+    ("01_L_LEG_HIP_ROLL", -0.3, 0.3),
+    ("02_L_LEG_HIP_YAW", -0.5, 0.5),
+    ("03_L_LEG_KNEE", 0.0, 0.6),
+    ("04_L_LEG_ANKLE_PITCH", -0.4, 0.3),
+    ("05_L_LEG_ANKLE_ROLL", -0.2, 0.2),
+    ("06_R_LEG_HIP_PITCH", -0.5, 0.5),
+    ("07_R_LEG_HIP_ROLL", -0.3, 0.3),
+    ("08_R_LEG_HIP_YAW", -0.5, 0.5),
+    ("09_R_LEG_KNEE", 0.0, 0.6),
+    ("10_R_LEG_ANKLE_PITCH", -0.4, 0.3),
+    ("11_R_LEG_ANKLE_ROLL", -0.2, 0.2),
+    ("12_WAIST_YAW", -0.5, 0.5),
+    ("13_L_SHOULDER_PITCH", -0.5, 0.5),
+    ("14_L_SHOULDER_ROLL", -0.3, 0.5),
+    ("15_L_SHOULDER_YAW", -0.5, 0.5),
+    ("16_L_ELBOW", 0.0, 1.0),
+    ("17_L_WRIST_ROLL", -0.5, 0.5),
+    ("18_R_SHOULDER_PITCH", -0.5, 0.5),
+    ("19_R_SHOULDER_ROLL", -0.5, 0.3),
+    ("20_R_SHOULDER_YAW", -0.5, 0.5),
+    ("21_R_ELBOW", 0.0, 1.0),
+    ("22_R_WRIST_ROLL", -0.5, 0.5),
+]
+
+# Motion parameters
+fps = 60
+duration = 6.0  # seconds total
+num_frames = int(fps * duration)
+
+# Base pose (standing)
+base_pose = [0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 1.0]
+
+output_dir = "/home/akylbek/Документы/unitree_alashed/joint_test_23dof"
+
+def smooth_interpolate(t, duration, min_val, max_val):
+    """
+    Smooth motion profile:
+    0-1s: stay at 0
+    1-2.5s: 0 -> max (smooth)
+    2.5-3.5s: max -> min (smooth)
+    3.5-5s: min -> 0 (smooth)
+    5-6s: stay at 0
+    """
+    if t < 1.0:
+        return 0.0
+    elif t < 2.5:
+        # 0 -> max
+        progress = (t - 1.0) / 1.5
+        smooth = 0.5 * (1 - np.cos(np.pi * progress))  # smooth ease
+        return smooth * max_val
+    elif t < 3.5:
+        # max -> min
+        progress = (t - 2.5) / 1.0
+        smooth = 0.5 * (1 - np.cos(np.pi * progress))
+        return max_val * (1 - smooth) + min_val * smooth
+    elif t < 5.0:
+        # min -> 0
+        progress = (t - 3.5) / 1.5
+        smooth = 0.5 * (1 - np.cos(np.pi * progress))
+        return min_val * (1 - smooth)
+    else:
+        return 0.0
+
+for joint_idx, (joint_name, min_val, max_val) in enumerate(joints_23dof):
+    filename = os.path.join(output_dir, f"{joint_name}.csv")
+    
+    with open(filename, 'w') as f:
+        for frame in range(num_frames):
+            t = frame / fps
+            
+            joint_value = smooth_interpolate(t, duration, min_val, max_val)
+            
+            # Build row: pose (7) + joints (23)
+            row = base_pose.copy()
+            joints = [0.0] * 23
+            joints[joint_idx] = joint_value
+            row.extend(joints)
+            
+            line = ",".join(f"{v:.6f}" for v in row)
+            f.write(line + "\n")
+    
+    print(f"Created: {joint_name}.csv (range: {min_val:.1f} to {max_val:.1f})")
+
+print(f"\nDone! Motion: 0 -> max -> min -> 0 (smooth, 6 sec)")
+
+
+===== FILE: ./README.md =====
+# Unitree G1 23DOF - Рабочее пространство
+
+## Обзор проекта
+
+| Проект | Назначение | Стек |
+|--------|------------|------|
+| **unitree_sdk2** | C++ SDK для управления | C++17, CMake, CycloneDDS |
+| **unitree_sdk2_python** | Python биндинги | Python 3.10, cyclonedds==0.10.2 |
+| **unitree_mujoco** | Симуляция | C++/Python, MuJoCo 3.2.6+ |
+| **cyclonedds** | DDS middleware | C, v0.10.x |
+| **unitree_rl_lab** | RL обучение и деплой | Python, Isaac Lab, ONNX |
+
+## Архитектура
+
+```
+┌─────────────────┐     DDS Topics      ┌─────────────────┐
+│  User Code      │◄───────────────────►│  Robot/Sim      │
+│  (SDK2/Python)  │   rt/lowcmd         │  (Real/MuJoCo)  │
+└────────┬────────┘   rt/lowstate       └─────────────────┘
+         │
+    ┌────┴────┐
+    │ Domain  │  0 = Real robot
+    │   ID    │  1 = Simulation
+    └─────────┘
+```
+
+## Сетевые адреса
+
+| Устройство | IP | Описание |
+|------------|-----|----------|
+| Robot (EDU) | 192.168.123.164 | Основной доступ |
+| Robot PC1 | 192.168.123.161 | Не-EDU версия |
+| LiDAR | 192.168.123.20 | Livox LiDAR |
+
+---
+
+## Установка
+
+### 1. Miniconda + Python 3.10
+
+```bash
+wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+bash Miniconda3-latest-Linux-x86_64.sh
+# Перезапустить терминал
+
+conda install python=3.10 -y
+```
+
+### 2. CycloneDDS
+
+```bash
+cd ~/Документы/unitree_alashed/cyclonedds
+mkdir build install && cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
+```
+
+### 3. unitree_sdk2_python
+
+```bash
+cd ~/Документы/unitree_alashed/unitree_sdk2_python
+export CYCLONEDDS_HOME="$HOME/Документы/unitree_alashed/cyclonedds/install"
+pip install -e .
+```
+
+### 4. unitree_sdk2 (C++)
+
+```bash
+cd ~/Документы/unitree_alashed/unitree_sdk2
+mkdir build && cd build
+cmake .. && make -j$(nproc)
+```
+
+### 5. Проверка
+
+```bash
+python -c "import unitree_sdk2py; print('OK!')"
+```
+
+---
+
+## Работа с реальным роботом
+
+См. [step_by_step.md](step_by_step.md) для пошаговой инструкции.
+
+### Быстрый старт
+
+```bash
+# 1. Проверка связи
+ping 192.168.123.164
+
+# 2. SSH подключение
+ssh unitree@192.168.123.164
+
+# 3. Получить состояние робота (безопасно)
+cd unitree_sdk2/build/bin
+./g1_loco_client --network_interface=eth0 --get_fsm_id
+```
+
+### FSM состояния
+
+| ID | Состояние |
+|----|-----------|
+| 0 | Passive (моторы выключены) |
+| 1 | Standing |
+| 2 | Walking |
+
+---
+
+## Симуляция (MuJoCo)
+
+### Терминал 1: Симулятор
+
+```bash
+cd unitree_mujoco/simulate/build
+./unitree_mujoco
+```
+
+Конфиг: `unitree_mujoco/simulate/config.yaml`
+- `robot: g1_23dof`
+- `domain_id: 1`
+- `interface: lo`
+
+### Терминал 2: Контроллер
+
+```bash
+cd unitree_rl_lab/deploy/robots/g1_23dof/build
+./g1_ctrl --network lo
+```
+
+---
+
+## Gamepad управление (G1 23DOF)
+
+| Комбо | Действие |
+|-------|----------|
+| LT + D-pad ↑ | Встать (FixStand) |
+| RB + X | Ходьба (Velocity) |
+| LT + A | Танец Bata Dias |
+| LT + D-pad ← | Gangnam Style |
+| LT + D-pad ↓ | Dance 102 |
+| LT + B | Стоп (Passive) |
+
+---
+
+## Компоненты
+
+| Компонент | Версия | Статус |
+|-----------|--------|--------|
+| Python | 3.10 | OK |
+| unitree_sdk2py | 1.0.1 | OK |
+| cyclonedds | 0.10.2 | OK |
+| numpy | 2.2.6 | OK |
+| opencv | 4.12.0 | OK |
+
+
+===== FILE: ./safe_testing/01_monitor_robot.py =====
+#!/usr/bin/env python3
+"""
+БЕЗОПАСНЫЙ МОНИТОРИНГ G1 EDU 23DOF
+==================================
+Скрипт для мониторинга состояния робота БЕЗ отправки команд.
+Только чтение данных - полностью безопасно!
+
+Использование:
+    python 01_monitor_robot.py enp56s0      # реальный робот
+    python 01_monitor_robot.py lo           # симуляция
+"""
+
+import sys
+import time
+import datetime
+import os
+
+try:
+    from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+except ImportError:
+    print("ERROR: unitree_sdk2py не установлен!")
+    print("Установи: cd unitree_sdk2_python && pip install -e .")
+    sys.exit(1)
+
+# Цвета для терминала
+class Colors:
+    GREEN = '\033[92m'
+    YELLOW = '\033[93m'
+    RED = '\033[91m'
+    CYAN = '\033[96m'
+    RESET = '\033[0m'
+    BOLD = '\033[1m'
+
+# Имена суставов G1-23DOF
+JOINT_NAMES_23DOF = [
+    "L_HipPitch", "L_HipRoll", "L_HipYaw", "L_Knee", "L_AnkleB", "L_AnkleA",
+    "R_HipPitch", "R_HipRoll", "R_HipYaw", "R_Knee", "R_AnkleB", "R_AnkleA",
+    "WaistYaw", "WaistRoll*", "WaistPitch*",
+    "L_ShoulderPitch", "L_ShoulderRoll", "L_ShoulderYaw", "L_Elbow", "L_WristRoll", "L_WristPitch*", "L_WristYaw*",
+    "R_ShoulderPitch", "R_ShoulderRoll", "R_ShoulderYaw", "R_Elbow", "R_WristRoll"
+]
+
+# Лимиты суставов (радианы) - ПРИБЛИЗИТЕЛЬНЫЕ
+JOINT_LIMITS = {
+    0: (-1.5, 1.5),   # L_HipPitch
+    1: (-0.5, 0.5),   # L_HipRoll
+    2: (-0.5, 0.5),   # L_HipYaw
+    3: (-0.1, 2.0),   # L_Knee
+    4: (-0.8, 0.8),   # L_AnkleB
+    5: (-0.5, 0.5),   # L_AnkleA
+    # ... аналогично для других
+}
+
+class RobotMonitor:
+    def __init__(self, interface: str, log_file: str = None):
+        self.interface = interface
+        self.low_state = None
+        self.msg_count = 0
+        self.last_tick = 0
+        self.connected = False
+        self.log_file = log_file
+        self.start_time = time.time()
+
+        if log_file:
+            self.log_handle = open(log_file, 'w')
+            self.log_handle.write("timestamp,tick,imu_roll,imu_pitch,imu_yaw,")
+            self.log_handle.write(",".join([f"q{i}" for i in range(27)]) + "\n")
+        else:
+            self.log_handle = None
+
+    def state_handler(self, msg: LowState_):
+        self.low_state = msg
+        self.msg_count += 1
+        self.connected = True
+
+        if self.log_handle:
+            timestamp = time.time() - self.start_time
+            rpy = msg.imu_state.rpy
+            joints = [msg.motor_state[i].q for i in range(27)]
+            line = f"{timestamp:.3f},{msg.tick},{rpy[0]:.4f},{rpy[1]:.4f},{rpy[2]:.4f},"
+            line += ",".join([f"{q:.4f}" for q in joints]) + "\n"
+            self.log_handle.write(line)
+
+    def init(self):
+        print(f"{Colors.CYAN}[INIT] Инициализация DDS на интерфейсе: {self.interface}{Colors.RESET}")
+        ChannelFactoryInitialize(0, self.interface)
+
+        self.subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.subscriber.Init(self.state_handler, 10)
+        print(f"{Colors.GREEN}[OK] Подписка на rt/lowstate создана{Colors.RESET}")
+
+    def check_safety(self) -> dict:
+        """Проверка безопасности состояния робота"""
+        if not self.low_state:
+            return {"status": "NO_DATA", "warnings": ["Нет данных с робота"]}
+
+        warnings = []
+        errors = []
+
+        rpy = self.low_state.imu_state.rpy
+        roll, pitch, yaw = rpy[0], rpy[1], rpy[2]
+
+        # Проверка наклона
+        if abs(roll) > 0.5:  # ~28 градусов
+            errors.append(f"КРИТИЧЕСКИЙ НАКЛОН Roll: {roll:.2f} rad")
+        elif abs(roll) > 0.3:
+            warnings.append(f"Большой наклон Roll: {roll:.2f} rad")
+
+        if abs(pitch) > 0.5:
+            errors.append(f"КРИТИЧЕСКИЙ НАКЛОН Pitch: {pitch:.2f} rad")
+        elif abs(pitch) > 0.3:
+            warnings.append(f"Большой наклон Pitch: {pitch:.2f} rad")
+
+        # Проверка температуры моторов (если доступно)
+        for i in range(23):
+            temp = self.low_state.motor_state[i].temperature
+            if temp > 70:
+                errors.append(f"ПЕРЕГРЕВ мотора {i}: {temp}°C")
+            elif temp > 55:
+                warnings.append(f"Высокая температура мотора {i}: {temp}°C")
+
+        if errors:
+            return {"status": "DANGER", "errors": errors, "warnings": warnings}
+        elif warnings:
+            return {"status": "WARNING", "warnings": warnings}
+        else:
+            return {"status": "OK", "warnings": []}
+
+    def print_status(self):
+        """Вывод статуса в терминал"""
+        os.system('clear' if os.name == 'posix' else 'cls')
+
+        print(f"{Colors.BOLD}{'='*60}")
+        print(f"   G1 EDU 23DOF MONITOR - {datetime.datetime.now().strftime('%H:%M:%S')}")
+        print(f"{'='*60}{Colors.RESET}")
+
+        if not self.connected or not self.low_state:
+            print(f"\n{Colors.RED}[ОЖИДАНИЕ] Нет подключения к роботу...{Colors.RESET}")
+            print(f"  Получено сообщений: {self.msg_count}")
+            return
+
+        # Статус подключения
+        print(f"\n{Colors.GREEN}[ПОДКЛЮЧЕНО]{Colors.RESET} tick: {self.low_state.tick}, msgs: {self.msg_count}")
+        print(f"  mode_machine: {self.low_state.mode_machine} (4=23dof, 13=29dof)")
+
+        # IMU данные
+        rpy = self.low_state.imu_state.rpy
+        print(f"\n{Colors.CYAN}[IMU]{Colors.RESET}")
+        print(f"  Roll:  {rpy[0]:+.3f} rad ({rpy[0]*57.3:+.1f}°)")
+        print(f"  Pitch: {rpy[1]:+.3f} rad ({rpy[1]*57.3:+.1f}°)")
+        print(f"  Yaw:   {rpy[2]:+.3f} rad ({rpy[2]*57.3:+.1f}°)")
+
+        # Проверка безопасности
+        safety = self.check_safety()
+        if safety["status"] == "DANGER":
+            print(f"\n{Colors.RED}[DANGER] КРИТИЧЕСКОЕ СОСТОЯНИЕ!{Colors.RESET}")
+            for err in safety.get("errors", []):
+                print(f"  {Colors.RED}✗ {err}{Colors.RESET}")
+        elif safety["status"] == "WARNING":
+            print(f"\n{Colors.YELLOW}[WARNING] Предупреждения:{Colors.RESET}")
+            for warn in safety["warnings"]:
+                print(f"  {Colors.YELLOW}⚠ {warn}{Colors.RESET}")
+        else:
+            print(f"\n{Colors.GREEN}[OK] Состояние в норме{Colors.RESET}")
+
+        # Позиции суставов (компактно)
+        print(f"\n{Colors.CYAN}[СУСТАВЫ] (радианы){Colors.RESET}")
+        print("  Левая нога:  ", end="")
+        for i in range(6):
+            print(f"{self.low_state.motor_state[i].q:+.2f} ", end="")
+        print("\n  Правая нога: ", end="")
+        for i in range(6, 12):
+            print(f"{self.low_state.motor_state[i].q:+.2f} ", end="")
+        print(f"\n  Торс:        {self.low_state.motor_state[12].q:+.2f}")
+        print("  Левая рука:  ", end="")
+        for i in range(15, 20):
+            print(f"{self.low_state.motor_state[i].q:+.2f} ", end="")
+        print("\n  Правая рука: ", end="")
+        for i in range(22, 27):
+            print(f"{self.low_state.motor_state[i].q:+.2f} ", end="")
+
+        print(f"\n\n{Colors.YELLOW}[Ctrl+C для выхода]{Colors.RESET}")
+
+        if self.log_file:
+            print(f"{Colors.CYAN}[LOG] Записывается в: {self.log_file}{Colors.RESET}")
+
+    def run(self):
+        """Главный цикл мониторинга"""
+        try:
+            while True:
+                self.print_status()
+                time.sleep(0.1)  # 10 Hz обновление экрана
+        except KeyboardInterrupt:
+            print(f"\n{Colors.YELLOW}[EXIT] Мониторинг остановлен{Colors.RESET}")
+            if self.log_handle:
+                self.log_handle.close()
+                print(f"[LOG] Сохранено в: {self.log_file}")
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"Использование: python {sys.argv[0]} <network_interface> [log_file]")
+        print(f"  Примеры:")
+        print(f"    python {sys.argv[0]} lo                    # симуляция")
+        print(f"    python {sys.argv[0]} enp56s0               # реальный робот")
+        print(f"    python {sys.argv[0]} enp56s0 robot_log.csv # с логированием")
+        sys.exit(1)
+
+    interface = sys.argv[1]
+    log_file = sys.argv[2] if len(sys.argv) > 2 else None
+
+    print(f"{Colors.BOLD}")
+    print("=" * 60)
+    print("  БЕЗОПАСНЫЙ МОНИТОРИНГ G1 - ТОЛЬКО ЧТЕНИЕ")
+    print("  Этот скрипт НЕ отправляет команды роботу!")
+    print("=" * 60)
+    print(f"{Colors.RESET}")
+
+    monitor = RobotMonitor(interface, log_file)
+    monitor.init()
+    monitor.run()
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./safe_testing/02_check_connection.py =====
+#!/usr/bin/env python3
+"""
+ПРОВЕРКА ПОДКЛЮЧЕНИЯ К G1 EDU 23DOF
+===================================
+Быстрая проверка что робот подключен и отвечает.
+НЕ отправляет команды - только чтение!
+
+Использование:
+    python 02_check_connection.py enp56s0
+"""
+
+import sys
+import time
+
+try:
+    from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+except ImportError:
+    print("\033[91mERROR: unitree_sdk2py не установлен!\033[0m")
+    sys.exit(1)
+
+class ConnectionChecker:
+    def __init__(self):
+        self.received = False
+        self.low_state = None
+        self.mode_machine = None
+
+    def handler(self, msg: LowState_):
+        self.received = True
+        self.low_state = msg
+        self.mode_machine = msg.mode_machine
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"Использование: python {sys.argv[0]} <network_interface>")
+        print(f"  Пример: python {sys.argv[0]} enp56s0")
+        sys.exit(1)
+
+    interface = sys.argv[1]
+
+    print("\033[1m" + "="*50)
+    print("  ПРОВЕРКА ПОДКЛЮЧЕНИЯ К G1")
+    print("="*50 + "\033[0m")
+    print(f"\nИнтерфейс: {interface}")
+    print(f"Domain ID: 0 (реальный робот)")
+    print()
+
+    # Инициализация
+    print("[1/3] Инициализация DDS...")
+    try:
+        ChannelFactoryInitialize(0, interface)
+        print("      \033[92m✓ DDS инициализирован\033[0m")
+    except Exception as e:
+        print(f"      \033[91m✗ Ошибка: {e}\033[0m")
+        sys.exit(1)
+
+    # Подписка
+    print("[2/3] Подписка на rt/lowstate...")
+    checker = ConnectionChecker()
+    try:
+        sub = ChannelSubscriber("rt/lowstate", LowState_)
+        sub.Init(checker.handler, 10)
+        print("      \033[92m✓ Подписка создана\033[0m")
+    except Exception as e:
+        print(f"      \033[91m✗ Ошибка: {e}\033[0m")
+        sys.exit(1)
+
+    # Ожидание данных
+    print("[3/3] Ожидание данных от робота (5 сек)...")
+    timeout = 5.0
+    start = time.time()
+    while time.time() - start < timeout:
+        if checker.received:
+            break
+        time.sleep(0.1)
+
+    print()
+    print("="*50)
+
+    if checker.received:
+        print("\033[92m[УСПЕХ] РОБОТ ПОДКЛЮЧЕН!\033[0m")
+        print("="*50)
+        print(f"\n  mode_machine: {checker.mode_machine}")
+
+        if checker.mode_machine == 4:
+            print("  \033[92m→ G1-23DOF (правильный!)\033[0m")
+        elif checker.mode_machine == 13:
+            print("  \033[93m→ G1-29DOF (проверь конфиг!)\033[0m")
+        else:
+            print(f"  \033[93m→ Неизвестный тип: {checker.mode_machine}\033[0m")
+
+        print(f"\n  tick: {checker.low_state.tick}")
+        rpy = checker.low_state.imu_state.rpy
+        print(f"  IMU Roll:  {rpy[0]:+.3f} rad ({rpy[0]*57.3:+.1f}°)")
+        print(f"  IMU Pitch: {rpy[1]:+.3f} rad ({rpy[1]*57.3:+.1f}°)")
+        print(f"  IMU Yaw:   {rpy[2]:+.3f} rad ({rpy[2]*57.3:+.1f}°)")
+
+        # Проверка наклона
+        if abs(rpy[0]) > 0.3 or abs(rpy[1]) > 0.3:
+            print(f"\n  \033[93m⚠ ВНИМАНИЕ: Робот наклонен!\033[0m")
+        else:
+            print(f"\n  \033[92m✓ Робот стоит ровно\033[0m")
+
+        print("\n\033[92m→ Можно переходить к тестированию!\033[0m")
+        return 0
+    else:
+        print("\033[91m[ОШИБКА] НЕТ ПОДКЛЮЧЕНИЯ!\033[0m")
+        print("="*50)
+        print("\nВозможные причины:")
+        print("  1. Робот выключен")
+        print("  2. Неправильный сетевой интерфейс")
+        print("  3. Неправильный IP адрес компьютера")
+        print("\nПроверь:")
+        print(f"  • ip addr show {interface}")
+        print("  • ping 192.168.123.161")
+        print("  • cyclonedds ps")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+===== FILE: ./safe_testing/03_emergency_stop.py =====
+#!/usr/bin/env python3
+"""
+АВАРИЙНАЯ ОСТАНОВКА G1 EDU 23DOF
+================================
+Немедленно переводит робота в безопасный режим DAMP.
+Используй при любых проблемах!
+
+Использование:
+    python 03_emergency_stop.py enp56s0
+"""
+
+import sys
+import time
+
+try:
+    from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+    from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+except ImportError:
+    print("\033[91mERROR: unitree_sdk2py не установлен!\033[0m")
+    sys.exit(1)
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"Использование: python {sys.argv[0]} <network_interface>")
+        sys.exit(1)
+
+    interface = sys.argv[1]
+
+    print("\033[91m" + "="*50)
+    print("  АВАРИЙНАЯ ОСТАНОВКА G1")
+    print("="*50 + "\033[0m")
+
+    # Инициализация
+    print("\n[1/2] Подключение...")
+    ChannelFactoryInitialize(0, interface)
+
+    client = LocoClient()
+    client.SetTimeout(3.0)
+    client.Init()
+    print("      \033[92m✓ Подключено\033[0m")
+
+    # Остановка
+    print("[2/2] Отправка команды DAMP...")
+
+    for i in range(3):  # Отправляем несколько раз для надежности
+        client.Damp()
+        time.sleep(0.1)
+
+    print("      \033[92m✓ Команда отправлена\033[0m")
+
+    print("\n" + "="*50)
+    print("\033[92m[OK] РОБОТ В РЕЖИМЕ DAMP (БЕЗОПАСЕН)\033[0m")
+    print("="*50)
+    print("\nМоторы в режиме демпфирования.")
+    print("Робот можно безопасно поддержать руками.")
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./safe_testing/04_safe_standup.py =====
+#!/usr/bin/env python3
+"""
+БЕЗОПАСНЫЙ ПОДЪЁМ G1 EDU 23DOF
+==============================
+Пошаговый подъём робота с проверками на каждом этапе.
+Требует подтверждения на каждом шаге!
+
+Использование:
+    python 04_safe_standup.py enp56s0
+"""
+
+import sys
+import time
+
+try:
+    from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+    from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+except ImportError:
+    print("\033[91mERROR: unitree_sdk2py не установлен!\033[0m")
+    sys.exit(1)
+
+
+class SafeStandUp:
+    def __init__(self, interface: str):
+        self.interface = interface
+        self.low_state = None
+        self.client = None
+
+    def state_handler(self, msg: LowState_):
+        self.low_state = msg
+
+    def init(self):
+        print("[INIT] Инициализация...")
+        ChannelFactoryInitialize(0, self.interface)
+
+        # Подписка на состояние
+        self.subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.subscriber.Init(self.state_handler, 10)
+
+        # Клиент для команд
+        self.client = LocoClient()
+        self.client.SetTimeout(5.0)
+        self.client.Init()
+
+        # Ждём первые данные
+        print("[INIT] Ожидание данных...")
+        timeout = 5.0
+        start = time.time()
+        while time.time() - start < timeout:
+            if self.low_state:
+                break
+            time.sleep(0.1)
+
+        if not self.low_state:
+            print("\033[91m[ERROR] Нет связи с роботом!\033[0m")
+            sys.exit(1)
+
+        print("\033[92m[OK] Подключено\033[0m")
+
+    def check_safety(self) -> bool:
+        """Проверка что робот в безопасном состоянии"""
+        if not self.low_state:
+            return False
+
+        rpy = self.low_state.imu_state.rpy
+        roll, pitch = abs(rpy[0]), abs(rpy[1])
+
+        if roll > 0.5 or pitch > 0.5:  # ~28 градусов
+            print(f"\033[91m[DANGER] Критический наклон! Roll={roll:.2f}, Pitch={pitch:.2f}\033[0m")
+            return False
+
+        if roll > 0.2 or pitch > 0.2:
+            print(f"\033[93m[WARNING] Робот наклонен. Roll={roll:.2f}, Pitch={pitch:.2f}\033[0m")
+
+        return True
+
+    def confirm(self, message: str) -> bool:
+        """Запрос подтверждения"""
+        response = input(f"\n{message} [y/N]: ").strip().lower()
+        return response == 'y'
+
+    def run(self):
+        print("\n" + "="*50)
+        print("  БЕЗОПАСНЫЙ ПОДЪЁМ G1")
+        print("="*50)
+
+        # Шаг 1: Проверка состояния
+        print("\n\033[1m[ШАГ 1/4] Проверка состояния\033[0m")
+        print(f"  mode_machine: {self.low_state.mode_machine}")
+        rpy = self.low_state.imu_state.rpy
+        print(f"  Roll:  {rpy[0]:+.3f} rad ({rpy[0]*57.3:+.1f}°)")
+        print(f"  Pitch: {rpy[1]:+.3f} rad ({rpy[1]*57.3:+.1f}°)")
+
+        if not self.check_safety():
+            print("\033[91m[ABORT] Робот в небезопасном состоянии!\033[0m")
+            return
+
+        # Шаг 2: DAMP
+        print("\n\033[1m[ШАГ 2/4] Режим DAMP\033[0m")
+        print("  Робот перейдёт в режим демпфирования.")
+        print("  Моторы станут мягкими, робот можно поддержать.")
+
+        if not self.confirm("Перевести в DAMP?"):
+            print("[CANCEL] Отменено")
+            return
+
+        self.client.Damp()
+        print("  \033[92m✓ DAMP активирован\033[0m")
+        time.sleep(1)
+
+        # Шаг 3: Squat2StandUp
+        print("\n\033[1m[ШАГ 3/4] Подготовка к подъёму\033[0m")
+        print("  \033[93m⚠ ВНИМАНИЕ: Убедись что вокруг робота нет препятствий!\033[0m")
+        print("  \033[93m⚠ Держи руки готовыми поддержать робота!\033[0m")
+
+        if not self.confirm("Начать подъём? (Squat → StandUp)"):
+            print("[CANCEL] Отменено. Робот в режиме DAMP.")
+            return
+
+        print("  Выполняю Squat2StandUp...")
+        self.client.Squat2StandUp()
+
+        # Ждём и проверяем
+        for i in range(30):  # 3 секунды
+            time.sleep(0.1)
+            if not self.check_safety():
+                print("\033[91m[EMERGENCY] Переход в DAMP!\033[0m")
+                self.client.Damp()
+                return
+
+        print("  \033[92m✓ Робот встал\033[0m")
+
+        # Шаг 4: Финальная проверка
+        print("\n\033[1m[ШАГ 4/4] Финальная проверка\033[0m")
+        time.sleep(0.5)
+        rpy = self.low_state.imu_state.rpy
+        print(f"  Roll:  {rpy[0]:+.3f} rad ({rpy[0]*57.3:+.1f}°)")
+        print(f"  Pitch: {rpy[1]:+.3f} rad ({rpy[1]*57.3:+.1f}°)")
+
+        if self.check_safety():
+            print("\n" + "="*50)
+            print("\033[92m[УСПЕХ] РОБОТ ГОТОВ К РАБОТЕ!\033[0m")
+            print("="*50)
+            print("\nТеперь можно:")
+            print("  • Запустить контроллер: ./g1_ctrl --network enp56s0")
+            print("  • Управлять с геймпада")
+            print("\nАварийная остановка: LT + B или python 03_emergency_stop.py")
+        else:
+            print("\n\033[91m[WARNING] Проверь состояние робота!\033[0m")
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"Использование: python {sys.argv[0]} <network_interface>")
+        sys.exit(1)
+
+    print("\033[1m" + "="*50)
+    print("  БЕЗОПАСНЫЙ ПОДЪЁМ G1 EDU 23DOF")
+    print("="*50 + "\033[0m")
+    print("\n\033[93m⚠ ВНИМАНИЕ:")
+    print("  • Убедись что робот на ровной поверхности")
+    print("  • Убедись что вокруг нет препятствий")
+    print("  • Будь готов поддержать робота руками\033[0m")
+
+    if input("\nПродолжить? [y/N]: ").strip().lower() != 'y':
+        print("Отменено.")
+        sys.exit(0)
+
+    safe = SafeStandUp(sys.argv[1])
+    safe.init()
+    safe.run()
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./safe_testing/05_record_trajectory.py =====
+#!/usr/bin/env python3
+"""
+ЗАПИСЬ ТРАЕКТОРИИ С РОБОТА G1 EDU 23DOF
+=======================================
+Записывает текущие позиции суставов в CSV файл.
+Можно использовать для создания кастомных движений!
+
+Режим работы:
+  1. Переведи робота в DAMP (моторы мягкие)
+  2. Двигай руками робота вручную
+  3. Скрипт записывает позиции
+
+Использование:
+    python 05_record_trajectory.py enp56s0 my_motion.csv
+"""
+
+import sys
+import time
+import datetime
+
+try:
+    from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+    from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+except ImportError:
+    print("\033[91mERROR: unitree_sdk2py не установлен!\033[0m")
+    sys.exit(1)
+
+
+# Маппинг SDK индексов в Isaac Lab порядок (23 сустава)
+SDK_TO_CSV_23DOF = [
+    0, 1, 2, 3, 4, 5,      # левая нога
+    6, 7, 8, 9, 10, 11,    # правая нога
+    12,                     # waist_yaw
+    15, 16, 17, 18, 19,    # левая рука (без wrist pitch/yaw)
+    22, 23, 24, 25, 26,    # правая рука (без wrist pitch/yaw)
+]
+
+
+class TrajectoryRecorder:
+    def __init__(self, interface: str, output_file: str, fps: int = 60):
+        self.interface = interface
+        self.output_file = output_file
+        self.fps = fps
+        self.recording = False
+        self.frames = []
+        self.low_state = None
+        self.client = None
+
+    def state_handler(self, msg: LowState_):
+        self.low_state = msg
+
+        if self.recording and self.low_state:
+            # Извлекаем 23 сустава в правильном порядке
+            frame = []
+            for sdk_idx in SDK_TO_CSV_23DOF:
+                frame.append(self.low_state.motor_state[sdk_idx].q)
+            self.frames.append(frame)
+
+    def init(self):
+        print("[INIT] Инициализация...")
+        ChannelFactoryInitialize(0, self.interface)
+
+        self.subscriber = ChannelSubscriber("rt/lowstate", LowState_)
+        self.subscriber.Init(self.state_handler, 10)
+
+        self.client = LocoClient()
+        self.client.SetTimeout(5.0)
+        self.client.Init()
+
+        # Ждём данные
+        timeout = 5.0
+        start = time.time()
+        while time.time() - start < timeout:
+            if self.low_state:
+                break
+            time.sleep(0.1)
+
+        if not self.low_state:
+            print("\033[91m[ERROR] Нет связи с роботом!\033[0m")
+            sys.exit(1)
+
+        print("\033[92m[OK] Подключено\033[0m")
+
+    def save_csv(self):
+        """Сохранение в CSV формате для deploy controller"""
+        if not self.frames:
+            print("[WARNING] Нет записанных кадров!")
+            return
+
+        with open(self.output_file, 'w') as f:
+            for frame in self.frames:
+                line = ",".join([f"{q:.6f}" for q in frame])
+                f.write(line + "\n")
+
+        print(f"\033[92m[SAVED] {len(self.frames)} кадров → {self.output_file}\033[0m")
+        print(f"        Длительность: {len(self.frames)/self.fps:.2f} сек @ {self.fps} FPS")
+
+    def run(self):
+        print("\n" + "="*50)
+        print("  ЗАПИСЬ ТРАЕКТОРИИ G1")
+        print("="*50)
+
+        print(f"\n  Выходной файл: {self.output_file}")
+        print(f"  FPS: {self.fps}")
+        print(f"  Суставов: 23")
+
+        # Перевод в DAMP
+        print("\n\033[1m[ШАГ 1] Перевод в режим DAMP\033[0m")
+        print("  В этом режиме моторы мягкие и робота можно двигать руками.")
+
+        if input("  Перевести в DAMP? [y/N]: ").strip().lower() != 'y':
+            print("Отменено.")
+            return
+
+        self.client.Damp()
+        print("  \033[92m✓ DAMP активирован\033[0m")
+        time.sleep(1)
+
+        # Инструкции
+        print("\n\033[1m[ШАГ 2] Запись\033[0m")
+        print("  \033[96mУправление:\033[0m")
+        print("    [ENTER] - начать/остановить запись")
+        print("    [q]     - завершить и сохранить")
+        print()
+        print("  \033[93m⚠ Двигай руки/ноги робота вручную во время записи!\033[0m")
+        print()
+
+        interval = 1.0 / self.fps
+
+        while True:
+            cmd = input("\033[96m[Нажми ENTER для старта записи]\033[0m").strip().lower()
+
+            if cmd == 'q':
+                break
+
+            # Начало записи
+            print("\n\033[91m● ЗАПИСЬ...\033[0m (ENTER для остановки)")
+            self.recording = True
+            frame_count_start = len(self.frames)
+
+            # Записываем с нужным FPS
+            try:
+                while True:
+                    # Проверяем ввод без блокировки (упрощённо - через таймаут)
+                    import select
+                    if select.select([sys.stdin], [], [], interval)[0]:
+                        sys.stdin.readline()
+                        break
+                    time.sleep(interval)
+            except:
+                pass
+
+            self.recording = False
+            new_frames = len(self.frames) - frame_count_start
+            print(f"\033[92m■ СТОП\033[0m - записано {new_frames} кадров ({new_frames/self.fps:.2f} сек)")
+            print(f"  Всего: {len(self.frames)} кадров")
+
+        # Сохранение
+        print("\n\033[1m[ШАГ 3] Сохранение\033[0m")
+        self.save_csv()
+
+        print("\n" + "="*50)
+        print("\033[92m[ГОТОВО]\033[0m")
+        print("="*50)
+        print(f"\nФайл: {self.output_file}")
+        print(f"Для использования добавь в config.yaml:")
+        print(f"  motion_file: {self.output_file}")
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(f"Использование: python {sys.argv[0]} <interface> <output.csv> [fps]")
+        print(f"  Пример: python {sys.argv[0]} enp56s0 my_wave.csv 60")
+        sys.exit(1)
+
+    interface = sys.argv[1]
+    output_file = sys.argv[2]
+    fps = int(sys.argv[3]) if len(sys.argv) > 3 else 60
+
+    recorder = TrajectoryRecorder(interface, output_file, fps)
+    recorder.init()
+    recorder.run()
+
+
+if __name__ == "__main__":
+    main()
+
+
+===== FILE: ./safe_testing/README.md =====
+# Безопасное Тестирование G1 EDU 23DOF
+
+## Правило №1: НЕ ДЕЛАЙ КИРПИЧ!
+
+```
+⚠️  ВСЕГДА СНАЧАЛА СИМУЛЯЦИЯ → ПОТОМ РЕАЛЬНЫЙ РОБОТ
+⚠️  ВСЕГДА ДЕРЖИ РУКИ ГОТОВЫМИ ПОДДЕРЖАТЬ РОБОТА
+⚠️  ВСЕГДА ЗНАЙ ГДЕ КНОПКА АВАРИЙНОЙ ОСТАНОВКИ
+```
+
+---
+
+## Безопасный Флоу (Пошагово)
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    БЕЗОПАСНЫЙ WORKFLOW                       │
+└─────────────────────────────────────────────────────────────┘
+
+ ШАГ 1: СИМУЛЯЦИЯ (MuJoCo)
+ ─────────────────────────
+    ✓ Тестируй ВСЕ новые движения сначала в MuJoCo
+    ✓ Используй elastic band (клавиша 9)
+    ✓ Проверь что робот не падает
+
+ ШАГ 2: ПРОВЕРКА ПОДКЛЮЧЕНИЯ
+ ───────────────────────────
+    python 02_check_connection.py enp56s0
+
+    ✓ Убедись что mode_machine = 4 (23dof)
+    ✓ Убедись что IMU показывает нормальные углы
+
+ ШАГ 3: МОНИТОРИНГ (в отдельном терминале!)
+ ──────────────────────────────────────────
+    python 01_monitor_robot.py enp56s0 log.csv
+
+    ✓ Держи этот терминал открытым ВСЕГДА
+    ✓ Следи за углами Roll/Pitch
+    ✓ Логи помогут понять что пошло не так
+
+ ШАГ 4: БЕЗОПАСНЫЙ ПОДЪЁМ
+ ────────────────────────
+    python 04_safe_standup.py enp56s0
+
+    ✓ Следуй инструкциям на экране
+    ✓ Подтверждай каждый шаг
+    ✓ Держи руки готовыми
+
+ ШАГ 5: КОНТРОЛЛЕР
+ ─────────────────
+    cd unitree_rl_lab/deploy/robots/g1_23dof/build
+    ./g1_ctrl --network enp56s0
+
+    ✓ Управляй геймпадом
+    ✓ LT + B = аварийная остановка (PASSIVE)
+```
+
+---
+
+## Скрипты
+
+| Скрипт | Описание | Безопасность |
+|--------|----------|--------------|
+| `01_monitor_robot.py` | Мониторинг состояния | ✅ Только чтение |
+| `02_check_connection.py` | Проверка подключения | ✅ Только чтение |
+| `03_emergency_stop.py` | Аварийная остановка | ⚠️ Отправляет DAMP |
+| `04_safe_standup.py` | Безопасный подъём | ⚠️ Управляет роботом |
+| `05_record_trajectory.py` | Запись движений | ⚠️ Переводит в DAMP |
+
+---
+
+## Комбинации Геймпада (Аварийные)
+
+```
+╔═══════════════════════════════════════════════╗
+║  АВАРИЙНЫЕ КОМБИНАЦИИ - ВЫУЧИ НАИЗУСТЬ!       ║
+╠═══════════════════════════════════════════════╣
+║  LT + B      →  PASSIVE (полная остановка)    ║
+║  LT + ↑      →  FixStand (встать на месте)    ║
+╚═══════════════════════════════════════════════╝
+```
+
+---
+
+## Чеклист Перед Тестированием
+
+```
+□ Робот на РОВНОЙ поверхности
+□ Вокруг робота НЕТ препятствий (1.5м радиус)
+□ Кабель питания НЕ натянут
+□ Геймпад ЗАРЯЖЕН и подключен
+□ Знаю комбинацию аварийной остановки (LT + B)
+□ Мониторинг запущен в отдельном терминале
+□ Движение протестировано в MuJoCo
+□ Второй человек рядом (желательно)
+```
+
+---
+
+## Что Делать Если...
+
+### Робот начал падать
+```bash
+# Вариант 1: Геймпад
+LT + B  (PASSIVE)
+
+# Вариант 2: Терминал
+python 03_emergency_stop.py enp56s0
+
+# Вариант 3: Физически
+Поддержи робота руками!
+```
+
+### Робот не отвечает
+```bash
+# 1. Проверь подключение
+python 02_check_connection.py enp56s0
+
+# 2. Проверь сеть
+ping 192.168.123.161
+
+# 3. Проверь DDS топики
+cyclonedds ps
+```
+
+### Робот дёргается / странно себя ведёт
+```bash
+# Немедленно:
+python 03_emergency_stop.py enp56s0
+
+# Затем проверь:
+# - kp/kd в config.yaml (может слишком высокие)
+# - CSV файл движения (может некорректный)
+# - Порядок суставов (SDK vs Isaac Lab)
+```
+
+---
+
+## Создание Кастомного Движения (Безопасно)
+
+### Вариант 1: Запись с робота
+```bash
+# 1. Подключись
+python 02_check_connection.py enp56s0
+
+# 2. Запусти запись (робот в DAMP, двигай руками)
+python 05_record_trajectory.py enp56s0 my_motion.csv 60
+
+# 3. Протестируй в MuJoCo сначала!
+# 4. Добавь в config.yaml
+```
+
+### Вариант 2: Создание вручную
+```python
+# Формат CSV: 23 значения в радианах на строку
+# Порядок: legs(12) + waist(1) + left_arm(5) + right_arm(5)
+
+import numpy as np
+
+# Пример: статичная поза
+pose = np.zeros(23)
+pose[3] = 0.3   # левое колено
+pose[9] = 0.3   # правое колено
+pose[17] = 0.5  # левый локоть
+
+# Сохранить как CSV
+np.savetxt("my_pose.csv", [pose] * 60, delimiter=",")  # 1 сек @ 60fps
+```
+
+---
+
+## Порядок Суставов (Важно!)
+
+```
+CSV индекс → Название → SDK индекс
+
+ 0  L_HipPitch        →  0
+ 1  L_HipRoll         →  1
+ 2  L_HipYaw          →  2
+ 3  L_Knee            →  3
+ 4  L_AnkleB          →  4
+ 5  L_AnkleA          →  5
+ 6  R_HipPitch        →  6
+ 7  R_HipRoll         →  7
+ 8  R_HipYaw          →  8
+ 9  R_Knee            →  9
+10  R_AnkleB          → 10
+11  R_AnkleA          → 11
+12  WaistYaw          → 12
+13  L_ShoulderPitch   → 15  ← ВНИМАНИЕ: пропуск 13,14!
+14  L_ShoulderRoll    → 16
+15  L_ShoulderYaw     → 17
+16  L_Elbow           → 18
+17  L_WristRoll       → 19
+18  R_ShoulderPitch   → 22  ← ВНИМАНИЕ: пропуск 20,21!
+19  R_ShoulderRoll    → 23
+20  R_ShoulderYaw     → 24
+21  R_Elbow           → 25
+22  R_WristRoll       → 26
+```
+
+---
+
+## Контакты при Проблемах
+
+- Unitree Support: support@unitree.com
+- Документация: https://support.unitree.com/home/en/G1_developer
+- GitHub Issues: https://github.com/unitreerobotics/unitree_sdk2/issues
+
+
+===== FILE: ./step_by_step.md =====
+# G1 23DOF - Пошаговая инструкция работы с роботом
+
+## Чеклист проверки
+
+| # | Этап | Команда | Ожидаемый результат |
+|---|------|---------|---------------------|
+| 1 | Связь | `ping 192.168.123.164` | Ответ от робота |
+| 2 | SSH | `ssh unitree@192.168.123.164` | Доступ к Orin |
+| 3 | DDS | `--get_fsm_id` | FSM ID (0/1/2) |
+| 4 | Движение | `--wave_hand` | Робот машет рукой |
+| 5 | Аудио | `TtsMaker("Hello", 1)` | Звук из динамика |
+| 6 | Камера | `pyrealsense2` | Кадры с D435 |
+| 7 | LiDAR | `ping 192.168.123.20` | Ответ от Livox |
+| 8 | Встать | `--stand_up` | Робот встаёт (СТРАХОВКА!) |
+| 9 | Деплой | `policy.onnx` | Ходьба/танцы |
+
+---
+
+## Этап 0: Подготовка
+
+1. Привезти робота
+2. Подключить роутер к роботу
+3. Настроить роутер (интернет для робота)
+4. Подключить ноутбук к той же сети
+
+---
+
+## Этап 1: Проверка связи
+
+```bash
+ping 192.168.123.164
+```
+
+**EDU версия:** 192.168.123.164
+**Не-EDU:** 192.168.123.161 (PC1)
+
+---
+
+## Этап 2: SSH доступ
+
+```bash
+ssh unitree@192.168.123.164
+# Пароль: 123 (стандартный)
+```
+
+### Проверка системы на роботе:
+
+```bash
+# Версия системы
+cat /etc/nv_tegra_release
+uname -a
+
+# Установленные пакеты
+dpkg -l | grep -i unitree
+pip3 list | grep -i unitree
+
+# Сетевые интерфейсы
+ifconfig
+```
+
+---
+
+## Этап 3: Команды g1_loco_client (БЕЗОПАСНЫЕ)
+
+```bash
+# На ноутбуке
+cd ~/Документы/unitree_alashed/unitree_sdk2/build/bin
+
+# Получить состояние (БЕЗ движения!)
+./g1_loco_client --network_interface=eth0 --get_fsm_id
+./g1_loco_client --network_interface=eth0 --get_fsm_mode
+./g1_loco_client --network_interface=eth0 --get_stand_height
+```
+
+### FSM ID значения:
+
+| ID | Состояние |
+|----|-----------|
+| 0 | Passive (моторы выключены) |
+| 1 | Standing |
+| 2 | Walking |
+
+---
+
+## Этап 4: Команды движения (ОСТОРОЖНО!)
+
+**ВАЖНО: Робот должен быть на страховке!**
+
+```bash
+# Помахать рукой (безопасно для теста)
+./g1_loco_client --network_interface=eth0 --wave_hand
+
+# Пожать руку
+./g1_loco_client --network_interface=eth0 --shake_hand
+
+# Встать (СТРАХОВКА!)
+./g1_loco_client --network_interface=eth0 --stand_up
+
+# Сесть
+./g1_loco_client --network_interface=eth0 --sit
+
+# АВАРИЙНАЯ ОСТАНОВКА
+./g1_loco_client --network_interface=eth0 --damp
+```
+
+---
+
+## Этап 5: Чтение состояния суставов (Python)
+
+```bash
+cd ~/Документы/unitree_alashed/unitree_sdk2_python
+python example/g1/low_level/g1_low_level_example.py
+```
+
+Показывает углы всех 23 суставов в реальном времени.
+
+---
+
+## Этап 6: Проверка камер (RealSense D435)
+
+### На роботе (SSH):
+
+```bash
+ssh unitree@192.168.123.164
+
+# Проверить подключённые камеры
+lsusb | grep -i intel
+# Ожидается: Intel Corp. RealSense D435
+
+# Если есть viewer
+realsense-viewer
+```
+
+### Python тест:
+
+```python
+import pyrealsense2 as rs
+
+pipeline = rs.pipeline()
+config = rs.config()
+config.enable_stream(rs.stream.color, 640, 480, rs.format.bgr8, 30)
+config.enable_stream(rs.stream.depth, 640, 480, rs.format.z16, 30)
+
+pipeline.start(config)
+frames = pipeline.wait_for_frames()
+print(f"color={frames.get_color_frame()}, depth={frames.get_depth_frame()}")
+pipeline.stop()
+```
+
+---
+
+## Этап 7: Проверка LiDAR (Livox)
+
+```bash
+ping 192.168.123.20
+```
+
+Установить Livox Viewer 2 для визуализации.
+
+---
+
+## Этап 8: Аудио (TTS)
+
+```python
+from unitree_sdk2py.g1.audio.audio_client import AudioClient
+
+audio = AudioClient()
+audio.Init()
+audio.TtsMaker("Hello, I am G1 robot", 1)
+```
+
+---
+
+## Этап 9: Деплой Policy (ходьба/танцы)
+
+```bash
+cd ~/Документы/unitree_alashed/unitree_rl_lab/deploy/robots/g1_23dof/build
+./g1_ctrl --network eth0
+```
+
+### Gamepad управление:
+
+| Комбо | Действие |
+|-------|----------|
+| LT + D-pad ↑ | Встать |
+| RB + X | Ходьба |
+| LT + A | Танец Bata Dias |
+| LT + D-pad ← | Gangnam Style |
+| LT + B | Стоп |
+
+---
+
+## Troubleshooting
+
+### Нет связи с роботом
+
+```bash
+# Проверить интерфейс
+ifconfig
+# Найти интерфейс подключённый к 192.168.123.x
+```
+
+### wlan0 не отображается
+
+Драйвер WiFi не загружен. Работать через кабель (компиляция драйвера рискованная).
+
+### DDS не работает
+
+```bash
+export CYCLONEDDS_HOME="$HOME/Документы/unitree_alashed/cyclonedds/install"
+```
+
+---
+
+## Полезные ссылки
+
+- [librealsense](https://github.com/IntelRealSense/librealsense)
+- [Livox SDK](https://github.com/Livox-SDK/Livox-SDK2)
+- [Unitree SDK2](https://github.com/unitreerobotics/unitree_sdk2)
+
+
+===== FILE: ./teleoperate_commands.md =====
+ssh unitree@192.168.1.237
+cd ~/unitree_alashed/xr_teleoperate/teleop/teleimager
+    conda activate tv
+teleimager-server
+
+
+ssh unitree@192.168.1.237
+cd ~/unitree_alashed/xr_teleoperate/teleop
+conda activate tv
+
+это телеоперация с управлением робота с джойстика и видео
+python teleop_hand_and_arm.py \
+    --arm G1_23 \
+    --input-mode controller \
+    --motion \
+    --headless \
+    --network-interface eth0
+
+это телеоперация без управления робота с джойстика и видео
+python teleop_hand_and_arm.py \
+    --arm G1_23 \
+    --input-mode controller \
+    --headless \
+    --network-interface eth0 \
+    --img-server-ip 127.0.0.1
+
+это телеоперация без управления робота с джойстика и без видео
+python teleop_hand_and_arm.py \
+    --arm G1_23 \
+    --input-mode controller \
+    --headless \
+    --network-interface eth0 \
+    --img-server-ip 127.0.0.1
+    
+
+https://192.168.1.237:8012/?ws=wss://192.168.1.237:8012
+
+https://172.20.10.5:8012/?ws=wss://172.20.10.5:8012
+
+ssh unitree@192.168.1.237
+если не подключаеться то скорее всего поменялся айпи адрес робота 
+чтобы его узнать 
+необходимо напрямую подключить кабель ethernet между роботом и ноутбуком 
+подключаемся по адресу ssh unitree@192.168.123.164
+и узнаем айпи адрес при помощи команды ifconfig 
+и рядом wlan0 указывается айпи адрес
+
+wlan0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        inet 192.168.1.237  netmask 255.255.255.0  broadcast 192.168.1.255
+        inet6 fe80::8b52:7e9d:cf34:67e4  prefixlen 64  scopeid 0x20<link>
+        ether fc:23:cd:8f:71:29  txqueuelen 1000  (Ethernet)
+        RX packets 47301  bytes 7426559 (7.4 MB)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 120771  bytes 163572481 (163.5 MB)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+
+данным случае необходимый айпи адрес является 192.168.1.237
+
+===== FILE: ./unitree_bash_history.txt =====
+uname -v
+uname -a
+sudo apt-get install ros-noetic-realsense2-camera
+sudo apt-get ros-noetic-realsense2-description
+sudo apt-get install ros-noetic-realsense2-description
+sudo gedit /opt/ros/noetic/share/realsense2_camera/launch
+rostopic list
+sudo gedit /opt/ros/noetic/share/realsense2_camera/launch
+sudo gedit rs_camera.launch 
+roslaunch rs_camera.launch 
+sudo gedit rs_camera.launch 
+roslaunch rs_camera.launch 
+sudo gedit rs_camera.launch 
+roslaunch rs_camera.launch 
+sudo gedit rs_camera.launch 
+rostopic list
+rostopic hz /camera/infra2/image_rect_raw
+
+roslaunch realsense2_camera rs_camera.launch
+busybox devmem 0x2430030 w 0x004
+sudo busybox devmem 0x2430030 w 0x004
+sudo echo 446 > /sys/class/gpio/export
+su
+roslaunch realsense2_camera rs_camera.launch
+rostopic list
+rostopic hz /camera/infra2/image_rect_raw
+sudo gedit rs_camera.launch 
+sudo apt-get install python3-catkin-tools python3-vcstool python3-osrf-pycommon
+sudo apt-get install libglew-dev libopencv-dev libyaml-cpp-dev 
+sudo apt-get install libblas-dev liblapack-dev libsuitesparse-dev
+catkin config --init --mkdirs --extend /opt/ros/noetic --cmake-args -DCMAKE_BUILD_TYPE=Release -DEIGEN3_INCLUDE_DIR=/usr/include/eigen3
+cd src
+git clone https://github.com/uzh-rpg/rpg_svo_pro_open.git
+vcs-import < ./rpg_svo_pro_open/dependencies.yaml
+touch minkindr/minkindr_python/CATKIN_IGNORE
+cd rpg_svo_pro_open/svo_online_loopclosing/vocabularies && ./download_voc.sh
+cd ../../..
+sudo gedit SvoSetup.cmake 
+sudo gedit CMakeLists.txt 
+catkin build -j8
+ls
+source devel/setup.bash 
+ls
+cd src
+ls
+cd rpg_svo_pro_open/
+ls
+cd svo_ros/
+ls
+cd launch
+roslaunch stereo_live.launch 
+ls
+lsusb
+ls /dev/
+su
+ls /dev
+sudo gedit live.launch 
+sudo gedit rs_camera.launch 
+rostopic list
+rostopic echo /svo/pose_cam/0
+source devel/setup.bash 
+cd src
+cd rpg_svo_pro_open/
+ls
+cd svo_ros/
+ls
+cd launch
+roslaunch stereo_live.launch 
+roscore
+roslaunch realsense2_camera rs_camera.launch
+rostopic list
+rosrun rqt_reconfigure rqt_reconfigure
+rviz
+sudo su
+sudo gedit USBCstart.txt
+ls /dev
+lsusb
+sudo vi /opt/ros/noetic/share/realsense2_camera/launch
+sudo vi rs_camera.launch 
+source devel/setup.bash 
+ls /dev
+source devel/setup.bash 
+cd src
+ls
+cd rpg_svo_pro_open/
+ls
+cd svo_ros/
+ls
+cd launch
+ls
+roslaunch rs_camera.launch 
+rostopic hz /camera/infra1/image_rect_raw
+rosrun rqt_reconfigure rqt_reconfigure
+source devel/setup.bash 
+cd src
+cd rpg_svo_pro_open/
+cd svo_ros/
+ls
+cd launch
+roslaunch rs_camera.launch 
+roscore

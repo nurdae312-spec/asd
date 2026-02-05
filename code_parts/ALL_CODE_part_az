@@ -1,0 +1,317 @@
+            self.shm = shared_memory.SharedMemory(create=True, size=size)
+            self.shm_name = self.shm.name
+            self.created = True
+    
+    def write_data(self, data: Dict[str, Any]) -> bool:
+        """Write data to shared memory
+        
+        Args:
+            data: data to write
+            
+        Returns:
+            bool: write success or not
+        """
+        try:
+            with self.lock:
+                json_str = json.dumps(data)
+                json_bytes = json_str.encode('utf-8')
+                
+                if len(json_bytes) > self.size - 8:  # reserve 8 bytes for length and timestamp
+                    logger_mp.warning(f"Data too large for shared memory ({len(json_bytes)} > {self.size - 8})")
+                    return False
+                
+                # write timestamp (4 bytes) and data length (4 bytes)
+                timestamp = int(time.time()) & 0xFFFFFFFF  # 32-bit timestamp, use bitmask to ensure in range
+                self.shm.buf[0:4] = timestamp.to_bytes(4, 'little')
+                self.shm.buf[4:8] = len(json_bytes).to_bytes(4, 'little')
+                
+                # write data
+                self.shm.buf[8:8+len(json_bytes)] = json_bytes
+                return True
+                
+        except Exception as e:
+            logger_mp.error(f"Error writing to shared memory: {e}")
+            return False
+    
+    def read_data(self) -> Optional[Dict[str, Any]]:
+        """Read data from shared memory
+        
+        Returns:
+            Dict[str, Any]: read data dictionary, return None if failed
+        """
+        try:
+            with self.lock:
+                # read timestamp and data length
+                timestamp = int.from_bytes(self.shm.buf[0:4], 'little')
+                data_len = int.from_bytes(self.shm.buf[4:8], 'little')
+                
+                if data_len == 0:
+                    return None
+                
+                # read data
+                json_bytes = bytes(self.shm.buf[8:8+data_len])
+                data = json.loads(json_bytes.decode('utf-8'))
+                data['_timestamp'] = timestamp  # add timestamp information
+                return data
+                
+        except Exception as e:
+            logger_mp.error(f"Error reading from shared memory: {e}")
+            return None
+    
+    def get_name(self) -> str:
+        """Get shared memory name"""
+        return self.shm_name
+    
+    def cleanup(self):
+        """Clean up shared memory"""
+        if hasattr(self, 'shm') and self.shm:
+            self.shm.close()
+            if self.created:
+                try:
+                    self.shm.unlink()
+                except:
+                    pass
+    
+    def __del__(self):
+        """Destructor"""
+        self.cleanup()
+
+class SimStateSubscriber:
+    """Simple sim state subscriber class"""
+    
+    def __init__(self, shm_name: str = "sim_state_cmd_data", shm_size: int = 4096):
+        """Initialize the subscriber
+        
+        Args:
+            shm_name: shared memory name
+            shm_size: shared memory size
+        """
+        self.shm_name = shm_name
+        self.shm_size = shm_size
+        self.running = False
+        self.subscriber = None
+        self.subscribe_thread = None
+        self.shared_memory = None
+        
+        # initialize shared memory
+        self._setup_shared_memory()
+        
+        logger_mp.debug(f"[SimStateSubscriber] Initialized with shared memory: {shm_name}")
+    
+    def _setup_shared_memory(self):
+        """Setup shared memory"""
+        try:
+            self.shared_memory = SharedMemoryManager(self.shm_name, self.shm_size)
+            logger_mp.debug(f"[SimStateSubscriber] Shared memory setup successfully")
+        except Exception as e:
+            logger_mp.error(f"[SimStateSubscriber] Failed to setup shared memory: {e}")
+    
+    def start_subscribe(self):
+        """Start subscribing"""
+        if self.running:
+            logger_mp.warning(f"[SimStateSubscriber] Already running")
+            return
+        
+        try:
+            self.subscriber = ChannelSubscriber("rt/sim_state", String_)
+            self.subscriber.Init()
+            self.running = True
+
+            self.subscribe_thread = threading.Thread(target=self._subscribe_sim_state, daemon=True)
+            self.subscribe_thread.start()
+
+            logger_mp.info(f"[SimStateSubscriber] Started subscribing to rt/sim_state")
+            
+        except Exception as e:
+            logger_mp.error(f"[SimStateSubscriber] Failed to start subscribing: {e}")
+            self.running = False
+
+    def _subscribe_sim_state(self):
+        """Subscribe loop thread"""
+        logger_mp.debug(f"[SimStateSubscriber] Subscribe thread started")
+        
+        while self.running:
+            try:
+                if self.subscriber:
+                    msg = self.subscriber.Read()
+                    if msg:
+                        data = json.loads(msg.data)
+                    else:
+                        logger_mp.warning("[SimStateSubscriber] Received None message")
+                    if self.shared_memory and data:
+                        self.shared_memory.write_data(data)
+                else:
+                    logger_mp.error("[SimStateSubscriber] Subscriber is not initialized")
+                time.sleep(0.002)
+            except Exception as e:
+                logger_mp.error(f"[SimStateSubscriber] Error in subscribe loop: {e}")
+                time.sleep(0.01)
+
+    def stop_subscribe(self):
+        """Stop subscribing"""
+        if not self.running:
+            logger_mp.warning(f"[SimStateSubscriber] Already stopped or not running")
+            return
+
+        self.running = False
+        # wait for thread to finish
+        if self.subscribe_thread:
+            self.subscribe_thread.join(timeout=1.0)
+
+        if self.shared_memory:
+            self.shared_memory.cleanup()
+        logger_mp.info(f"[SimStateSubscriber] Subscriber stopped")
+    
+    def read_data(self) -> Optional[Dict[str, Any]]:
+        """Read data from shared memory
+        
+        Returns:
+            Dict: received data, None if no data or error
+        """
+        try:
+            if self.shared_memory:
+                return self.shared_memory.read_data()
+            return None
+        except Exception as e:
+            logger_mp.error(f"[SimStateSubscriber] Error reading data: {e}")
+            return None
+    
+    def is_running(self) -> bool:
+        """Check if subscriber is running"""
+        return self.running
+
+
+def start_sim_state_subscribe(shm_name: str = "sim_state_cmd_data", shm_size: int = 4096) -> SimStateSubscriber:
+    """Start sim state subscribing
+    
+    Args:
+        shm_name: shared memory name  
+        shm_size: shared memory size
+        
+    Returns:
+        SimStateSubscriber: started subscriber instance
+    """
+    subscriber = SimStateSubscriber(shm_name, shm_size)
+    subscriber.start_subscribe()
+    return subscriber
+
+
+# if __name__ == "__main__":
+#     # example usage
+#     logger_mp.info("Starting sim state subscriber...")
+#     ChannelFactoryInitialize(1) # 0 for real robot, 1 for simulation
+#     # create and start subscriber
+#     subscriber = start_sim_state_subscribe()
+    
+#     try:
+#         # keep running and check for data
+#         while True:
+#             data = subscriber.read_data()
+#             if data:
+#                 logger_mp.info(f"Read data: {data}")
+#             time.sleep(1)
+            
+#     except KeyboardInterrupt:
+#         logger_mp.warning("\nInterrupted by user")
+#     finally:
+#         subscriber.stop_subscribe()
+#         logger_mp.info("Subscriber stopped") 
+
+===== FILE: ./xr_teleoperate/teleop/utils/weighted_moving_filter.py =====
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+class WeightedMovingFilter:
+    def __init__(self, weights, data_size = 14):
+        self._window_size = len(weights)
+        self._weights = np.array(weights)
+        assert np.isclose(np.sum(self._weights), 1.0), "[WeightedMovingFilter] the sum of weights list must be 1.0!"
+        self._data_size = data_size
+        self._filtered_data = np.zeros(self._data_size)
+        self._data_queue = []
+
+    def _apply_filter(self):
+        if len(self._data_queue) < self._window_size:
+            return self._data_queue[-1]
+
+        data_array = np.array(self._data_queue)
+        temp_filtered_data = np.zeros(self._data_size)
+        for i in range(self._data_size):
+            temp_filtered_data[i] = np.convolve(data_array[:, i], self._weights, mode='valid')[-1]
+        
+        return temp_filtered_data
+
+    def add_data(self, new_data):
+        assert len(new_data) == self._data_size
+
+        if len(self._data_queue) > 0 and np.array_equal(new_data, self._data_queue[-1]):
+            return  # skip duplicate data
+        
+        if len(self._data_queue) >= self._window_size:
+            self._data_queue.pop(0)
+
+        self._data_queue.append(new_data)
+        self._filtered_data = self._apply_filter()
+
+    @property
+    def filtered_data(self):
+        return self._filtered_data
+
+
+def visualize_filter_comparison(filter_params, steps):
+    import time
+    t = np.linspace(0, 4 * np.pi, steps)
+    original_data = np.array([np.sin(t + i) + np.random.normal(0, 0.2, len(t)) for i in range(35)]).T  # sin wave with noise, shape is [len(t), 35]
+
+    plt.figure(figsize=(14, 10))
+    
+    for idx, weights in enumerate(filter_params):
+        filter = WeightedMovingFilter(weights, 14)
+        data_2b_filtered = original_data.copy()
+        filtered_data = []
+
+        time1 = time.time()
+
+        for i in range(steps):
+            filter.add_data(data_2b_filtered[i][13:27])            # step i, columns 13 to 26 (total:14)
+            data_2b_filtered[i][13:27] = filter.filtered_data
+            filtered_data.append(data_2b_filtered[i])
+
+        time2 = time.time()
+        print(f"filter_params:{filter_params[idx]}, time cosume:{time2 - time1}")
+
+        filtered_data = np.array(filtered_data)
+
+        # col0 should not 2b filtered
+        plt.subplot(len(filter_params), 2, idx * 2 + 1)
+        plt.plot(filtered_data[:, 0], label=f'Filtered (Window {filter._window_size})')
+        plt.plot(original_data[:, 0], 'r--', label='Original', alpha=0.5)
+        plt.title(f'Joint 1 - Should not to be filtered.')
+        plt.xlabel('Step')
+        plt.ylabel('Value')
+        plt.legend()
+
+        # col13 should 2b filtered
+        plt.subplot(len(filter_params), 2, idx * 2 + 2)
+        plt.plot(filtered_data[:, 13], label=f'Filtered (Window {filter._window_size})')
+        plt.plot(original_data[:, 13], 'r--', label='Original', alpha=0.5)
+        plt.title(f'Joint 13 - Window {filter._window_size}, Weights {weights}')
+        plt.xlabel('Step')
+        plt.ylabel('Value')
+        plt.legend()
+
+    plt.tight_layout()
+    plt.show()
+
+
+if __name__ == "__main__":
+    # windows_size and weights
+    filter_params = [ 
+        (np.array([0.7, 0.2, 0.1])),
+        (np.array([0.5, 0.3, 0.2])),
+        (np.array([0.4, 0.3, 0.2, 0.1])),
+    ]
+
+    visualize_filter_comparison(filter_params, steps = 100)
+

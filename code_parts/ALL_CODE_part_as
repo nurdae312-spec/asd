@@ -1,0 +1,3000 @@
+        else:
+            return code, apiVerson
+
+    def _SetApiVerson(self, apiVersion: str):
+        self.__apiVersion = apiVersion
+
+    def _Call(self, apiId: int, parameter: str):
+        ret, proirity, leaseId = self.__CheckApi(apiId)
+        if ret == 0:
+            return self._CallBase(apiId, parameter, proirity, leaseId)
+        else:
+            return RPC_ERR_CLIENT_API_NOT_REG, None
+            
+    def _CallNoReply(self, apiId: int, parameter: str):
+        ret, proirity, leaseId = self.__CheckApi(apiId)
+        if ret == 0:
+            return self._CallNoReplyBase(apiId, parameter, proirity, leaseId)
+        else:
+            return RPC_ERR_CLIENT_API_NOT_REG
+    
+    def _CallRequestWithParamAndBin(self, apiId: int, requestParamter: str,
+                                    requestBinary: list):
+        ret, proirity, leaseId = self.__CheckApi(apiId)
+        if ret == 0:
+            return self._CallRequestWithParamAndBinBase(apiId, requestParamter,
+                                                        requestBinary, proirity,
+                                                        leaseId)
+        else:
+            return RPC_ERR_CLIENT_API_NOT_REG, None
+
+    def _CallRequestWithParamAndBinNoReply(self, apiId: int, requestParamter: str,
+                                           requestBinary: list):
+        ret, proirity, leaseId = self.__CheckApi(apiId)
+        if ret == 0:
+            return self._CallRequestWithParamAndBinNoReplyBase(apiId,
+                                                               requestParamter,
+                                                               requestBinary,
+                                                               proirity,
+                                                               leaseId)
+        else:
+            return RPC_ERR_CLIENT_API_NOT_REG
+
+    def _CallBinary(self, apiId: int, parameter: list):
+        ret, proirity, leaseId = self.__CheckApi(apiId)
+        if ret == 0:
+            return self._CallBinaryBase(apiId, parameter, proirity, leaseId)
+        else:
+            return RPC_ERR_CLIENT_API_NOT_REG, None
+
+    def _CallBinaryNoReply(self, apiId: int, parameter: list):
+        ret, proirity, leaseId = self.__CheckApi(apiId)
+        if ret == 0:
+            return self._CallBinaryNoReplyBase(apiId, parameter, proirity, leaseId)
+        else:
+            return RPC_ERR_CLIENT_API_NOT_REG
+    
+    def _RegistApi(self, apiId: int, proirity: int):
+        self.__apiMapping[apiId] = proirity
+    
+    def __CheckApi(self, apiId: int):
+        proirity = 0
+        leaseId = 0
+
+        if apiId > RPC_INTERNAL_API_ID_MAX:
+            proirity = self.__apiMapping.get(apiId)
+            
+            if proirity is None:
+                return RPC_ERR_CLIENT_API_NOT_REG, proirity, leaseId
+            
+            if self.__enableLease:
+                leaseId = self.__leaseClient.GetId()
+
+        return 0, proirity, leaseId
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/client_stub.py =====
+import time
+
+from enum import Enum
+from threading import Thread, Condition
+
+from ..idl.unitree_api.msg.dds_ import Request_ as Request
+from ..idl.unitree_api.msg.dds_ import Response_ as Response
+
+from ..core.channel import ChannelFactory
+from ..core.channel_name import ChannelType, GetClientChannelName
+from .request_future import RequestFuture, RequestFutureQueue
+
+
+"""
+" class ClientStub
+"""
+class ClientStub:
+    def __init__(self, serviceName: str):
+        self.__serviceName = serviceName
+        self.__futureQueue = None
+
+        self.__sendChannel = None
+        self.__recvChannel = None
+
+    def Init(self):
+        factory = ChannelFactory()
+        self.__futureQueue = RequestFutureQueue()
+
+        # create channel
+        self.__sendChannel = factory.CreateSendChannel(GetClientChannelName(self.__serviceName, ChannelType.SEND), Request)
+        self.__recvChannel = factory.CreateRecvChannel(GetClientChannelName(self.__serviceName, ChannelType.RECV), Response,
+                                    self.__ResponseHandler,10)
+        time.sleep(0.5)
+
+
+    def Send(self, request: Request, timeout: float):
+        if self.__sendChannel.Write(request, timeout):
+            return True
+        else:
+            print("[ClientStub] send error. id:", request.header.identity.id)
+            return False
+
+    def SendRequest(self, request: Request, timeout: float):
+        id = request.header.identity.id
+
+        future = RequestFuture()
+        future.SetRequestId(id)
+        self.__futureQueue.Set(id, future)
+
+        if self.__sendChannel.Write(request, timeout):
+            return future
+        else:
+            print("[ClientStub] send request error. id:", request.header.identity.id)
+            self.__futureQueue.Remove(id)
+            return None
+
+    def RemoveFuture(self, requestId: int):
+        self.__futureQueue.Remove(requestId)
+
+    def __ResponseHandler(self, response: Response):
+        id = response.header.identity.id
+        # apiId = response.header.identity.api_id
+        # print("[ClientStub] responseHandler recv response id:", id, ", apiId:", apiId)
+        future = self.__futureQueue.Get(id)
+        if future is None:
+            # print("[ClientStub] get future from queue error. id:", id)
+            pass
+        elif not future.Ready(response):
+            print("[ClientStub] set future ready error.")
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/internal.py =====
+# internal api id max
+RPC_INTERNAL_API_ID_MAX = 100
+
+# internal api id
+RPC_API_ID_INTERNAL_API_VERSION  = 1
+
+# lease api id
+RPC_API_ID_LEASE_APPLY = 101
+RPC_API_ID_LEASE_RENEWAL = 102
+
+# lease term default
+RPC_LEASE_TERM = 1.0
+
+# internal error
+RPC_OK = 0
+# client error
+RPC_ERR_UNKNOWN = 3001
+RPC_ERR_CLIENT_SEND = 3102
+RPC_ERR_CLIENT_API_NOT_REG = 3103
+RPC_ERR_CLIENT_API_TIMEOUT = 3104
+RPC_ERR_CLIENT_API_NOT_MATCH = 3105
+RPC_ERR_CLIENT_API_DATA = 3106
+RPC_ERR_CLIENT_LEASE_INVALID = 3107
+# server error
+RPC_ERR_SERVER_SEND = 3201
+RPC_ERR_SERVER_INTERNAL = 3202
+RPC_ERR_SERVER_API_NOT_IMPL = 3203
+RPC_ERR_SERVER_API_PARAMETER = 3204
+RPC_ERR_SERVER_LEASE_DENIED = 3205
+RPC_ERR_SERVER_LEASE_NOT_EXIST = 3206
+RPC_ERR_SERVER_LEASE_EXIST = 3207
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/lease_client.py =====
+import time
+import socket
+import os
+import json
+
+from threading import Thread, Lock
+
+from .client_base import ClientBase
+from .internal import *
+
+
+"""
+" class LeaseContext
+"""
+class LeaseContext:
+    def __init__(self):
+        self.id = 0
+        self.term = RPC_LEASE_TERM
+
+    def Update(self, id, term):
+        self.id = id
+        self.term = term
+
+    def Reset(self):
+        self.id = 0
+        self.term = RPC_LEASE_TERM
+
+    def Valid(self):
+        return self.id != 0
+
+
+"""
+" class LeaseClient
+"""
+class LeaseClient(ClientBase):
+    def __init__(self, name: str):
+        self.__name = name + "_lease"
+        self.__contextName = socket.gethostname() + "/" + name + "/" + str(os.getpid())
+        self.__context = LeaseContext()
+        self.__thread = None
+        self.__lock = Lock()
+        super().__init__(self.__name)
+        print("[LeaseClient] lease name:", self.__name, ", context name:", self.__contextName)
+    
+    def Init(self):
+        self.SetTimeout(1.0)
+        self.__thread = Thread(target=self.__ThreadFunc, name=self.__name, daemon=True)
+        self.__thread.start()
+
+    def WaitApplied(self):
+        while True:
+            with self.__lock:
+                if self.__context.Valid():
+                    break
+            time.sleep(0.1)            
+    
+    def GetId(self):
+            with self.__lock:
+                return self.__context.id
+    
+    def Applied(self):
+            with self.__lock:
+                return self.__context.Valid()
+    
+    def __Apply(self):
+        parameter = {}
+        parameter["name"] = self.__contextName
+        p = json.dumps(parameter)
+
+        c, d = self._CallBase(RPC_API_ID_LEASE_APPLY, p)
+        if c != 0:
+            print("[LeaseClient] apply lease error. code:", c)
+            return
+
+        data = json.loads(d)
+        
+        id = data["id"]
+        term = data["term"]
+
+        print("[LeaseClient] lease applied id:", id, ", term:", term)
+
+        with self.__lock:
+            self.__context.Update(id, float(term/1000000))
+    
+    def __Renewal(self):
+        parameter = {}
+        p = json.dumps(parameter)
+
+        c, d = self._CallBase(RPC_API_ID_LEASE_RENEWAL, p, 0, self.__context.id)
+        if c != 0:
+            print("[LeaseClient] renewal lease error. code:", c)
+            if c == RPC_ERR_SERVER_LEASE_NOT_EXIST:
+                with self.__lock:
+                    self.__context.Reset()
+    
+    def __GetWaitSec(self):
+        waitsec = 0.0
+        if self.__context.Valid():
+            waitsec = self.__context.term
+
+        if waitsec <= 0:
+            waitsec = RPC_LEASE_TERM
+
+        return waitsec * 0.3
+
+    def __ThreadFunc(self):
+        while True:
+            if self.__context.Valid():
+                self.__Renewal()
+            else:
+                self.__Apply()
+            # sleep waitsec 
+            time.sleep(self.__GetWaitSec())
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/lease_server.py =====
+import time
+import json
+
+from threading import Lock
+
+from ..idl.unitree_api.msg.dds_ import Request_ as Request
+from ..idl.unitree_api.msg.dds_ import ResponseHeader_ as ResponseHeader
+from ..idl.unitree_api.msg.dds_ import ResponseStatus_ as ResponseStatus
+from ..idl.unitree_api.msg.dds_ import Response_ as Response
+
+from .internal import *
+from .server_base import ServerBase
+
+
+"""
+" class LeaseCache
+"""
+class LeaseCache:
+    def __init__(self):
+        self.lastModified = 0
+        self.id = 0
+        self.name = None
+    
+    def Set(self, id: int, name: str, lastModified: int) :
+        self.id = id
+        self.name = name
+        self.lastModified = lastModified
+
+    def Renewal(self, lastModified: int):
+        self.lastModified = lastModified
+
+    def Clear(self):
+        self.id = 0
+        self.lastModified = 0
+        self.name = None
+
+
+"""
+" class LeaseServer
+"""
+class LeaseServer(ServerBase):
+    def __init__(self, name: str, term: float):
+        self.__term = int(term * 1000000)
+        self.__lock = Lock()
+        self.__cache = LeaseCache()
+        super().__init__(name + "_lease")
+
+    def Init(self):
+        pass
+
+    def Start(self, enablePrioQueue: bool = False):
+        super()._SetServerRequestHandler(self.__ServerRequestHandler)
+        super()._Start(enablePrioQueue)
+
+    def CheckRequestLeaseDenied(self, leaseId: int):
+        with self.__lock:
+            if self.__cache.id == 0:
+                return self.__cache.id != leaseId
+
+            now = self.__Now()
+            if now > self.__cache.lastModified + self.__term:
+                self.__cache.Clear()
+                return False
+            else:
+                return self.__cache.id  != leaseId
+
+    def __Apply(self, parameter: str):
+        name = ""
+        data = ""
+
+        try:
+            p = json.loads(parameter)
+            name = p.get("name")
+
+        except:
+            print("[LeaseServer] apply json loads error. parameter:", parameter)
+            return RPC_ERR_SERVER_API_PARAMETER, data
+
+        if not name:
+            name = "anonymous"
+
+        id = 0
+        lastModified = 0
+        setted = False
+
+        now = self.__Now()
+
+        with self.__lock:
+            id = self.__cache.id
+            lastModified = self.__cache.lastModified
+    
+            if id == 0 or now > lastModified + self.__term:
+                if id != 0:
+                    print("[LeaseServer] id expired:", id, ", name:", self.__cache.name)
+        
+                id = self.__GenerateId()
+                self.__cache.Set(id, name, now)
+                setted = True
+
+                print("[LeaseServer] id stored:", id, ", name:", name)
+
+        if setted:
+            d = {}
+            d["id"] = id
+            d["term"] = self.__term
+            data = json.dumps(d)
+            return 0, data
+        else:
+            return RPC_ERR_SERVER_LEASE_EXIST, data
+
+
+    def __Renewal(self, id: int):
+        now = self.__Now()
+
+        with self.__lock:
+            if self.__cache.id != id:
+                return RPC_ERR_SERVER_LEASE_NOT_EXIST
+    
+            if now > self.__cache.lastModified + self.__term:
+                self.__cache.Clear()
+                return RPC_ERR_SERVER_LEASE_NOT_EXIST
+            else:
+                self.__cache.Renewal(now)
+                return 0
+
+    def __ServerRequestHandler(self, request: Request):
+        identity = request.header.identity
+        parameter = request.parameter
+        apiId = identity.api_id
+        code = RPC_ERR_SERVER_API_NOT_IMPL
+        data = ""
+
+        if apiId == RPC_API_ID_LEASE_APPLY:
+            code, data = self.__Apply(parameter)
+        elif apiId == RPC_API_ID_LEASE_RENEWAL:
+            code = self.__Renewal(request.header.lease.id)
+        else:
+            print("[LeaseServer] api is not implemented. apiId", apiId)
+
+        if request.header.policy.noreply:
+            return
+
+        status = ResponseStatus(code)
+        response = Response(ResponseHeader(identity, status), data, [])
+        self._SendResponse(response)
+
+    def __GenerateId(self):
+        return self.__Now()
+    
+    def __Now(self):
+        return int(time.time_ns()/1000)
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/request_future.py =====
+from threading import Condition, Lock
+from enum import Enum
+
+from ..idl.unitree_api.msg.dds_ import Response_ as Response
+from ..utils.future import Future, FutureResult
+
+
+"""
+" class RequestFuture
+"""
+class RequestFuture(Future):
+    def __init__(self):
+        self.__requestId = None
+        super().__init__()
+
+    def SetRequestId(self, requestId: int):
+        self.__requestId = requestId
+
+    def GetRequestId(self):
+        return self.__requestId
+
+
+class RequestFutureQueue:
+    def __init__(self):
+        self.__data = {}
+        self.__lock = Lock()
+        
+    def Set(self, requestId: int, future: RequestFuture):
+        if future is None:
+            return False
+        with self.__lock:
+            self.__data[requestId] = future
+            return True
+
+    def Get(self, requestId: int):
+        future = None
+        with self.__lock:
+            future = self.__data.get(requestId)
+            if future is not None:
+                self.__data.pop(requestId)
+        return future
+
+    def Remove(self, requestId: int):
+        with self.__lock:
+            if id in self.__data:
+                self.__data.pop(requestId)
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/server_base.py =====
+import time
+
+from typing import Callable, Any
+
+from ..idl.unitree_api.msg.dds_ import Request_ as Request
+from ..idl.unitree_api.msg.dds_ import Response_ as Response
+
+from .server_stub import ServerStub
+
+
+"""
+" class ServerBase
+"""
+class ServerBase:
+    def __init__(self, name: str):
+        self.__name = name
+        self.__serverRequestHandler = None
+        self.__serverStub = ServerStub(self.__name)
+
+    def GetName(self):
+        return self.__name
+
+    def _Start(self, enablePrioQueue: bool = False):
+        self.__serverStub.Init(self.__serverRequestHandler, enablePrioQueue)
+        print("[ServerBase] server started. name:", self.__name, ", enable proirity queue:", enablePrioQueue)
+
+    def _SetServerRequestHandler(self, serverRequestHandler: Callable):
+        self.__serverRequestHandler = serverRequestHandler
+
+    def _SendResponse(self, response: Response):
+        if not self.__serverStub.Send(response, 1.0):
+            print("[ServerBase] send response error.")
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/server.py =====
+import time
+
+from typing import Callable, Any
+
+from ..idl.unitree_api.msg.dds_ import Request_ as Request
+from ..idl.unitree_api.msg.dds_ import ResponseStatus_ as ResponseStatus
+from ..idl.unitree_api.msg.dds_ import ResponseHeader_ as ResponseHeader
+from ..idl.unitree_api.msg.dds_ import Response_ as Response
+
+from .server_base import ServerBase
+from .lease_server import LeaseServer
+from .internal import *
+
+"""
+" class Server
+"""
+class Server(ServerBase):
+    def __init__(self, name: str):
+        self.__apiVersion = ""
+        self.__apiHandlerMapping = {}
+        self.__apiBinaryHandlerMapping = {}
+        self.__apiBinarySet = {}
+        self.__enableLease = False
+        self.__leaseServer = None
+        super().__init__(name)
+
+    def Init(self):
+        pass
+
+    def StartLease(self, term: float = 1.0):
+        self.__enableLease = True
+        self.__leaseServer = LeaseServer(self.GetName(), term)
+        self.__leaseServer.Init()
+        self.__leaseServer.Start(False)
+
+    def Start(self, enablePrioQueue: bool = False):
+        super()._SetServerRequestHandler(self.__ServerRequestHandler)
+        super()._Start(enablePrioQueue)
+
+    def GetApiVersion(self):
+        return self.__apiVersion
+
+    def _SetApiVersion(self, apiVersion: str):
+        self.__apiVersion = apiVersion
+        print("[Server] set api version:", self.__apiVersion)
+
+    def _RegistHandler(self, apiId: int, handler: Callable, checkLease: bool):
+        self.__apiHandlerMapping[apiId] = (handler, checkLease)
+
+    def _RegistBinaryHandler(self, apiId: int, handler: Callable, checkLease: bool):
+        self.__apiBinaryHandlerMapping[apiId] = (handler, checkLease)
+        self.__apiBinarySet.add(apiId)
+
+    def __GetHandler(self, apiId: int):
+        if apiId in self.__apiHandlerMapping:
+            return self.__apiHandlerMapping.get(apiId)
+        else:
+            return None, False
+
+    def __GetBinaryHandler(self, apiId: int):
+        if apiId in self.__apiBinaryHandlerMapping:
+            return self.__apiBinaryHandlerMapping.get(apiId)
+        else:
+            return None, False
+
+    def __IsBinary(self, apiId):
+        return apiId in self.__apiBinarySet
+
+    def __CheckLeaseDenied(self, leaseId: int):
+        if (self.__enableLease):
+            return self.__leaseServer.CheckRequestLeaseDenied(leaseId)
+        else:
+            return False
+
+    def __ServerRequestHandler(self, request: Request):
+        parameter = request.parameter
+        parameterBinary = request.binary
+
+        identity = request.header.identity
+        leaseId = request.header.lease.id
+        apiId = identity.api_id
+
+        code = 0
+        data = ""
+        dataBinary = []
+
+        if apiId == RPC_API_ID_INTERNAL_API_VERSION:
+            data = self.__apiVersion
+        else:
+            requestHandler = None
+            binaryRequestHandler = None
+            checkLease = False
+            
+            if self.__IsBinary(apiId):
+                binaryRequestHandler, checkLease = self.__GetBinaryHandler(apiId)
+            else:
+                requestHandler, checkLease = self.__GetHandler(apiId)
+
+            if requestHandler is None and binaryRequestHandler is None:
+                code = RPC_ERR_SERVER_API_NOT_IMPL
+            elif checkLease and self.__CheckLeaseDenied(leaseId):
+                code = RPC_ERR_SERVER_LEASE_DENIED
+            else:
+                try:
+                    if binaryRequestHandler is None:
+                        code, data = requestHandler(parameter)
+                        if code != 0:
+                            data = ""
+                    else:
+                        code, dataBinary = binaryRequestHandler(parameterBinary)
+                        if code != 0:
+                            dataBinary = []
+                except:
+                    code = RPC_ERR_SERVER_INTERNAL
+
+        if request.header.policy.noreply:
+            return
+
+        status = ResponseStatus(code)
+        response = Response(ResponseHeader(identity, status), data, dataBinary)
+
+        self._SendResponse(response)
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/rpc/server_stub.py =====
+import time
+
+from enum import Enum
+from threading import Thread, Condition
+from typing import Callable, Any
+
+from ..utils.bqueue import BQueue
+from ..idl.unitree_api.msg.dds_ import Request_ as Request
+from ..idl.unitree_api.msg.dds_ import Response_ as Response
+
+from ..core.channel import ChannelFactory
+from ..core.channel_name import ChannelType, GetServerChannelName
+
+
+"""
+" class ServerStub
+"""
+class ServerStub:
+    def __init__(self, serviceName: str):
+        self.__serviceName = serviceName
+        self.__serverRquestHandler = None
+        self.__sendChannel = None
+        self.__recvChannel = None
+        self.__enablePriority = None
+        self.__queue = None
+        self.__prioQueue = None
+        self.__queueThread = None
+        self.__prioQueueThread = None
+
+    def Init(self, serverRequestHander: Callable, enablePriority: bool = False):
+        self.__serverRquestHandler = serverRequestHander
+        self.__enablePriority = enablePriority
+
+        factory = ChannelFactory()
+
+        # create channel
+        self.__sendChannel = factory.CreateSendChannel(GetServerChannelName(self.__serviceName, ChannelType.SEND), Response)
+        self.__recvChannel = factory.CreateRecvChannel(GetServerChannelName(self.__serviceName, ChannelType.RECV), Request, self.__Enqueue, 10)
+
+        # start priority request thread
+        self.__queue = BQueue(10)
+        self.__queueThread = Thread(target=self.__QueueThreadFunc, name="server_queue", daemon=True)
+        self.__queueThread.start()
+        
+        if enablePriority:
+            self.__prioQueue = BQueue(5)
+            self.__prioQueueThread = Thread(target=self.__PrioQueueThreadFunc, name="server_prio_queue", daemon=True)
+            self.__prioQueueThread.start()
+
+        # wait thread started
+        time.sleep(0.5)
+
+    def Send(self, response: Response, timeout: float):
+        if self.__sendChannel.Write(response, timeout):
+            return True
+        else:
+            print("[ServerStub] send error. id:", response.header.identity.id)
+            return False
+
+    def __Enqueue(self, request: Request):
+        if self.__enablePriority and request.header.policy.priority > 0:
+            self.__prioQueue.Put(request, True)
+        else:
+            self.__queue.Put(request, True)
+
+    def __QueueThreadFunc(self):
+        while True:
+            request = self.__queue.Get()
+            if request is None:
+                continue
+            self.__serverRquestHandler(request)
+
+    def __PrioQueueThreadFunc(self):
+        while True:
+            request = self.__prioQueue.Get()
+            if request is None:
+                continue
+            self.__serverRquestHandler(request)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/client/obstacles_avoid_client_example.py =====
+import time
+import os
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.obstacles_avoid.obstacles_avoid_client import ObstaclesAvoidClient
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize(0, "enp3s0")
+
+    client = ObstaclesAvoidClient()
+    client.SetTimeout(3.0)
+    client.Init()
+
+    while True:
+        print("##################GetServerApiVersion###################")
+        code, serverAPiVersion = client.GetServerApiVersion()
+        if code != 0:
+            print("get server api error. code:", code)
+        else:
+            print("get server api version:", serverAPiVersion)
+
+        if serverAPiVersion != client.GetApiVersion():
+            print("api version not equal.")
+
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable)
+            
+        time.sleep(3)
+        
+        print("##################SwitchSet (on)###################")
+        code = client.SwitchSet(True)
+        if code != 0:
+            print("switch set error. code:", code)
+        else:
+            print("switch set success.")
+            
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable1 = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable1)
+            
+        time.sleep(3)
+
+        print("##################SwitchSet (off)###################")
+        code = client.SwitchSet(False)
+        if code != 0:
+            print("switch set error. code:", code)
+        else:
+            print("switch set success.")
+            
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable1 = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable1)
+            
+        time.sleep(3)
+
+
+        print("##################SwitchSet (enable)###################")
+
+        code = client.SwitchSet(enable)
+        if code != 0:
+            print("switch set error. code:", code)
+        else:
+            print("switch set success. enable:", enable)
+            
+        time.sleep(3)
+
+        print("##################SwitchGet###################")
+        code, enable = client.SwitchGet()
+        if code != 0:
+            print("switch get error. code:", code)
+        else:
+            print("switch get success. enable:", enable)
+            
+        time.sleep(3)
+        
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/client/robot_service_client_example.py =====
+import time
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.robot_state.robot_state_client import RobotStateClient
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize(0, "enx000ec6768747")
+    rsc = RobotStateClient()
+    rsc.SetTimeout(3.0)
+    rsc.Init()
+
+    while True:
+        print("##################GetServerApiVersion###################")
+        code, serverAPiVersion = rsc.GetServerApiVersion()
+
+        if code != 0:
+            print("get server api error. code:", code)
+        else:
+            print("get server api version:", serverAPiVersion)
+
+        time.sleep(3)
+
+        print("##################ServiceList###################")
+        code, lst = rsc.ServiceList()
+        
+        if code != 0:
+            print("list sevrice error. code:", code)
+        else:
+            print("list service success. len:", len(lst))
+            for s in lst:
+                print("name:", s.name, ", protect:", s.protect, ", status:", s.status)
+
+        time.sleep(3)
+
+        print("##################ServiceSwitch###################")
+        code = rsc.ServiceSwitch("sport_mode", False)
+        if code != 0:
+            print("service stop sport_mode error. code:", code)
+        else:
+            print("service stop sport_mode success. code:", code)
+
+        time.sleep(1)
+
+        code = rsc.ServiceSwitch("sport_mode", True)
+        if code != 0:
+            print("service start sport_mode error. code:", code)
+        else:
+            print("service start sport_mode success. code:", code)
+        
+        time.sleep(3)
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/client/sport_client_example.py =====
+import time
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.sport.sport_client import SportClient, PathPoint, SPORT_PATH_POINT_SIZE
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize(0, "enp2s0")
+    client = SportClient()
+    client.SetTimeout(10.0)
+    client.Init()
+
+    print("##################GetServerApiVersion###################")
+    code, serverAPiVersion = client.GetServerApiVersion()
+    if code != 0:
+        print("get server api error. code:", code)
+    else:
+        print("get server api version:", serverAPiVersion)
+
+    if serverAPiVersion != client.GetApiVersion():
+        print("api version not equal.")
+
+    time.sleep(3)
+
+    print("##################Trigger###################")
+    code = client.Trigger()
+    if code != 0:
+        print("sport trigger error. code:", code)
+    else:
+        print("sport trigger success.")
+
+    time.sleep(3)
+
+    while True:
+        print("##################RecoveryStand###################")
+        code = client.RecoveryStand()
+        
+        if code != 0:
+            print("sport recovery stand error. code:", code)
+        else:
+            print("sport recovery stand success.")
+
+        time.sleep(3)
+
+        print("##################StandDown###################")
+        code = client.StandDown()
+        if code != 0:
+            print("sport stand down error. code:", code)
+        else:
+            print("sport stand down success.")
+
+        time.sleep(3)
+
+        print("##################Damp###################")
+        code = client.Damp()
+        if code != 0:
+            print("sport damp error. code:", code)
+        else:
+            print("sport damp down success.")
+
+        time.sleep(3)
+
+        print("##################RecoveryStand###################")
+        code = client.RecoveryStand()
+        
+        if code != 0:
+            print("sport recovery stand error. code:", code)
+        else:
+            print("sport recovery stand success.")
+
+        time.sleep(3)
+
+        print("##################Sit###################")
+        code = client.Sit()
+        if code != 0:
+            print("sport stand down error. code:", code)
+        else:
+            print("sport stand down success.")
+
+        time.sleep(3)
+        
+        print("##################RiseSit###################")
+        code = client.RiseSit()
+        
+        if code != 0:
+            print("sport rise sit error. code:", code)
+        else:
+            print("sport rise sit success.")
+
+        time.sleep(3)
+
+        print("##################SetBodyHight###################")
+        code = client.BodyHeight(0.18)
+        
+        if code != 0:
+            print("sport body hight error. code:", code)
+        else:
+            print("sport body hight success.")
+
+        time.sleep(3)
+
+        print("##################GetState#################")
+        keys = ["state", "bodyHeight", "footRaiseHeight", "speedLevel", "gait"]
+        code, data = client.GetState(keys)
+        
+        if code != 0:
+            print("sport get state error. code:", code)
+        else:
+            print("sport get state success. data:", data)
+
+        time.sleep(3)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/client/video_client_example.py =====
+import time
+import os
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.video.video_client import VideoClient
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize(0, "enp2s0")
+
+    client = VideoClient()
+    client.SetTimeout(3.0)
+    client.Init()
+
+    print("##################GetImageSample###################")
+    code, data = client.GetImageSample()
+
+    if code != 0:
+        print("get image sample error. code:", code)
+    else:
+        imageName = os.path.dirname(__file__) + time.strftime('/%Y%m%d%H%M%S.jpg',time.localtime())
+        print("ImageName:", imageName)
+        
+        with open(imageName, "+wb") as f:
+            f.write(bytes(data))
+
+    time.sleep(1)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/client/vui_client_example.py =====
+import time
+import os
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.go2.vui.vui_client import VuiClient
+
+if __name__ == "__main__":
+    ChannelFactoryInitialize(0, "enp2s0")
+
+    client = VuiClient()
+    client.SetTimeout(3.0)
+    client.Init()
+
+    for i in range(1, 11):
+        print("#################GetBrightness####################")
+        code, level = client.GetBrightness()
+
+        if code != 0:
+            print("get brightness error. code:", code)
+        else:
+            print("get brightness success. level:", level)
+
+        time.sleep(1)
+
+        print("#################SetBrightness####################")
+
+        code = client.SetBrightness(i)
+
+        if code != 0:
+            print("set brightness error. code:", code)
+        else:
+            print("set brightness success. level:", i)
+
+        time.sleep(1)
+
+    print("#################SetBrightness 0####################")
+
+    code  = client.SetBrightness(0)
+
+    if code != 0:
+        print("set brightness error. code:", code)
+    else:
+        print("set brightness 0 success.")
+
+    for i in range(1, 11):
+        print("#################GetVolume####################")
+        code, level = client.GetVolume()
+
+        if code != 0:
+            print("get volume error. code:", code)
+        else:
+            print("get volume success. level:", level)
+
+        time.sleep(1)
+
+        print("#################SetVolume####################")
+
+        code = client.SetVolume(i)
+
+        if code != 0:
+            print("set volume error. code:", code)
+        else:
+            print("set volume success. level:", i)
+
+        time.sleep(1)
+
+    print("#################SetVolume 0####################")
+
+    code  = client.SetVolume(0)
+
+    if code != 0:
+        print("set volume error. code:", code)
+    else:
+        print("set volume 0 success.")
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/crc/test_crc.py =====
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_, unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_, unitree_hg_msg_dds__LowState_
+from unitree_sdk2py.utils.crc import CRC
+
+crc = CRC()
+
+"""
+" LowCmd/LowState CRC
+"""
+cmd = unitree_go_msg_dds__LowCmd_()
+cmd.crc = crc.Crc(cmd)
+
+state = unitree_go_msg_dds__LowState_()
+state.crc = crc.Crc(state)
+
+print("CRC[LowCmd, LowState]: {}, {}".format(cmd.crc, state.crc))
+
+"""
+" LowCmd/LowState for HG CRC. ()
+"""
+cmd = unitree_hg_msg_dds__LowCmd_()
+cmd.crc = crc.Crc(cmd)
+
+state = unitree_hg_msg_dds__LowState_()
+state.crc = crc.Crc(state)
+
+print("CRC[HGLowCmd, HGLowState]: {}, {}".format(cmd.crc, state.crc))
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/helloworld/helloworld.py =====
+from dataclasses import dataclass
+from cyclonedds.idl import IdlStruct
+
+@dataclass
+class HelloWorld(IdlStruct, typename="HelloWorld"):
+    data: str
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/helloworld/publisher.py =====
+import time
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from helloworld import HelloWorld
+
+ChannelFactoryInitialize()
+
+pub = ChannelPublisher("topic", HelloWorld)
+pub.Init()
+
+for i in range(30):
+    msg = HelloWorld("Hello world. time:" + str(time.time()))
+    # msg.data = "Hello world. time:" + str(time.time())
+
+    if pub.Write(msg, 0.5):
+        print("publish success. msg:", msg)
+    else:
+        print("publish error.")
+
+    time.sleep(1)
+
+pub.Close()
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/helloworld/subscriber.py =====
+import time
+
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from helloworld import HelloWorld
+
+ChannelFactoryInitialize()
+
+sub = ChannelSubscriber("topic", HelloWorld)
+sub.Init()
+
+while True:
+    msg = sub.Read()
+
+    if msg is None:
+        print("subscribe error.")
+    else:
+        print("subscribe success. msg:", msg)
+
+pub.Close()
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/lowlevel/lowlevel_control.py =====
+import time
+
+from unitree_sdk2py.core.channel import ChannelPublisher, ChannelFactoryInitialize
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowCmd_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+from unitree_sdk2py.utils.crc import CRC
+from unitree_sdk2py.utils.thread import Thread
+import unitree_go2_const as go2
+
+crc = CRC()
+lowCmdThreadPtr=Thread()
+
+if __name__ == '__main__':
+
+    ChannelFactoryInitialize(1, "enp2s0")
+    # Create a publisher to publish the data defined in UserData class
+    pub = ChannelPublisher("lowcmd", LowCmd_)
+    pub.Init()
+
+    while True:
+        # Create a Userdata message
+        cmd = unitree_go_msg_dds__LowCmd_()
+        
+        # Toque controle, set RL_2 toque
+        cmd.motor_cmd[go2.LegID["RL_2"]].mode = 0x01
+        cmd.motor_cmd[go2.LegID["RL_2"]].q = go2.PosStopF # Set to stop position(rad)
+        cmd.motor_cmd[go2.LegID["RL_2"]].kp = 0
+        cmd.motor_cmd[go2.LegID["RL_2"]].dq = go2.VelStopF # Set to stop angular velocity(rad/s)
+        cmd.motor_cmd[go2.LegID["RL_2"]].kd = 0
+        cmd.motor_cmd[go2.LegID["RL_2"]].tau = 1 # target toque is set to 1N.m
+
+        # Poinstion(rad) control, set RL_0 rad
+        cmd.motor_cmd[go2.LegID["RL_0"]].mode = 0x01
+        cmd.motor_cmd[go2.LegID["RL_0"]].q = 0  # Taregt angular(rad)
+        cmd.motor_cmd[go2.LegID["RL_0"]].kp = 10 # Poinstion(rad) control kp gain
+        cmd.motor_cmd[go2.LegID["RL_0"]].dq = 0  # Taregt angular velocity(rad/ss)
+        cmd.motor_cmd[go2.LegID["RL_0"]].kd = 1  # Poinstion(rad) control kd gain
+        cmd.motor_cmd[go2.LegID["RL_0"]].tau = 0 # Feedforward toque 1N.m
+        
+        cmd.crc = crc.Crc(cmd)
+
+        #Publish message
+        if pub.Write(cmd):
+            print("Publish success. msg:", cmd.crc)
+        else:
+            print("Waitting for subscriber.")
+
+        time.sleep(0.002)
+
+    pub.Close()
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/lowlevel/read_lowstate.py =====
+import time
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+
+import unitree_go2_const as go2
+
+
+def LowStateHandler(msg: LowState_):
+    
+    # print front right hip motor states
+    print("FR_0 motor state: ", msg.motor_state[go2.LegID["FR_0"]])
+    print("IMU state: ", msg.imu_state)
+    print("Battery state: voltage: ", msg.power_v, "current: ", msg.power_a)
+
+
+if __name__ == "__main__":
+    # Modify "enp2s0" to the actual network interface
+    ChannelFactoryInitialize(0, "enp2s0")
+    sub = ChannelSubscriber("rt/lowstate", LowState_)
+    sub.Init(LowStateHandler, 10)
+
+    while True:
+        time.sleep(10.0)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/lowlevel/sub_lowstate.py =====
+import time
+from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_
+from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+
+def LowStateHandler(msg: LowState_):
+    print(msg.motor_state)
+
+    
+ChannelFactoryInitialize(0, "enp2s0")
+sub = ChannelSubscriber("rt/lowstate", LowState_)
+sub.Init(LowStateHandler, 10)
+
+while True:
+    time.sleep(10.0)
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/lowlevel/unitree_go2_const.py =====
+LegID = {
+    "FR_0": 0,  # Front right hip
+    "FR_1": 1,  # Front right thigh
+    "FR_2": 2,  # Front right calf
+    "FL_0": 3,
+    "FL_1": 4,
+    "FL_2": 5,
+    "RR_0": 6,
+    "RR_1": 7,
+    "RR_2": 8,
+    "RL_0": 9,
+    "RL_1": 10,
+    "RL_2": 11,
+}
+
+HIGHLEVEL = 0xEE
+LOWLEVEL = 0xFF
+TRIGERLEVEL = 0xF0
+PosStopF = 2.146e9
+VelStopF = 16000.0
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/rpc/test_api.py =====
+# service name
+TEST_SERVICE_NAME = "test"
+
+# api version
+TEST_API_VERSION = "1.0.0.1"
+
+# api id
+TEST_API_ID_MOVE = 1008
+TEST_API_ID_STOP = 1002
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/rpc/test_client_example.py =====
+import time
+import json
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.rpc.client import Client
+
+from test_api import *
+
+"""
+" class TestClient
+"""
+class TestClient(Client):
+    def __init__(self, enableLease: bool = False):
+        super().__init__("test", enableLease)
+
+    def Init(self):
+        self._RegistApi(TEST_API_ID_MOVE, 0)
+        self._RegistApi(TEST_API_ID_STOP, 1)
+        self._SetApiVerson(TEST_API_VERSION)
+
+    def Move(self, vx: float, vy: float, vyaw: float):
+        parameter = {}
+        parameter["vx"] = vx
+        parameter["vy"] = vy
+        parameter["vyaw"] = vyaw
+        p = json.dumps(parameter)
+
+        c, d = self._Call(TEST_API_ID_MOVE, p)
+        return c
+
+    def Stop(self):
+        parameter = {}
+        p = json.dumps(parameter)
+        
+        c, d = self._Call(TEST_API_ID_STOP, p)
+        return c
+
+if __name__ ==  "__main__":
+    # initialize channel factory.
+    ChannelFactoryInitialize(0)
+
+    # create client
+    client = TestClient(True)
+    client.Init()
+    client.SetTimeout(5.0)
+
+    # get server version
+    code, serverApiVersion = client.GetServerApiVersion()
+    print("server api version:", serverApiVersion)
+
+    # wait lease applied
+    client.WaitLeaseApplied()
+
+    # test api
+    while True:
+        code = client.Move(0.2, 0, 0)
+        print("client move ret:", code)
+        time.sleep(1.0)
+
+        code = client.Stop()
+        print("client stop ret:", code)
+        time.sleep(1.0)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/test/rpc/test_server_example.py =====
+import time
+import json
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.rpc.server import Server
+
+from test_api import *
+
+
+"""
+" class TestServer
+"""
+class TestServer(Server):
+    def __init__(self):
+        super().__init__("test")
+
+    def Init(self):
+        self._RegistHandler(TEST_API_ID_MOVE, self.Move, 1)
+        self._RegistHandler(TEST_API_ID_STOP, self.Stop, 0)
+        self._SetApiVersion(TEST_API_VERSION)
+
+    def Move(self, parameter: str):
+        p = json.loads(parameter)
+        x = p["vx"]
+        y = p["vy"]
+        yaw = p["vyaw"]
+        print("Move Called. vx:", x, ", vy:", y, ", vyaw:", yaw)
+        return 0, ""
+
+    def Stop(self, parameter: str):
+        print("Stop Called.")
+        return 0, ""
+
+if __name__ ==  "__main__":
+    # initialize channel factory.
+    ChannelFactoryInitialize(0)
+
+    # create server
+    server = TestServer()
+    server.Init()
+    server.StartLease(1.0)
+    server.Start(False)
+
+    while True:
+        time.sleep(10)
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/bqueue.py =====
+from typing import Any
+from collections import deque
+from threading import Condition
+
+class BQueue:
+    def __init__(self, maxLen: int = 10):
+        self.__curLen = 0
+        self.__maxLen = maxLen
+        self.__queue = deque()
+        self.__condition = Condition()
+
+    def Put(self, x: Any, replace: bool = False):
+        noReplaced = True
+        with self.__condition:
+            if self.__curLen >= self.__maxLen:
+                if not replace:
+                    return False
+                else:
+                    noReplaced = False
+                    self.__queue.popleft()
+                    self.__curLen -= 1
+
+            self.__queue.append(x)
+            self.__curLen += 1
+            self.__condition.notify()
+
+            return noReplaced
+
+    def Get(self, timeout: float = None):
+        with self.__condition:
+            if not self.__queue:
+                try:
+                    self.__condition.wait(timeout)
+                except:
+                    return None
+
+                if not self.__queue:
+                    return None
+    
+            self.__curLen -= 1
+            return self.__queue.popleft()
+
+    def Clear(self):
+        with self.__condition:
+            if self.__queue:
+                self.__queue.clear()
+                self.__curLen = 0
+
+    def Size(self):
+        with self.__condition:
+            return self.__curLen
+
+    def Interrupt(self, notifyAll: bool = False):
+        with self.__condition:
+            if notifyAll:
+                self.__condition.notify()
+            else:
+                self.__condition.notify_all()
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/clib_lookup.py =====
+import os
+import ctypes
+
+clib = ctypes.CDLL(None, use_errno=True)
+
+def CLIBCheckError(ret, func, args):
+    if ret < 0:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code))
+    return ret
+
+def CLIBLookup(name, resType, argTypes):
+    func = clib[name]
+    func.restye = resType
+    func.argtypes = argTypes
+    func.errcheck = CLIBCheckError
+    return func
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/crc.py =====
+import struct
+import cyclonedds
+import cyclonedds.idl as idl
+
+from .singleton import Singleton
+from ..idl.unitree_go.msg.dds_ import LowCmd_
+from ..idl.unitree_go.msg.dds_ import LowState_
+
+from ..idl.unitree_hg.msg.dds_ import LowCmd_ as HGLowCmd_
+from ..idl.unitree_hg.msg.dds_ import LowState_ as HGLowState_
+import ctypes
+import os
+import platform
+
+class CRC(Singleton):
+    def __init__(self):
+        #4 bytes aligned, little-endian format.
+        #size 812
+        self.__packFmtLowCmd = '<4B4IH2x' + 'B3x5f3I' * 20 + '4B' + '55Bx2I'
+        #size 1180
+        self.__packFmtLowState = '<4B4IH2x' + '13fb3x' + 'B3x7fb3x3I' * 20 + '4BiH4b15H' + '8hI41B3xf2b2x2f4h2I'
+        #size 1004
+        self.__packFmtHGLowCmd = '<2B2x' + 'B3x5fI' * 35 + '5I'
+        #size 2092
+        self.__packFmtHGLowState = '<2I2B2xI' + '13fh2x' + 'B3x4f2hf7I' * 35 + '40B5I'
+
+        
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        self.platform = platform.system()
+        if self.platform == "Linux":
+            if platform.machine()=="x86_64":
+                self.crc_lib = ctypes.CDLL(script_dir + '/lib/crc_amd64.so')
+            elif platform.machine()=="aarch64":
+                self.crc_lib = ctypes.CDLL(script_dir + '/lib/crc_aarch64.so')
+
+            self.crc_lib.crc32_core.argtypes = (ctypes.POINTER(ctypes.c_uint32), ctypes.c_uint32)
+            self.crc_lib.crc32_core.restype = ctypes.c_uint32
+    
+    def Crc(self, msg: idl.IdlStruct):
+        if msg.__idl_typename__ == 'unitree_go.msg.dds_.LowCmd_':
+            return self.__Crc32(self.__PackLowCmd(msg))
+        elif msg.__idl_typename__ == 'unitree_go.msg.dds_.LowState_':
+            return self.__Crc32(self.__PackLowState(msg))
+        if msg.__idl_typename__ == 'unitree_hg.msg.dds_.LowCmd_':
+            return self.__Crc32(self.__PackHGLowCmd(msg))
+        elif msg.__idl_typename__ == 'unitree_hg.msg.dds_.LowState_':
+            return self.__Crc32(self.__PackHGLowState(msg))
+        else:
+            raise TypeError('unknown IDL message type to crc')
+
+    def __PackLowCmd(self, cmd: LowCmd_):
+        origData = []
+        origData.extend(cmd.head)
+        origData.append(cmd.level_flag)
+        origData.append(cmd.frame_reserve)
+        origData.extend(cmd.sn)
+        origData.extend(cmd.version)
+        origData.append(cmd.bandwidth)
+
+        for i in range(20):
+            origData.append(cmd.motor_cmd[i].mode)
+            origData.append(cmd.motor_cmd[i].q)
+            origData.append(cmd.motor_cmd[i].dq)
+            origData.append(cmd.motor_cmd[i].tau)
+            origData.append(cmd.motor_cmd[i].kp)
+            origData.append(cmd.motor_cmd[i].kd)
+            origData.extend(cmd.motor_cmd[i].reserve)
+
+        origData.append(cmd.bms_cmd.off)
+        origData.extend(cmd.bms_cmd.reserve)
+
+        origData.extend(cmd.wireless_remote)
+        origData.extend(cmd.led)
+        origData.extend(cmd.fan)
+        origData.append(cmd.gpio)
+        origData.append(cmd.reserve)
+        origData.append(cmd.crc)
+
+        return self.__Trans(struct.pack(self.__packFmtLowCmd, *origData))
+
+    def __PackLowState(self, state: LowState_):
+        origData = []
+        origData.extend(state.head)
+        origData.append(state.level_flag)
+        origData.append(state.frame_reserve)
+        origData.extend(state.sn)
+        origData.extend(state.version)
+        origData.append(state.bandwidth)
+        
+        origData.extend(state.imu_state.quaternion)
+        origData.extend(state.imu_state.gyroscope)
+        origData.extend(state.imu_state.accelerometer)
+        origData.extend(state.imu_state.rpy)
+        origData.append(state.imu_state.temperature)
+        
+        for i in range(20):
+            origData.append(state.motor_state[i].mode)
+            origData.append(state.motor_state[i].q)
+            origData.append(state.motor_state[i].dq)
+            origData.append(state.motor_state[i].ddq)
+            origData.append(state.motor_state[i].tau_est)
+            origData.append(state.motor_state[i].q_raw)
+            origData.append(state.motor_state[i].dq_raw)
+            origData.append(state.motor_state[i].ddq_raw)
+            origData.append(state.motor_state[i].temperature)
+            origData.append(state.motor_state[i].lost)
+            origData.extend(state.motor_state[i].reserve)
+
+        origData.append(state.bms_state.version_high)
+        origData.append(state.bms_state.version_low)
+        origData.append(state.bms_state.status)
+        origData.append(state.bms_state.soc)
+        origData.append(state.bms_state.current)
+        origData.append(state.bms_state.cycle)
+        origData.extend(state.bms_state.bq_ntc)
+        origData.extend(state.bms_state.mcu_ntc)
+        origData.extend(state.bms_state.cell_vol)
+        
+        origData.extend(state.foot_force)
+        origData.extend(state.foot_force_est)
+        origData.append(state.tick)
+        origData.extend(state.wireless_remote)
+        origData.append(state.bit_flag)
+        origData.append(state.adc_reel)
+        origData.append(state.temperature_ntc1)
+        origData.append(state.temperature_ntc2)
+        origData.append(state.power_v)
+        origData.append(state.power_a)
+        origData.extend(state.fan_frequency)
+        origData.append(state.reserve)
+        origData.append(state.crc)
+
+        return self.__Trans(struct.pack(self.__packFmtLowState, *origData))
+
+    def __PackHGLowCmd(self, cmd: HGLowCmd_):
+        origData = []
+        origData.append(cmd.mode_pr)
+        origData.append(cmd.mode_machine)
+
+        for i in range(35):
+            origData.append(cmd.motor_cmd[i].mode)
+            origData.append(cmd.motor_cmd[i].q)
+            origData.append(cmd.motor_cmd[i].dq)
+            origData.append(cmd.motor_cmd[i].tau)
+            origData.append(cmd.motor_cmd[i].kp)
+            origData.append(cmd.motor_cmd[i].kd)
+            origData.append(cmd.motor_cmd[i].reserve)
+
+        origData.extend(cmd.reserve)
+        origData.append(cmd.crc)
+
+        return self.__Trans(struct.pack(self.__packFmtHGLowCmd, *origData))
+
+    def __PackHGLowState(self, state: HGLowState_):
+        origData = []
+        origData.extend(state.version)
+        origData.append(state.mode_pr)
+        origData.append(state.mode_machine)
+        origData.append(state.tick)
+        
+        origData.extend(state.imu_state.quaternion)
+        origData.extend(state.imu_state.gyroscope)
+        origData.extend(state.imu_state.accelerometer)
+        origData.extend(state.imu_state.rpy)
+        origData.append(state.imu_state.temperature)
+        
+        for i in range(35):
+            origData.append(state.motor_state[i].mode)
+            origData.append(state.motor_state[i].q)
+            origData.append(state.motor_state[i].dq)
+            origData.append(state.motor_state[i].ddq)
+            origData.append(state.motor_state[i].tau_est)
+            origData.extend(state.motor_state[i].temperature)
+            origData.append(state.motor_state[i].vol)
+            origData.extend(state.motor_state[i].sensor)
+            origData.append(state.motor_state[i].motorstate)
+            origData.extend(state.motor_state[i].reserve)
+
+        origData.extend(state.wireless_remote)
+        origData.extend(state.reserve)
+        origData.append(state.crc)
+
+        return self.__Trans(struct.pack(self.__packFmtHGLowState, *origData))
+
+    def __Trans(self, packData):
+        calcData = []
+        calcLen = ((len(packData)>>2)-1)
+
+        for i in range(calcLen):
+            d = ((packData[i*4+3] << 24) | (packData[i*4+2] << 16) | (packData[i*4+1] << 8) | (packData[i*4]))
+            calcData.append(d)
+
+        return calcData
+
+    def _crc_py(self, data):
+        bit = 0
+        crc = 0xFFFFFFFF
+        polynomial = 0x04c11db7
+
+        for i in range(len(data)):
+            bit = 1 << 31
+            current = data[i]
+
+            for b in range(32):
+                if crc & 0x80000000:
+                    crc = (crc << 1) & 0xFFFFFFFF
+                    crc ^= polynomial
+                else:
+                    crc = (crc << 1) & 0xFFFFFFFF
+
+                if current & bit:
+                    crc ^= polynomial
+
+                bit >>= 1
+        
+        return crc
+
+    def _crc_ctypes(self, data):
+        uint32_array = (ctypes.c_uint32 * len(data))(*data)
+        length = len(data)
+        crc=self.crc_lib.crc32_core(uint32_array, length)
+        return crc
+
+    def __Crc32(self, data):
+        if self.platform == "Linux":
+            return self._crc_ctypes(data)
+        else:
+            return self._crc_py(data)
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/future.py =====
+from threading import Condition
+from typing import Any
+from enum import Enum
+
+"""
+" Enum RequtestFutureState
+"""
+class FutureState(Enum):
+    DEFER = 0
+    READY = 1
+    FAILED = 2
+
+"""
+" class FutureException
+"""
+class FutureResult:
+    FUTURE_SUCC = 0
+    FUTUTE_ERR_TIMEOUT = 1
+    FUTURE_ERR_FAILED = 2
+    FUTURE_ERR_UNKNOWN = 3
+
+    def __init__(self, code: int, msg: str, value: Any = None):
+        self.code = code
+        self.msg = msg
+        self.value = value
+
+    def __str__(self):
+        return f"FutureResult(code={str(self.code)}, msg='{self.msg}', value={self.value})"
+
+class Future:
+    def __init__(self):
+        self.__state = FutureState.DEFER
+        self.__msg = None
+        self.__condition = Condition()
+    
+    def GetResult(self, timeout: float = None):
+        with self.__condition:
+            return self.__WaitResult(timeout)
+
+    def Wait(self, timeout: float = None):
+        with self.__condition:
+            return self.__Wait(timeout)
+
+    def Ready(self, value):
+        with self.__condition:
+            ready = self.__Ready(value)
+            self.__condition.notify()
+            return ready
+
+    def Fail(self, reason: str):
+        with self.__condition:
+            fail = self.__Fail(reason)
+            self.__condition.notify()
+            return fail
+
+    def __Wait(self, timeout: float = None):
+        if not self.__IsDeferred():
+            return True
+        try:
+            if timeout is None:
+                return self.__condition.wait()
+            else:
+                return self.__condition.wait(timeout)
+        except:
+            print("[Future] future wait error")
+            return False
+
+    def __WaitResult(self, timeout: float = None):
+        if not self.__Wait(timeout):
+            return FutureResult(FutureResult.FUTUTE_ERR_TIMEOUT, "future wait timeout")
+
+        if self.__IsReady():
+            return FutureResult(FutureResult.FUTURE_SUCC, "success", self.__value)
+        elif self.__IsFailed():
+            return FutureResult(FutureResult.FUTURE_ERR_FAILED, self.__msg)
+        else:
+            return FutureResult(FutureResult.FUTURE_ERR_UNKNOWN, "future state error:" + str(self.__state))
+
+    def __Ready(self, value):
+        if not self.__IsDeferred():
+            print("[Future] futrue state is not defer")
+            return False
+        else:
+            self.__value = value
+            self.__state = FutureState.READY
+            return True
+
+    def __Fail(self, message: str):
+        if not self.__IsDeferred():
+            print("[Future] futrue state is not DEFER")
+            return False
+        else:
+            self.__msg = message
+            self.__state = FutureState.FAILED
+            return True
+
+    def __IsDeferred(self):
+        return self.__state == FutureState.DEFER
+    
+    def __IsReady(self):
+        return self.__state == FutureState.READY
+    
+    def __IsFailed(self):
+        return self.__state == FutureState.FAILED
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/hz_sample.py =====
+import time
+from threading import Lock
+from .thread import RecurrentThread
+
+class HZSample:
+    def __init__(self, interval: float = 1.0):
+        self.__count = 0
+        self.__inter = interval if interval > 0.0 else 1.0
+        self.__lock = Lock()
+        self.__thread = RecurrentThread(self.__inter, target=self.TimerFunc)
+
+    def Start(self):
+        self.__thread.Start()
+
+    def Sample(self):
+        with self.__lock:
+            self.__count += 1
+
+    def TimerFunc(self):
+        count = 0
+        with self.__lock:
+            count = self.__count
+            self.__count = 0
+        print("HZ: {}".format(count/self.__inter))
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/__init__.py =====
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/joystick.py =====
+import math
+import struct
+import os
+os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide" # Disable pygame welcome message
+import pygame
+import time
+
+class Button:
+  def __init__(self) -> None:
+    self.pressed = False
+    self.on_pressed = False
+    self.on_released = False
+    self.data = 0
+    self.click_count = 0  # 记录连续点击次数
+    self.last_pressed_time = 0  # 上次按下时间
+
+  def __call__(self, data) -> None:
+    current_time = time.perf_counter()
+    # print('before',self.data)
+
+    self.pressed = (data != 0)
+    self.on_pressed = self.pressed and self.data == 0
+    self.on_released = not self.pressed and self.data != 0
+
+    # print('after',self.data)
+            # 处理连续点击
+    if self.on_pressed:
+        # print('on_pressed')
+        # print('on_pressed current_time',current_time)
+        # print('on_pressed last_pressed_time',self.last_pressed_time)
+        # print('on_pressed diff',current_time-self.last_pressed_time)
+
+        if current_time - self.last_pressed_time <= 0.3:  # 0.1 秒以内的连续点击
+            self.click_count += 1
+            # print(self.click_count)
+        else:
+            self.click_count = 0  # 超过时间间隔，重置计数器
+        self.last_pressed_time = current_time
+    self.data = data
+    
+  def reset_click_count(self):
+        """手动重置连续点击计数器"""
+        self.click_count = 0
+
+class Axis:
+  def __init__(self) -> None:
+    self.data = 0.0
+    self.pressed = False
+    self.on_pressed = False
+    self.on_released = False
+  
+    self.smooth = 0.03
+    self.deadzone = 0.01
+    self.threshold = 0.5
+
+  def __call__(self, data) -> None:
+    data_deadzone = 0.0 if math.fabs(data) < self.deadzone else data
+    new_data = self.data * (1 - self.smooth) + data_deadzone * self.smooth
+    self.pressed = math.fabs(new_data) > self.threshold
+    self.on_pressed = self.pressed and math.fabs(self.data) < self.threshold
+    self.on_released = not self.pressed and math.fabs(self.data) > self.threshold
+    self.data = new_data
+
+
+class Joystick:
+  def __init__(self) -> None:
+    # Buttons
+    self.back = Button()
+    self.start = Button()
+    # self.LS = Button()
+    # self.RS = Button()
+    self.LB = Button()
+    self.RB = Button()
+    self.LT = Button()
+    self.RT = Button()
+    self.A = Button()
+    self.B = Button()
+    self.X = Button()
+    self.Y = Button()
+    self.up = Button()
+    self.down = Button()
+    self.left = Button()
+    self.right = Button()
+    self.F1 = Button()
+    self.F2 = Button()
+
+    # Axes
+    # self.LT = Axis()
+    # self.RT = Axis()
+    self.lx = Axis()
+    self.ly = Axis()
+    self.rx = Axis()
+    self.ry = Axis()
+    
+    self.last_active_time = time.perf_counter()  # 最后一次活动时间
+    self.inactive_timeout = 0.5  # 超时时间（单位：秒）
+  def update(self):
+    """
+    Update the current handle key based on the original data
+    Used to update flag bits such as on_pressed
+
+    Examples:
+    >>> new_A_data = 1
+    >>> self.A( new_A_data )
+    """
+    pass
+
+  def extract(self, wireless_remote):
+    """
+    Extract data from unitree_joystick
+    wireless_remote: uint8_t[40]
+    """
+    # Buttons
+    button1 = [int(data) for data in f'{wireless_remote[2]:08b}']
+    button2 = [int(data) for data in f'{wireless_remote[3]:08b}']
+    self.LT(button1[2])
+    self.RT(button1[3])
+    self.back(button1[4])
+    self.start(button1[5])
+    self.LB(button1[6])
+    self.RB(button1[7])
+    self.left(button2[0])    
+    self.down(button2[1])
+    self.right(button2[2])
+    self.up(button2[3])
+    self.Y(button2[4])
+    self.X(button2[5])
+    self.B(button2[6])
+    self.A(button2[7])
+    # Axes
+    self.lx( struct.unpack('f', bytes(wireless_remote[4:8]))[0] )
+    self.rx( struct.unpack('f', bytes(wireless_remote[8:12]))[0] )
+    self.ry( struct.unpack('f', bytes(wireless_remote[12:16]))[0] )
+    self.ly( struct.unpack('f', bytes(wireless_remote[20:24]))[0] )
+    
+    
+    # 检查是否有按键按下
+    if any([
+        self.LT.pressed, self.RT.pressed, self.back.pressed, self.start.pressed,
+        self.LB.pressed, self.RB.pressed, self.left.pressed, self.down.pressed,
+        self.right.pressed, self.up.pressed, self.Y.pressed, self.X.pressed,
+        self.B.pressed, self.A.pressed
+    ]):
+        self.last_active_time = time.perf_counter()  # 更新最后一次活动时间
+    elif time.perf_counter() - self.last_active_time > self.inactive_timeout:
+        # 超过设定的超时时间未按下任何键，重置所有按键的点击计数
+        self.reset_all_click_counts()
+        self.last_active_time = time.perf_counter()  # 重置最后活动时间
+
+  def reset_all_click_counts(self):
+        """重置所有按键的连续点击计数器"""
+        for button in [
+            self.LT, self.RT, self.back, self.start, self.LB, self.RB,
+            self.left, self.down, self.right, self.up, self.Y, self.X, self.B, self.A
+        ]:
+            button.reset_click_count()
+        
+  def combine(self):
+    """
+    Merge data from Joystick to wireless_remote    
+    """
+    # prepare an empty list
+    wireless_remote = [0 for _ in range(40)]
+
+    # Buttons
+    wireless_remote[2] = int(''.join([f'{key}' for key in [
+      0, 0, round(self.LT.data), round(self.RT.data), 
+      self.back.data, self.start.data, self.LB.data, self.RB.data,
+    ]]), 2)
+    wireless_remote[3] = int(''.join([f'{key}' for key in [
+      self.left.data, self.down.data, self.right.data, 
+      self.up.data, self.Y.data, self.X.data, self.B.data, self.A.data,
+    ]]), 2)
+
+    # Axes
+    sticks = [self.lx.data, self.rx.data, self.ry.data, self.ly.data]
+    packs = list(map(lambda x: struct.pack('f', x), sticks))
+    wireless_remote[4:8] = packs[0]
+    wireless_remote[8:12] = packs[1]
+    wireless_remote[12:16] = packs[2]
+    wireless_remote[20:24] = packs[3]
+    return wireless_remote
+
+class PyGameJoystick(Joystick):
+  def __init__(self) -> None:
+    super().__init__()
+
+    pygame.init()
+    pygame.joystick.init()
+    if pygame.joystick.get_count() <= 0:
+      raise Exception("No joystick found!")
+    
+    self._joystick = pygame.joystick.Joystick(0)
+    self._joystick.init()
+
+  def print(self):
+    print("\naxes: ")
+    for i in range(self._joystick.get_numaxes()):
+      print(self._joystick.get_axis(i), end=" ")
+    print("\nbuttons: ")
+    for i in range(self._joystick.get_numbuttons()):
+      print(self._joystick.get_button(i), end=" ")
+    print("\nhats: ")
+    for i in range(self._joystick.get_numhats()):
+      print(self._joystick.get_hat(i), end=" ")
+    print("\nballs: ")
+    for i in range(self._joystick.get_numballs()):
+      print(self._joystick.get_ball(i), end=" ")
+    print("\n")
+
+class LogicJoystick(PyGameJoystick):
+  """ Logic F710 """
+  def __init__(self) -> None:
+    super().__init__()
+
+  def update(self):
+    pygame.event.pump()
+
+    self.back(self._joystick.get_button(6))
+    self.start(self._joystick.get_button(7))
+    self.LS(self._joystick.get_button(9))
+    self.RS(self._joystick.get_button(10))
+    self.LB(self._joystick.get_button(4))
+    self.RB(self._joystick.get_button(5))
+    self.A(self._joystick.get_button(0))
+    self.B(self._joystick.get_button(1))
+    self.X(self._joystick.get_button(2))
+    self.Y(self._joystick.get_button(3))
+
+    self.LT((self._joystick.get_axis(2) + 1)/2)
+    self.RT((self._joystick.get_axis(5) + 1)/2)
+    self.rx(self._joystick.get_axis(3))
+    self.ry(-self._joystick.get_axis(4))
+
+
+    # Logitech controller has 2 modes
+    # mode 1: light down
+    self.up(1 if self._joystick.get_hat(0)[1] > 0.5 else 0)
+    self.down(1 if self._joystick.get_hat(0)[1] < -0.5 else 0)
+    self.left(1 if self._joystick.get_hat(0)[0] < -0.5 else 0)
+    self.right(1 if self._joystick.get_hat(0)[0] > 0.5 else 0)
+    self.lx(self._joystick.get_axis(0))
+    self.ly(-self._joystick.get_axis(1))
+    # mode 2: light up
+    # self.up(1 if self._joystick.get_axis(1) < -0.5 else 0)
+    # self.down(1 if self._joystick.get_axis(0) > 0.5 else 0)
+    # self.left(1 if self._joystick.get_axis(0) < -0.5 else 0)
+    # self.right(1 if self._joystick.get_axis(0) > 0.5 else 0)
+    # self.lx(self._joystick.get_hat(0)[1])
+    # self.ly(self._joystick.get_hat(0)[1])
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/singleton.py =====
+class Singleton:
+    __instance = None
+
+    def __new__(cls, *args, **kwargs):
+        if cls.__instance is None:
+            cls.__instance = super(Singleton, cls).__new__(cls)
+        return cls.__instance
+
+    def __init__(self):
+        pass
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/thread.py =====
+import sys
+import os
+import errno
+import ctypes
+import struct
+import threading
+
+from .future import Future
+from .timerfd import *
+
+class Thread(Future):
+    def __init__(self, target = None, name = None, args = (), kwargs = None):
+        super().__init__()
+        self.__target = target
+        self.__args = args
+        self.__kwargs = {} if kwargs is None else kwargs
+        self.__thread = threading.Thread(target=self.__ThreadFunc, name=name, daemon=True)
+
+    def Start(self):
+        return self.__thread.start()
+    
+    def GetId(self):
+        return self.__thread.ident
+    
+    def GetNativeId(self):
+        return self.__thread.native_id
+
+    def __ThreadFunc(self):
+        value = None
+        try:
+            value = self.__target(*self.__args, **self.__kwargs)
+            self.Ready(value)
+        except:
+            info = sys.exc_info() 
+            self.Fail(f"[Thread] target func raise exception: name={info[0].__name__}, args={str(info[1].args)}")
+
+class RecurrentThread(Thread):
+    def __init__(self, interval: float = 1.0, target = None, name = None, args = (), kwargs = None):
+        self.__quit = False
+        self.__inter = interval
+        self.__loopTarget = target
+        self.__loopArgs = args
+        self.__loopKwargs = {} if kwargs is None else kwargs
+
+        if interval is None or interval <= 0.0:
+            super().__init__(target=self.__LoopFunc_0, name=name)
+        else:
+            super().__init__(target=self.__LoopFunc, name=name)
+
+    def Wait(self, timeout: float = None):
+        self.__quit = True
+        super().Wait(timeout)
+
+    def __LoopFunc(self):
+        # clock type CLOCK_MONOTONIC = 1
+        tfd = timerfd_create(1, 0)
+        spec = itimerspec.from_seconds(self.__inter, self.__inter)
+        timerfd_settime(tfd, 0, ctypes.byref(spec), None)
+
+        while not self.__quit:
+            try:
+                self.__loopTarget(*self.__loopArgs, **self.__loopKwargs)
+            except:
+                info = sys.exc_info()
+                print(f"[RecurrentThread] target func raise exception: name={info[0].__name__}, args={str(info[1].args)}")
+
+            try:
+                buf = os.read(tfd, 8)
+                # print(struct.unpack("Q", buf)[0])
+            except OSError as e:
+                if e.errno != errno.EAGAIN:
+                    raise e
+
+        os.close(tfd)
+    
+    def __LoopFunc_0(self):
+        while not self.__quit:
+            try:
+                self.__loopTarget(*self.__args, **self.__kwargs)
+            except:
+                info = sys.exc_info() 
+                print(f"[RecurrentThread] target func raise exception: name={info[0].__name__}, args={str(info[1].args)}")
+
+
+
+===== FILE: ./unitree_sdk2_python/unitree_sdk2py/utils/timerfd.py =====
+import math
+import ctypes
+from .clib_lookup import CLIBLookup
+
+class timespec(ctypes.Structure):
+    _fields_ = [("sec", ctypes.c_long), ("nsec", ctypes.c_long)]
+    __slots__ = [name for name,type in _fields_]
+
+    @classmethod
+    def from_seconds(cls, secs):
+        c = cls()
+        c.seconds = secs
+        return c
+    
+    @property
+    def seconds(self):
+        return self.sec + self.nsec / 1000000000
+
+    @seconds.setter
+    def seconds(self, secs):
+        x, y = math.modf(secs)
+        self.sec = int(y)
+        self.nsec = int(x * 1000000000)
+
+
+class itimerspec(ctypes.Structure):
+    _fields_ = [("interval", timespec),("value", timespec)]
+    __slots__ = [name for name,type in _fields_]
+    
+    @classmethod
+    def from_seconds(cls, interval, value):
+        spec = cls()
+        spec.interval.seconds = interval
+        spec.value.seconds = value
+        return spec
+
+
+# function timerfd_create
+timerfd_create = CLIBLookup("timerfd_create", ctypes.c_int, (ctypes.c_long, ctypes.c_int))
+
+# function timerfd_settime
+timerfd_settime = CLIBLookup("timerfd_settime", ctypes.c_int, (ctypes.c_int, ctypes.c_int, ctypes.POINTER(itimerspec), ctypes.POINTER(itimerspec)))
+
+# function timerfd_gettime
+timerfd_gettime = CLIBLookup("timerfd_gettime", ctypes.c_int, (ctypes.c_int, ctypes.POINTER(itimerspec)))
+
+
+===== FILE: ./unitree_sdk2/README.md =====
+# unitree_sdk2
+Unitree robot sdk version 2.
+
+### Prebuild environment
+* OS  (Ubuntu 20.04 LTS)  
+* CPU  (aarch64 and x86_64)   
+* Compiler  (gcc version 9.4.0) 
+
+### Environment Setup
+
+Before building or running the SDK, ensure the following dependencies are installed:
+
+- CMake (version 3.10 or higher)
+- GCC (version 9.4.0)
+- Make
+
+You can install the required packages on Ubuntu 20.04 with:
+
+```bash
+apt-get update
+apt-get install -y cmake g++ build-essential libyaml-cpp-dev libeigen3-dev libboost-all-dev libspdlog-dev libfmt-dev
+```
+
+### Build examples
+
+To build the examples inside this repository:
+
+```bash
+mkdir build
+cd build
+cmake ..
+make
+```
+
+### Installation
+
+To build your own application with the SDK, you can install the unitree_sdk2 to your system directory:
+
+```bash
+mkdir build
+cd build
+cmake ..
+sudo make install
+```
+
+Or install unitree_sdk2 to a specified directory:
+
+```bash
+mkdir build
+cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=/opt/unitree_robotics
+sudo make install
+```
+
+You can refer to `example/cmake_sample` on how to import the unitree_sdk2 into your CMake project. 
+
+Note that if you install the library to other places other than `/opt/unitree_robotics`, you need to make sure the path is added to "${CMAKE_PREFIX_PATH}" so that cmake can find it with "find_package()".
+
+### Notice
+For more reference information, please go to [Unitree Document Center](https://support.unitree.com/home/zh/developer).
+
+
+===== FILE: ./unitree_sdk2/thirdparty/CMakeLists.txt =====
+find_package(Threads REQUIRED)
+
+message(STATUS "Importing: ${CMAKE_CURRENT_LIST_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR}/libddsc.so")
+
+add_library(ddsc SHARED IMPORTED GLOBAL)
+set_target_properties(ddsc PROPERTIES
+        IMPORTED_LOCATION ${CMAKE_CURRENT_LIST_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR}/libddsc.so)
+set_target_properties(ddsc PROPERTIES IMPORTED_NO_SONAME TRUE)
+target_link_libraries(ddsc INTERFACE Threads::Threads)
+target_link_directories(ddsc INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR})
+target_include_directories(ddsc INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+
+message(STATUS "Importing: ${CMAKE_CURRENT_LIST_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR}/libddscxx.so")
+
+add_library(ddscxx SHARED IMPORTED GLOBAL)
+set_target_properties(ddscxx PROPERTIES
+        IMPORTED_LOCATION ${CMAKE_CURRENT_LIST_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR}/libddscxx.so)
+set_target_properties(ddscxx PROPERTIES IMPORTED_NO_SONAME TRUE)
+target_link_libraries(ddscxx INTERFACE Threads::Threads)
+target_link_directories(ddscxx INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR})
+target_include_directories(ddscxx INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/ddscxx>
+        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:include/ddscxx>)
+
+## Install targets
+file(GLOB DDS_LIBRARIES "${CMAKE_CURRENT_LIST_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR}/*")
+
+install(FILES ${DDS_LIBRARIES} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
+install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/index.rst.txt =====
+Unitree Wiki
+============
+
+Добро пожаловать в документацию по работе с роботами Unitree!
+
+Это руководство поможет вам начать работу с роботами серии G1, H1, Go2 и B2 -
+от базового управления джойстиком до обучения с подкреплением.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Начало работы
+
+   quickstart/index
+   quickstart/joystick
+   quickstart/safety
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Установка
+
+   installation/network
+   installation/sdk_python
+   installation/sdk_cpp
+   installation/cyclonedds
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Симуляция
+
+   simulation/mujoco_setup
+   simulation/mujoco_usage
+   simulation/controllers
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Программирование
+
+   programming/basics
+   programming/fsm_states
+   programming/sensors
+   programming/low_level
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Обучение с подкреплением
+
+   rl/isaac_lab_setup
+   rl/training
+   rl/deploy
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Справочник
+
+   reference/robots
+   reference/topics
+   reference/troubleshooting
+
+
+Индексы и таблицы
+-----------------
+
+* :ref:`genindex`
+* :ref:`search`
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/installation/cyclonedds.rst.txt =====
+Установка CycloneDDS
+====================
+
+CycloneDDS - middleware для коммуникации между вашим кодом и роботом.
+
+О CycloneDDS
+------------
+
+- Реализация стандарта DDS (Data Distribution Service)
+- Используется для передачи данных в реальном времени
+- Версия 0.10.5 для совместимости с Unitree SDK
+
+Сборка из исходников
+--------------------
+
+1. Клонируйте репозиторий::
+
+    git clone https://github.com/eclipse-cyclonedds/cyclonedds.git
+    cd cyclonedds
+    git checkout 0.10.5  # важно использовать эту версию
+
+2. Создайте директорию сборки::
+
+    mkdir build && cd build
+
+3. Соберите и установите::
+
+    cmake .. -DCMAKE_INSTALL_PREFIX=../install
+    cmake --build . --target install
+
+4. Экспортируйте переменную окружения::
+
+    export CYCLONEDDS_HOME="$(pwd)/../install"
+
+Добавьте в ``~/.bashrc`` для постоянства::
+
+    echo 'export CYCLONEDDS_HOME="/path/to/cyclonedds/install"' >> ~/.bashrc
+
+Проверка установки
+------------------
+
+::
+
+    $CYCLONEDDS_HOME/bin/cyclonedds ps
+
+При работающем роботе или симуляции должны отображаться топики.
+
+Конфигурация
+------------
+
+Можно настроить CycloneDDS через XML файл:
+
+.. code-block:: xml
+
+    <!-- cyclonedds.xml -->
+    <?xml version="1.0" encoding="UTF-8" ?>
+    <CycloneDDS xmlns="https://cdds.io/config">
+      <Domain id="0">
+        <General>
+          <NetworkInterfaceAddress>enp56s0</NetworkInterfaceAddress>
+        </General>
+      </Domain>
+    </CycloneDDS>
+
+Активируйте конфигурацию::
+
+    export CYCLONEDDS_URI=file:///path/to/cyclonedds.xml
+
+Domain ID
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - ID
+     - Использование
+   * - 0
+     - Реальный робот (по умолчанию)
+   * - 1
+     - Симуляция MuJoCo
+
+Устранение проблем
+------------------
+
+**Топики не видны:**
+
+1. Проверьте сетевой интерфейс::
+
+    ip link show
+
+2. Убедитесь что firewall не блокирует multicast::
+
+    sudo ufw allow 7400:7500/udp
+
+**Конфликт версий:**
+
+SDK Unitree требует CycloneDDS 0.10.x. Если установлена другая версия,
+могут быть проблемы совместимости. Используйте локальную установку
+с ``CYCLONEDDS_HOME``.
+
+**Multicast проблемы:**
+
+На некоторых системах multicast отключён. Включите::
+
+    sudo sysctl -w net.ipv4.icmp_echo_ignore_broadcasts=0
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/installation/network.rst.txt =====
+Настройка сети
+==============
+
+Подключение к реальному роботу G1 требует настройки сетевого интерфейса.
+
+Архитектура сети робота
+-----------------------
+
+.. code-block:: text
+
+    ┌─────────────────────────────────────────────────────────┐
+    │                    Робот G1                              │
+    │  ┌─────────────────┐    ┌─────────────────┐             │
+    │  │ PC1 (RockChip)  │    │  PC2 (Orin)     │             │
+    │  │ 192.168.123.161 │    │ 192.168.123.164 │             │
+    │  │ Контроллер      │    │ Dev computer    │             │
+    │  └─────────────────┘    └─────────────────┘             │
+    │                                                          │
+    │  ┌─────────────────┐                                    │
+    │  │     LIDAR       │                                    │
+    │  │ 192.168.123.120 │                                    │
+    │  └─────────────────┘                                    │
+    └─────────────────────────────────────────────────────────┘
+                           │
+                           │ Ethernet
+                           │
+    ┌─────────────────────────────────────────────────────────┐
+    │                 Ваш компьютер                            │
+    │               192.168.123.99                             │
+    └─────────────────────────────────────────────────────────┘
+
+IP-адреса устройств
+-------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - Устройство
+     - IP-адрес
+     - Назначение
+   * - PC1 (RockChip)
+     - 192.168.123.161
+     - Основной контроллер
+   * - PC2 (Orin)
+     - 192.168.123.164
+     - Dev компьютер
+   * - LIDAR
+     - 192.168.123.120
+     - Лидар
+   * - Ваш ПК
+     - 192.168.123.x
+     - Например, .99
+
+Настройка интерфейса
+--------------------
+
+Определение интерфейса
+~~~~~~~~~~~~~~~~~~~~~~
+
+Сначала найдите имя вашего Ethernet интерфейса::
+
+    ip link show
+
+Обычно это ``eth0``, ``enp*`` или ``eno*``.
+
+Временная настройка
+~~~~~~~~~~~~~~~~~~~
+
+Для быстрого тестирования::
+
+    sudo ip addr add 192.168.123.99/24 dev enp56s0
+    sudo ip link set enp56s0 up
+
+Постоянная настройка (Netplan)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Для Ubuntu 22.04 отредактируйте ``/etc/netplan/01-netcfg.yaml``:
+
+.. code-block:: yaml
+
+    network:
+      version: 2
+      ethernets:
+        enp56s0:  # замените на ваш интерфейс
+          addresses:
+            - 192.168.123.99/24
+          routes:
+            - to: 192.168.123.0/24
+              via: 192.168.123.1
+
+Примените настройки::
+
+    sudo netplan apply
+
+Проверка соединения
+-------------------
+
+Пропингуйте контроллер робота::
+
+    ping 192.168.123.161
+
+Ожидаемый результат::
+
+    PING 192.168.123.161 (192.168.123.161) 56(84) bytes of data.
+    64 bytes from 192.168.123.161: icmp_seq=1 ttl=64 time=0.5 ms
+
+Проверка DDS топиков
+--------------------
+
+После установки CycloneDDS проверьте видимость топиков::
+
+    cyclonedds ps
+
+Должны отображаться топики ``rt/lowstate``, ``rt/lowcmd`` и другие.
+
+Устранение проблем
+------------------
+
+**Нет соединения с роботом:**
+
+1. Проверьте физическое подключение кабеля
+2. Убедитесь что интерфейс поднят: ``ip link show enp56s0``
+3. Проверьте IP: ``ip addr show enp56s0``
+4. Отключите firewall временно: ``sudo ufw disable``
+
+**DDS топики не видны:**
+
+1. Проверьте что ``CYCLONEDDS_URI`` не установлен или корректен
+2. Убедитесь что используете правильный интерфейс
+3. Проверьте Domain ID (0 для реального робота)
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/installation/sdk_cpp.rst.txt =====
+Установка C++ SDK
+=================
+
+C++ SDK обеспечивает максимальную производительность для управления роботом.
+
+.. note::
+
+   Для начинающих рекомендуется Python SDK из-за простоты использования.
+   C++ SDK подходит для production-систем.
+
+Требования
+----------
+
+- Ubuntu 22.04 (рекомендуется)
+- CMake 3.16+
+- GCC 9+ или Clang 10+
+- CycloneDDS (см. :doc:`cyclonedds`)
+
+Сборка
+------
+
+1. Клонируйте репозиторий::
+
+    git clone https://github.com/unitreerobotics/unitree_sdk2.git
+    cd unitree_sdk2
+
+2. Создайте директорию сборки::
+
+    mkdir build && cd build
+
+3. Соберите проект::
+
+    cmake ..
+    make -j$(nproc)
+
+4. (Опционально) Установите системно::
+
+    sudo make install
+
+Структура проекта
+-----------------
+
+::
+
+    unitree_sdk2/
+    ├── include/           # Заголовочные файлы
+    │   └── unitree/
+    │       ├── idl/       # IDL определения
+    │       └── robot/     # API робота
+    ├── lib/               # Скомпилированные библиотеки
+    ├── example/           # Примеры
+    └── thirdparty/        # CycloneDDS
+
+Пример: чтение состояния
+------------------------
+
+.. code-block:: cpp
+
+    #include <unitree/robot/channel/channel_subscriber.hpp>
+    #include <unitree/idl/hg/LowState_.hpp>
+
+    using namespace unitree::robot;
+    using namespace unitree::common;
+
+    int main() {
+        // Инициализация (domain_id=0, interface="enp56s0")
+        ChannelFactory::Instance()->Init(0, "enp56s0");
+
+        // Подписка
+        ChannelSubscriber<unitree_hg::msg::dds_::LowState_> sub("rt/lowstate");
+        sub.InitChannel();
+
+        // Чтение
+        unitree_hg::msg::dds_::LowState_ msg;
+        if (sub.Read(msg, 1000)) {  // timeout 1000ms
+            std::cout << "IMU quat[0]: " << msg.imu_state().quaternion()[0] << std::endl;
+        }
+
+        return 0;
+    }
+
+CMakeLists.txt для вашего проекта
+---------------------------------
+
+.. code-block:: cmake
+
+    cmake_minimum_required(VERSION 3.16)
+    project(my_robot_controller)
+
+    set(CMAKE_CXX_STANDARD 17)
+
+    find_package(unitree_sdk2 REQUIRED)
+
+    add_executable(my_controller main.cpp)
+    target_link_libraries(my_controller unitree_sdk2::unitree_sdk2)
+
+Известные проблемы
+------------------
+
+Проблема с подключением
+~~~~~~~~~~~~~~~~~~~~~~~
+
+C++ SDK может показывать "Lost connection!" даже когда ``cyclonedds ps``
+видит топики. Это из-за несовместимости встроенного CycloneDDS.
+
+**Решение:** Используйте Python SDK для разработки, C++ только для финального
+деплоя с протестированным кодом.
+
+Ошибки линковки
+~~~~~~~~~~~~~~~
+
+Если возникают ошибки линковки с CycloneDDS::
+
+    export LD_LIBRARY_PATH=/path/to/cyclonedds/install/lib:$LD_LIBRARY_PATH
+
+Примеры SDK
+-----------
+
+Доступные примеры в ``unitree_sdk2/example/``:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 15 50
+
+   * - Пример
+     - Уровень
+     - Описание
+   * - g1_loco_client
+     - High
+     - Ходьба, позы, FSM
+   * - g1_ankle_swing_example
+     - Low
+     - Прямое управление моторами
+   * - g1_dual_arm_example
+     - Low
+     - Управление руками
+   * - g1_arm_action_example
+     - High
+     - Готовые жесты рук
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/installation/sdk_python.rst.txt =====
+Установка Python SDK
+====================
+
+Python SDK - рекомендуемый способ начать программирование робота.
+
+Требования
+----------
+
+- Python 3.8+
+- pip
+- CycloneDDS (см. :doc:`cyclonedds`)
+
+Установка
+---------
+
+Из исходного кода
+~~~~~~~~~~~~~~~~~
+
+1. Клонируйте репозиторий::
+
+    git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+    cd unitree_sdk2_python
+
+2. Установите CycloneDDS (если ещё не установлен)::
+
+    # См. раздел CycloneDDS
+    export CYCLONEDDS_HOME="/path/to/cyclonedds/install"
+
+3. Установите SDK::
+
+    pip install -e .
+
+Через pip (если доступно)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+    pip install unitree_sdk2py
+
+Проверка установки
+------------------
+
+::
+
+    python -c "from unitree_sdk2py.core.channel import ChannelFactoryInitialize; print('OK')"
+
+Первый скрипт
+-------------
+
+Чтение состояния робота:
+
+.. code-block:: python
+
+    from unitree_sdk2py.core.channel import (
+        ChannelSubscriber,
+        ChannelFactoryInitialize
+    )
+    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+
+    # Инициализация
+    # domain_id: 0 = реальный робот, 1 = симуляция
+    # interface: "enp56s0" для робота, "lo" для симуляции
+    ChannelFactoryInitialize(0, "enp56s0")
+
+    # Подписка на состояние
+    sub = ChannelSubscriber("rt/lowstate", LowState_)
+    sub.Init()
+
+    # Чтение данных
+    msg = sub.Read()
+    if msg:
+        print(f"IMU Quaternion: {msg.imu_state.quaternion}")
+        print(f"Motor 0 position: {msg.motor_state[0].q}")
+
+Сохраните как ``read_state.py`` и запустите::
+
+    python read_state.py
+
+Domain ID
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - ID
+     - Использование
+   * - 0
+     - Реальный робот
+   * - 1
+     - Симуляция (MuJoCo)
+
+IDL типы
+--------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 30 40
+
+   * - Робот
+     - IDL модуль
+     - Примечание
+   * - G1, H1, H1-2
+     - unitree_hg
+     - Гуманоиды
+   * - Go2, B2
+     - unitree_go
+     - Квадропеды
+
+Пример для Go2:
+
+.. code-block:: python
+
+    from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+    # ... остальной код аналогичен
+
+Основные топики
+---------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Топик
+     - Описание
+   * - rt/lowstate
+     - Состояние робота (IMU, моторы)
+   * - rt/lowcmd
+     - Команды низкого уровня
+   * - rt/lf/lowstate
+     - Состояние (альтернативный)
+
+Следующие шаги
+--------------
+
+- :doc:`/programming/basics` - Основы программирования
+- :doc:`/programming/fsm_states` - FSM состояния
+- :doc:`/simulation/mujoco_setup` - Тестирование в симуляции
+
+
+===== FILE: ./unitree_wiki/build/html/_sources/programming/basics.rst.txt =====
+Основы программирования
+=======================
+
+Этот раздел описывает базовые концепции программирования роботов Unitree.
+
+Архитектура коммуникации
+------------------------
+
+.. code-block:: text
+
+    ┌─────────────────┐     DDS Topics      ┌─────────────────┐
+    │  Ваш код        │◄───────────────────►│  Робот/Сим      │
+    │  (SDK)          │   rt/lowcmd         │                 │
+    └────────┬────────┘   rt/lowstate       └─────────────────┘
+             │
+        ┌────┴────┐
+        │ Domain  │  0 = Реальный робот
+        │   ID    │  1 = Симуляция
+        └─────────┘
+
+Publish/Subscribe модель
+------------------------
+
+SDK использует паттерн Pub/Sub:

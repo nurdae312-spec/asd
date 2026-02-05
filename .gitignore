@@ -1,0 +1,7 @@
+*.onnx
+*.zip
+*.tar
+*.tar.gz
+*.tar.xz
+__pycache__/
+.git/
